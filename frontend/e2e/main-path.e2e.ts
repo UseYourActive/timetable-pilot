@@ -21,8 +21,17 @@ test('a planner imports, plans, reads, publishes and exports a timetable', async
     const chooser = page.waitForEvent('filechooser');
     await page.getByText('Избери JSON файл').click();
     await (await chooser).setFiles(SAMPLE);
-    // After the import the client goes on to the generate page by itself.
-    await expect(page.getByRole('heading', { name: /Генериране на разпис/ })).toBeVisible({ timeout: 60_000 });
+    // The client stays here and shows what was read, with the notes of the new data open, before it goes on (#569).
+    await expect(
+      page.getByRole('alert').filter({ hasText: `Данните „${name}“ са импортирани: 27 преподаватели, 251 седмични занятия.` }),
+    ).toBeVisible({ timeout: 60_000 });
+    expect(new URL(page.url()).hash).toBe('#import');
+    const notes = page.getByRole('button', { name: /^Бележки по данните/ });
+    await expect(notes.first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('listitem').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Към генериране' }).click();
+    await expect(page.getByRole('heading', { name: /Генериране на разпис/ })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Данни' })).toContainText(name);
   });
 
   let hard = 0;

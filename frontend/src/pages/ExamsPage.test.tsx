@@ -8,9 +8,17 @@ const session = {
   studyForm: 'FULL_TIME', firstDay: '2027-01-25', lastDay: '2027-02-12', exams: 2,
 };
 const draft = {
-  id: 'r1', sessionId: 's1', status: 'SOLVED', exams: 2, unassigned: 0, createdAt: '2026-12-01T10:00:00Z',
+  id: 'r1', sessionId: 's1', sessionName: 'Зимна сесия 2027', kind: 'REGULAR', studyForm: 'FULL_TIME',
+  firstDay: '2027-01-25', lastDay: '2027-02-12', status: 'SOLVED', exams: 2, unassigned: 0, createdAt: '2026-12-01T10:00:00Z',
   score: '-1hard/-5soft', feasible: false, publication: 'DRAFT',
 };
+const regular = { ...draft, publication: 'PUBLISHED', publishedAt: '2026-12-20T10:00:00Z', feasible: true };
+const resit = {
+  ...regular, id: 'r2', sessionId: 's2', sessionName: 'Поправки', kind: 'RESIT', studyForm: 'PART_TIME',
+  firstDay: '2027-02-15', lastDay: '2027-02-19', publishedAt: '2026-12-21T10:00:00Z',
+};
+const REGULAR_LABEL = 'Редовна сесия, редовно обучение, 25.01.2027 г.–12.02.2027 г.';
+const RESIT_LABEL = 'Поправителна сесия, задочно обучение, 15.02.2027 г.–19.02.2027 г.';
 const exams = [
   { id: 'e1', discipline: 'Математика 2', kind: 'REGULAR', examiners: ['Иванов'], groups: ['СИТ 2 к. гр. 1'], students: 30, durationHours: 3, date: '2027-01-25', start: '08:00', room: '201' },
 ];
@@ -66,6 +74,35 @@ describe('ExamsPage', () => {
     );
   });
 
+  it('sends the time typed after the field was emptied', async () => {
+    mockGet([]);
+    const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, status: 'SOLVING' }));
+    render(<ExamsPage staff />);
+    const time = await screen.findByRole('spinbutton', { name: 'Време (секунди)' });
+    await waitFor(() => expect(time).toBeEnabled());
+    expect(time).toHaveValue(60);
+    fireEvent.change(time, { target: { value: '' } });
+    expect(time).toHaveValue(null);
+    fireEvent.change(time, { target: { value: '30' } });
+    const button = screen.getByRole('button', { name: 'Генерирай' });
+    fireEvent.click(button);
+    expect(post).toHaveBeenCalledWith('/api/exam-schedules', { body: { sessionId: 's1', timeLimitSeconds: 30 } });
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it.each(['', '0', '3601', '1.5'])('explains the time "%s" at its field and sends nothing', async (text) => {
+    mockGet([]);
+    const post = vi.spyOn(api, 'POST');
+    render(<ExamsPage staff />);
+    const time = await screen.findByRole('spinbutton', { name: 'Време (секунди)' });
+    await waitFor(() => expect(time).toBeEnabled());
+    fireEvent.change(time, { target: { value: text } });
+    expect(time).toHaveAccessibleDescription('Въведете цяло число от 1 до 3600.');
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
+    fireEvent.submit(time.closest('form')!);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('says under the list of schedules, not in the card above, why a run could not be stopped', async () => {
     // A promise, as newer browsers return it: an effect that passes it on breaks the page.
     const scroll = vi.fn<() => unknown>(() => Promise.resolve());
@@ -86,7 +123,7 @@ describe('ExamsPage', () => {
 
   it('stops the run whose button was pressed, once', async () => {
     const first = { ...draft, status: 'SOLVING' };
-    const second = { ...first, id: 'r2', sessionId: 's2' };
+    const second = { ...first, id: 'r2', sessionId: 's2', sessionName: 'Поправителна сесия 2027' };
     let runs = [first, second];
     mockGet(() => runs, [session, { ...session, id: 's2', name: 'Поправителна сесия 2027' }]);
     const stopped = { ...second, status: 'SOLVED' };
@@ -97,7 +134,7 @@ describe('ExamsPage', () => {
       }),
     );
     render(<ExamsPage staff />);
-    const row = (await screen.findByRole('cell', { name: 'Поправителна сесия 2027' })).closest('tr')!;
+    const row = (await screen.findByRole('cell', { name: `Поправителна сесия 2027 ${REGULAR_LABEL}` })).closest('tr')!;
     const button = within(row).getByRole('button', { name: 'Спри' });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -163,7 +200,7 @@ describe('ExamsPage', () => {
     ['another run was chosen', true],
   ])('shows the newly started run when %s before', async (_, choose) => {
     const names = ['Зимна сесия 2027', 'Лятна сесия 2027', 'Поправителна сесия 2027'];
-    const all = names.map((_name, i) => ({ ...draft, id: `r${i + 1}`, sessionId: `s${i + 1}` }));
+    const all = names.map((sessionName, i) => ({ ...draft, id: `r${i + 1}`, sessionId: `s${i + 1}`, sessionName }));
     let runs = all.slice(0, 2);
     mockGet(() => runs, names.map((name, i) => ({ ...session, id: `s${i + 1}`, name })));
     vi.spyOn(api, 'POST').mockImplementation((() => {
@@ -173,7 +210,7 @@ describe('ExamsPage', () => {
     render(<ExamsPage staff />);
     expect(await screen.findByRole('heading', { name: names[0] })).toBeInTheDocument();
     if (choose) {
-      const other = screen.getByRole('cell', { name: names[1] }).closest('tr')!;
+      const other = screen.getByRole('cell', { name: `${names[1]} ${REGULAR_LABEL}` }).closest('tr')!;
       fireEvent.click(within(other).getByRole('button', { name: 'Покажи' }));
       expect(await screen.findByRole('heading', { name: names[1] })).toBeInTheDocument();
     }
@@ -219,6 +256,40 @@ describe('ExamsPage', () => {
     expect(get).toHaveBeenCalledWith('/api/exam-schedules', { params: { query: { includeCancelled: false } } });
   });
 
+  it('tells visitors two published schedules apart by session, study form and dates', async () => {
+    mockGet([regular, resit]);
+    const { container } = render(<ExamsPage staff={false} />);
+    expect(await screen.findByRole('cell', { name: REGULAR_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: RESIT_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Публикуван на 20.12.2026 г.' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Публикуван на 21.12.2026 г.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: REGULAR_LABEL })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+    expect(await screen.findByRole('heading', { name: RESIT_LABEL })).toBeInTheDocument();
+    expect(await screen.findByText('Математика 2')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/твърдите правила|Изпитен график от/);
+  });
+
+  it('shows staff the name of the session first, then its study form and dates', async () => {
+    mockGet([regular, { ...resit, sessionName: RESIT_LABEL }]);
+    render(<ExamsPage staff />);
+    expect(await screen.findByRole('cell', { name: `Зимна сесия 2027 ${REGULAR_LABEL}` })).toBeInTheDocument();
+    // A session without a name of its own is called by its settings, which are not repeated.
+    expect(screen.getByRole('cell', { name: RESIT_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Зимна сесия 2027' })).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: 'Готов, без нарушения на твърдите правила, публикуван' })).toHaveLength(2);
+  });
+
+  it('wraps the long names in the list of sessions, so a phone shows them to the end', async () => {
+    mockGet([]);
+    render(<ExamsPage staff />);
+    const field = await screen.findByRole('combobox', { name: 'Сесия' });
+    await waitFor(() => expect(field).toHaveTextContent('Зимна сесия 2027'));
+    expect(field).toHaveStyle({ whiteSpace: 'normal' });
+    fireEvent.mouseDown(field);
+    expect(await screen.findByRole('option', { name: /12\.02\.2027 г\., 2 изпита/ })).toHaveStyle({ whiteSpace: 'normal' });
+  });
+
   it('says when nothing is published yet and when the server cannot be reached', async () => {
     mockGet([]);
     const { unmount } = render(<ExamsPage staff={false} />);
@@ -258,5 +329,124 @@ describe('ExamsPage', () => {
     vi.spyOn(api, 'GET').mockReturnValue(answer([]));
     render(<ExamsPage staff />);
     expect(await screen.findByText('Първо импортирайте изпитна сесия.')).toBeInTheDocument();
+  });
+
+  describe('while a run is solved', () => {
+    const LOADING = 'Зареждане на изпитите';
+    const GROUP = 'СИТ 2 к. гр. 1';
+    const first = { ...draft, status: 'SOLVING', score: '-9hard/-9soft' };
+    const other = { ...draft, id: 'r2', sessionId: 's2', sessionName: 'Лятна сесия 2027' };
+    const otherGroup = { ...exams[0], id: 'e2', discipline: 'Физика', groups: ['КСТ 1 к. гр. 2'] };
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const group = () => screen.getByRole('combobox', { name: 'Група' });
+    const accordion = () => screen.getByRole('button', { name: /Дни между изпитите на група/ });
+
+    /** A page whose answers per path can be replaced between two polls. */
+    async function open() {
+      vi.useFakeTimers();
+      const server = {
+        runs: [first, other] as unknown[],
+        exams: () => answer([...exams, otherGroup]) as unknown,
+        violations: () => answer(violations) as unknown,
+      };
+      vi.spyOn(api, 'GET').mockImplementation(((path: string) => {
+        if (path === '/api/exam-sessions') return answer([session]);
+        if (path === '/api/exam-schedules') return answer(server.runs);
+        return path.endsWith('/exams') ? server.exams() : server.violations();
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      return server;
+    }
+
+    function chooseGroup() {
+      fireEvent.mouseDown(group());
+      fireEvent.click(screen.getByRole('option', { name: GROUP }));
+      expect(group()).toHaveValue(GROUP);
+      expect(screen.queryByText('Физика')).not.toBeInTheDocument();
+    }
+
+    const better = { ...first, score: '-4hard/-7soft' };
+
+    it('keeps the chosen group and shows the new exams with a better score', async () => {
+      const server = await open();
+      chooseGroup();
+      server.runs = [better, other];
+      server.exams = () => answer([{ ...exams[0], start: '14:00' }, otherGroup]);
+      await pass(2000);
+      expect(screen.getByRole('cell', { name: '-4hard/-7soft' })).toBeInTheDocument();
+      expect(group()).toHaveValue(GROUP);
+      expect(screen.getByText('14:00')).toBeInTheDocument();
+      expect(screen.queryByText('08:00')).not.toBeInTheDocument();
+      expect(screen.queryByText('Физика')).not.toBeInTheDocument();
+    });
+
+    it('keeps the list and the open broken rules until the next answer, and after it', async () => {
+      const server = await open();
+      fireEvent.click(accordion());
+      expect(accordion()).toHaveAttribute('aria-expanded', 'true');
+      let release: () => void = () => undefined;
+      server.runs = [better, other];
+      server.exams = () => new Promise(() => undefined);
+      server.violations = () =>
+        new Promise((resolve) => {
+          release = () => resolve({ data: [{ ...violations[0], matches: 7 }], error: undefined, response: new Response() });
+        });
+      await pass(2000);
+      expect(screen.getByRole('cell', { name: '-4hard/-7soft' })).toBeInTheDocument();
+      expect(screen.queryByRole('progressbar', { name: LOADING })).not.toBeInTheDocument();
+      expect(screen.getByText('Математика 2')).toBeInTheDocument();
+      expect(accordion()).toHaveAttribute('aria-expanded', 'true');
+      release();
+      await pass(0);
+      expect(accordion()).toHaveTextContent('7 пъти');
+      expect(accordion()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('removes the exams at once and clears the filters when another run is chosen', async () => {
+      const server = await open();
+      chooseGroup();
+      let release: () => void = () => undefined;
+      server.exams = () =>
+        new Promise((resolve) => {
+          release = () => resolve({ data: [exams[0], otherGroup], error: undefined, response: new Response() });
+        });
+      server.violations = () => new Promise(() => undefined);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+      expect(screen.getByRole('heading', { name: 'Лятна сесия 2027' })).toBeInTheDocument();
+      expect(screen.queryByText('Математика 2')).not.toBeInTheDocument();
+      expect(screen.queryByText('Нарушени правила и неспазени желания')).not.toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      release();
+      await pass(0);
+      expect(group()).toHaveValue('');
+      expect(screen.getByText('Физика')).toBeInTheDocument();
+    });
+
+    it('shows the error of a failed refresh and keeps the last exams until the next good answer', async () => {
+      const server = await open();
+      chooseGroup();
+      const working = server.exams;
+      server.runs = [better, other];
+      server.exams = () => Promise.resolve({ data: undefined, error: {}, response: new Response(null, { status: 500 }) });
+      await pass(2000);
+      expect(screen.getByText(/^Изпитите не могат да бъдат заредени\. Сървърът не успя/)).toBeInTheDocument();
+      expect(screen.getByText('Математика 2')).toBeInTheDocument();
+      expect(group()).toHaveValue(GROUP);
+
+      server.runs = [{ ...better, score: '-1hard/-5soft' }, other];
+      server.exams = working;
+      await pass(2000);
+      expect(screen.queryByText(/^Изпитите не могат да бъдат заредени/)).not.toBeInTheDocument();
+      expect(group()).toHaveValue(GROUP);
+    });
+
+    it('removes the exams when the run fails', async () => {
+      const server = await open();
+      server.runs = [{ ...first, status: 'FAILED' }, other];
+      await pass(2000);
+      expect(screen.getByText('Генерирането не успя. Опитайте отново.')).toBeInTheDocument();
+      expect(screen.queryByText('Математика 2')).not.toBeInTheDocument();
+    });
   });
 });

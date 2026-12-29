@@ -53,4 +53,10 @@ class AcademicCalendarTest {
     assertThat(calendar.datesBetween(DEC_26, DEC_26.plusDays(1)))
         .containsExactly(DEC_26, DEC_26.plusDays(1));
   }
+
+  @Test
+  void a_stored_range_over_the_limit_can_still_be_read() {
+    NonTeachingDay tooLong = new NonTeachingDay("Стара", DEC_24, DEC_24.plusDays(366));
+    assertThat(new AcademicCalendar(List.of(tooLong)).dates()).hasSize(367);
+  }
 }

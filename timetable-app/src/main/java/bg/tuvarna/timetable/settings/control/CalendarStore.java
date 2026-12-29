@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.settings.control;
 import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
+import bg.tuvarna.timetable.settings.entity.PeriodLimit;
 import bg.tuvarna.timetable.settings.entity.SettingsChanged;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
@@ -45,9 +46,13 @@ public class CalendarStore {
             .toList());
   }
 
-  /** Replaces the whole list; refuses reversed and overlapping ranges and leaves the old list. */
+  /**
+   * Replaces the whole list; refuses reversed, overlapping and far too long ranges ({@link
+   * PeriodLimit}) and leaves the old list.
+   */
   @Transactional
   public AcademicCalendar replace(List<NonTeachingDay> days) {
+    days.forEach(day -> PeriodLimit.check(day.name(), day.first(), day.last()));
     AcademicCalendar calendar = new AcademicCalendar(days);
     lock.take(SaveLock.Saved.CALENDAR);
     repository.deleteAll();

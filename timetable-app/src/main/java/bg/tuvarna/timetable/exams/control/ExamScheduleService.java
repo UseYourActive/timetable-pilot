@@ -17,6 +17,7 @@ import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import bg.tuvarna.timetable.requests.entity.TraceParent;
+import bg.tuvarna.timetable.settings.entity.PeriodLimit;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,11 +31,15 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import org.jspecify.annotations.Nullable;
@@ -49,7 +54,7 @@ public class ExamScheduleService {
 
   private static final Logger LOG = Logger.getLogger(ExamScheduleService.class);
   private static final TypeReference<List<ExamPlacement>> PLACEMENTS = new TypeReference<>() {};
-  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy 'г.'");
 
   private final SolverManager<ExamSchedule, UUID> solverManager;
   private final SolutionManager<ExamSchedule, HardSoftScore> solutionManager;
@@ -94,7 +99,8 @@ public class ExamScheduleService {
   /**
    * Stores a session document after checking that it can be planned.
    *
-   * @param name display name; a name from the session settings when empty
+   * @param name display name; a Bulgarian name from the session's kind, study form and dates when
+   *     empty
    * @throws IllegalArgumentException when the document cannot be planned, naming the reason
    */
   public ExamSessionInfo importSession(ExamSessionInput input, @Nullable String name) {
@@ -102,16 +108,14 @@ public class ExamScheduleService {
     if (session.lastDay().isBefore(session.firstDay())) {
       throw new IllegalArgumentException("session.lastDay е преди session.firstDay");
     }
+    PeriodLimit.check("Изпитна сесия", session.firstDay(), session.lastDay());
     List<Room> catalog = rooms.rooms();
     ExamSchedule problem = exams.problem(input, catalog);
     if (problem.getSlots().isEmpty()) {
       throw new IllegalArgumentException("session: няма изпитни дни между firstDay и lastDay");
     }
     ExamProblemBuilder.requireKnownNames(input, catalog);
-    String display =
-        name == null || name.isBlank()
-            ? session.kind() + " " + session.studyForm() + " " + DAY.format(session.firstDay())
-            : name.strip();
+    String display = name == null || name.isBlank() ? defaultName(session) : name.strip();
     ExamStore.StoredSession stored =
         new ExamStore.StoredSession(
             UUID.randomUUID(), display, now(), input.exams().size(), write(input));
@@ -122,6 +126,32 @@ public class ExamScheduleService {
   /** Imported sessions, newest first. */
   public List<ExamSessionInfo> sessions() {
     return store.sessions().stream().map(this::info).toList();
+  }
+
+  /** The sessions of these runs by id; the document of each session is read once (#561). */
+  public Map<UUID, ExamSessionInfo> sessionsOf(Collection<ExamRun> runs) {
+    Set<UUID> ids = runs.stream().map(ExamRun::sessionId).collect(Collectors.toSet());
+    return ids.isEmpty()
+        ? Map.of()
+        : store.sessions(ids).stream()
+            .map(this::info)
+            .collect(Collectors.toMap(ExamSessionInfo::id, Function.identity()));
+  }
+
+  /** "Редовна сесия, редовно обучение, 25.01.2027 г.–12.02.2027 г.", as the client writes it. */
+  private static String defaultName(ExamSessionInput.Session session) {
+    String kind =
+        switch (session.kind()) {
+          case REGULAR -> "Редовна сесия";
+          case RESIT -> "Поправителна сесия";
+        };
+    String form =
+        switch (session.studyForm()) {
+          case FULL_TIME -> "редовно обучение";
+          case PART_TIME -> "задочно обучение";
+        };
+    return "%s, %s, %s–%s"
+        .formatted(kind, form, DAY.format(session.firstDay()), DAY.format(session.lastDay()));
   }
 
   private ExamSessionInfo info(ExamStore.StoredSession stored) {

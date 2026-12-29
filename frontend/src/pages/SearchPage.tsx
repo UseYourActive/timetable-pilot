@@ -6,6 +6,7 @@ import {
   Button,
   CircularProgress,
   Paper,
+  Skeleton,
   Stack,
   TextField,
   Typography,
@@ -21,6 +22,7 @@ import {
   type FilterOptions,
   type Sheet,
   type SheetQuery,
+  type Term,
   type TimeGrid,
   type TimetableStatus,
 } from '../api/client';
@@ -30,12 +32,17 @@ import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
 import { TeacherWeek } from '../components/TeacherWeek';
+import { WeekSwitcher } from '../components/WeekSwitcher';
 import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
 import { describeError } from '../lib/errors';
+import { localDate, startWeek, teachingWeek } from '../lib/teachingWeek';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
+
+/** So long the found sheets wait for the term. After it the page shows the whole term, as when the call fails. */
+export const TERM_LIMIT_MS = 5000;
 
 const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'редовно', PART_TIME: 'задочно' };
 
@@ -94,12 +101,14 @@ function writeAddress(query: SheetQuery) {
  * Public start page (F10–F12): a visitor finds the own timetable by faculty number or by filters,
  * reads it as a grid or, on a phone, by day, and subscribes to its calendar. The filters live in
  * the address so a link can be shared; the faculty number does not, so it stays out of the history.
+ * The sheets show one teaching week, at first the one of today, or the whole term (F4, F6).
  */
 export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) {
   const theme = useTheme();
   const narrow = useMediaQuery(theme.breakpoints.down('md'));
   const run = newestPublished(runs);
   const runId = run?.id;
+  const hasRun = run !== undefined;
 
   const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(window.location.search));
   const [options, setOptions] = useState<FilterOptions>();
@@ -121,6 +130,11 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [calendars, setCalendars] = useState<CalendarLink[]>();
   const [calendarsError, setCalendarsError] = useState<string>();
   const [examples, setExamples] = useState<string[]>([]);
+  /** Undefined while it loads, null when it cannot be had. */
+  const [term, setTerm] = useState<Term | null>();
+  /** The week chosen with ‹ ›; until then it is the week of today. */
+  const [chosenWeek, setChosenWeek] = useState<number>();
+  const [wholeTerm, setWholeTerm] = useState(false);
   const calendarRun = student?.timetableId ?? runId;
 
   useEffect(() => writeAddress(query), [query]);
@@ -133,6 +147,28 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       current = false;
     };
   }, [runId]);
+
+  useEffect(() => {
+    if (!hasRun) return;
+    let current = true;
+    // Only the first of answer, failure and time limit counts: a later one would move what the visitor reads (D9.2).
+    const settle = (result: Term | null) => {
+      if (!current) return;
+      current = false;
+      clearTimeout(limit);
+      setTerm(result);
+    };
+    const limit = setTimeout(() => settle(null), TERM_LIMIT_MS);
+    api
+      .GET('/api/term')
+      .then((r) => settle(unwrap(r)))
+      // design D8.1 exception: without the term the page shows the whole term, and the search works as before.
+      .catch(() => settle(null));
+    return () => {
+      current = false;
+      clearTimeout(limit);
+    };
+  }, [hasRun]);
 
   useEffect(() => {
     const onPop = () => setQuery(queryFromAddress(window.location.search));
@@ -185,13 +221,16 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     };
   }, [calendarRun]);
 
+  // The sheets wait for the term, so they do not appear with the whole term first and change under the reader (D9.2).
+  const termPending = term === undefined && (hasRun || (!runsLoaded && !loadError));
+
   // The found timetable lies below the filters, on a phone outside the screen (#552). Every lookup makes a new
   // object, so the same number asked again also comes into view. Without `behavior` the page jumps: no motion.
   useEffect(() => {
-    if (!student) return;
+    if (!student || termPending) return;
     countRef.current?.focus({ preventScroll: true });
     void countRef.current?.scrollIntoView?.({ block: 'start' });
-  }, [student]);
+  }, [student, termPending]);
 
   const teacher = useMemo(
     () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
@@ -248,9 +287,24 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     }
   };
 
-  const shown = student?.sheets ?? sheets;
+  const weekNumber = useMemo(
+    () => chosenWeek ?? (term ? startWeek(term, localDate(new Date())) : undefined),
+    [chosenWeek, term],
+  );
+  // The same object until the week changes, so the sheets are not computed again on every render (Q005).
+  const week = useMemo(
+    () => (term && weekNumber !== undefined && !wholeTerm ? teachingWeek(term, weekNumber) : undefined),
+    [term, weekNumber, wholeTerm],
+  );
+
+  const found = student?.sheets ?? sheets;
+  const shown = termPending ? undefined : found;
+  const waitsForTerm = termPending && !!found?.length;
   // The sheets of the server hold only the classes of the chosen teacher; those of a student hold every teacher.
-  const teacherSheets = !student && query.teacher && sheets?.length ? sheets : undefined;
+  const byTeacher = !student && !!query.teacher;
+  const teacherSheets = byTeacher && shown?.length ? shown : undefined;
+  // The line of the count keeps its place while the sheets load, so the switcher below it does not move (D9.2).
+  const countPending = hasRun && !student && !byTeacher && hasFilter(query) && !error && (!sheets || waitsForTerm);
 
   // One message in the card that found the timetables, not one in the card of each of them.
   const calendarsMessage = calendarsError && !!shown?.length && (
@@ -268,6 +322,16 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       names={names}
       minWidth={minWidth}
       onChange={(v) => choose({ [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v })}
+    />
+  );
+
+  const switcher = run && term !== null && (
+    <WeekSwitcher
+      term={term}
+      week={weekNumber}
+      wholeTerm={wholeTerm}
+      onWeek={setChosenWeek}
+      onWholeTerm={setWholeTerm}
     />
   );
 
@@ -344,7 +408,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       </Paper>
       {run && (
         <Paper sx={{ p: 2, position: 'relative' }}>
-          {(loading || (!options && !filtersError)) && <CardProgress label="Зареждане на разписите" />}
+          {(loading || waitsForTerm || (!options && !filtersError)) && <CardProgress label="Зареждане на разписите" />}
           <Typography variant="h6" component="h2" gutterBottom>
             Или по специалност, курс и група
           </Typography>
@@ -399,8 +463,9 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           )}
         </Paper>
       )}
+      {byTeacher && switcher}
       {teacherSheets && (
-        <TeacherWeek sheets={teacherSheets} grid={grid} narrowed={hasFilter({ ...query, teacher: undefined })} />
+        <TeacherWeek sheets={teacherSheets} grid={grid} narrowed={hasFilter({ ...query, teacher: undefined })} week={week} />
       )}
       {!student && teacherCalendar && (
         <Paper sx={{ p: 2 }}>
@@ -413,6 +478,11 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       {teacherSheets && (
         <Typography variant="h6" component="h2">
           Разписи по групи
+        </Typography>
+      )}
+      {countPending && (
+        <Typography variant="body2" aria-hidden>
+          <Skeleton width="12em" />
         </Typography>
       )}
       {shown && shown.length > 0 && (
@@ -429,11 +499,13 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}
         </Typography>
       )}
+      {/* Below the count, which a lookup by number brings to the top of the screen (#552). */}
+      {!byTeacher && switcher}
       {shown?.slice(0, visible).map((sheet) => {
         const calendar = groupCalendar(calendars, sheet);
         return (
           <Paper key={sheet.key} sx={{ p: 2 }}>
-            {narrow ? <DayView sheet={sheet} grid={grid} /> : <SheetView sheet={sheet} grid={grid} />}
+            {narrow ? <DayView sheet={sheet} grid={grid} week={week} /> : <SheetView sheet={sheet} grid={grid} week={week} />}
             {calendar && <CalendarLinkPanel link={calendar} />}
           </Paper>
         );

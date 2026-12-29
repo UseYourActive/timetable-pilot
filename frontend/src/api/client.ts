@@ -16,6 +16,7 @@ export type Sheet = Schemas['Sheet'];
 export type SheetEntry = Schemas['SheetEntry'];
 export type SheetCell = Schemas['SheetCell'];
 export type TimeGrid = Schemas['TimeGrid'];
+export type Term = Schemas['Term'];
 export type PerfokartaExport = Schemas['PerfokartaExport'];
 
 /** Filters of the sheets and the HTML export. */

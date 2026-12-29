@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ALL, FILTERED, alertsChanged, choose } from './changes.mjs';
+import { ALL, FILTERED, alertsChanged, choose, chosenFor } from './changes.mjs';
 import { gate } from './gate.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
 
@@ -15,8 +15,8 @@ test('a document change runs none of the slow jobs', () => {
   assert.deepEqual(runs(['docs/spec.md', 'README.md', 'thesis/text/01.md', 'site/src/index.astro', 'agents/roles/x.md']), []);
 });
 
-test('a client change runs the backend (client coverage for the analysis) and the container, not mutation', () => {
-  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container', 'monitoring']);
+test('a client change runs the backend (client coverage for the analysis), the container and the browser tests, not mutation', () => {
+  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container', 'monitoring', 'e2e']);
 });
 
 test('a server change runs everything', () => {
@@ -35,11 +35,11 @@ test('shared files run every job that can test them', () => {
 });
 
 test('the authentication service and the black-box tests run backend or container, not mutation', () => {
-  assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container', 'monitoring']);
-  assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container', 'monitoring']);
-  assert.deepEqual(runs(['compose.yaml']), ['container', 'monitoring']);
-  assert.deepEqual(runs(['monitoring/prometheus/prometheus.yml']), ['container', 'monitoring']);
-  assert.deepEqual(runs(['scripts/smoke.ps1']), ['container', 'monitoring']);
+  assert.deepEqual(runs(['timetable-auth/src/main/java/A.java']), ['backend', 'container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['timetable-it/src/test/java/A.java']), ['container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['compose.yaml']), ['container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['monitoring/prometheus/prometheus.yml']), ['container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['scripts/smoke.ps1']), ['container', 'monitoring', 'e2e']);
 });
 
 test('the access table is read by the backend tests, so a change to it runs them (Q004)', () => {
@@ -50,8 +50,8 @@ test('the access table is read by the backend tests, so a change to it runs them
 });
 
 test('the Keycloak realm and users run the backend, whose authentication tests import them', () => {
-  assert.deepEqual(runs(['keycloak/realm/timetable-realm.json']), ['backend', 'container', 'monitoring']);
-  assert.deepEqual(runs(['keycloak/dev/timetable-users-0.json']), ['backend', 'container', 'monitoring']);
+  assert.deepEqual(runs(['keycloak/realm/timetable-realm.json']), ['backend', 'container', 'monitoring', 'e2e']);
+  assert.deepEqual(runs(['keycloak/dev/timetable-users-0.json']), ['backend', 'container', 'monitoring', 'e2e']);
 });
 
 // The job that runs the tests of each module: its files outside the module are inputs of that job.
@@ -108,7 +108,40 @@ test('the alert rules are tested when they, the configuration of Prometheus or t
 });
 
 test('outside a pull request every job runs', () => {
-  assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, mutation: true });
+  assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, e2e: true, mutation: true });
+});
+
+// #578: e2e starts the stack of all modules with tools/e2e/stack.mjs and walks through the client.
+test('documents and agent tools leave the browser tests out', () => {
+  const paperwork = [
+    'docs/spec.md', 'docs/architecture/access.md', 'thesis/chapters/5.3-test-cases.md', 'site/src/index.astro',
+    'agents/roles/tester.md', 'tools/orchestrator/decide.mjs', 'README.md', 'CHANGELOG.md',
+  ];
+  for (const file of paperwork) assert.equal(choose([file]).e2e, false, file);
+  assert.equal(choose(paperwork).e2e, false, 'all of them together');
+});
+
+test('one file that the browser tests use, or an unknown one, is enough to run them', () => {
+  const modules = ['api', 'render', 'requests', 'app', 'export', 'auth'].map((name) => `timetable-${name}/src/main/java/A.java`);
+  const inputs = [
+    'frontend/e2e/main-path.e2e.ts', 'frontend/src/App.tsx', 'keycloak/realm/timetable-realm.json', 'data/ai-sit.json',
+    'tools/e2e/stack.mjs', 'tools/ci/maven-plugins.sh', ...modules, 'pom.xml', 'timetable-app/README.md',
+    'compose.yaml', 'compose.override.yaml', 'compose.ci.yaml', '.github/workflows/ci.yml', 'new-folder/file.txt',
+  ];
+  for (const file of inputs) {
+    assert.equal(choose([file]).e2e, true, file);
+    assert.equal(choose(['docs/spec.md', file, 'tools/orchestrator/decide.mjs']).e2e, true, `${file} among documents`);
+  }
+});
+
+test('main, manual runs and an empty list of files run every filtered job, the browser tests included', () => {
+  assert.equal(ALL.e2e, true);
+  for (const event of ['push', 'workflow_dispatch']) {
+    assert.deepEqual(chosenFor(event, []), ALL, event);
+    assert.deepEqual(chosenFor(event, ['docs/spec.md']), ALL, `${event} with a document`);
+  }
+  assert.deepEqual(chosenFor('pull_request', []), ALL, 'an empty list of files');
+  assert.equal(chosenFor('pull_request', ['docs/spec.md']).e2e, false, 'a document in a pull request');
 });
 
 const ok = { result: 'success' };
@@ -142,6 +175,18 @@ test('a failed monitoring job fails the gate, and one left out by changes passes
   assert.equal(gate({ changes: chosen('true'), container: ok, monitoring: { result: 'skipped' } }).length, 1, 'it was needed');
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bmonitoring\b/, 'ci-ok waits for it');
+});
+
+test('the gate accepts skipped browser tests only when changes succeeded and left them out (#578)', () => {
+  const skipped = { result: 'skipped' };
+  assert.deepEqual(gate({ changes: changes({ e2e: 'false' }), e2e: skipped }), []);
+  assert.equal(gate({ changes: changes({ e2e: 'true' }), e2e: skipped }).length, 1, 'they were needed');
+  assert.equal(gate({ changes: changes({}), e2e: skipped }).length, 1, 'changes said nothing about them');
+  assert.ok(gate({ changes: { result: 'failure', outputs: { e2e: 'false' } }, e2e: skipped }).includes('e2e: skipped without being left out on purpose'));
+  assert.ok(gate({ e2e: skipped }).includes('e2e: skipped without being left out on purpose'), 'without the changes job');
+  for (const result of ['failure', 'cancelled']) {
+    for (const e2e of ['true', 'false']) assert.deepEqual(gate({ changes: changes({ e2e }), e2e: { result } }), [`e2e: ${result}`]);
+  }
 });
 
 test('the gate rejects everything when the choice of jobs failed', () => {
@@ -179,24 +224,30 @@ test('the threshold is read from timetable-app/pom.xml and stays at 80', () => {
 // #170: a PR restored a Maven cache without the spotless and PIT plugins, and Central answered HTTP 429 for longer
 // than Maven's own retries wait. tools/ci/maven-plugins.sh fetches the plugins first and waits longer between tries.
 const script = fileURLToPath(new URL('./maven-plugins.sh', import.meta.url));
-// `sleep` seconds before each of the first `slow` tries; `env` adds MAVEN_BUDGET and the like (#292).
-const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, env = {} } = {}) => {
+// One try makes two Maven calls (#602): the provider of Surefire, then the plugins. `at` names the call that fails in the
+// first `fails` tries and sleeps `sleep` seconds in the first `slow` tries; the other call succeeds at once.
+// `env` adds MAVEN_BUDGET and the like (#292). `calls` holds the arguments of every call, `args` those of the last one.
+const PROVIDER = 'org.apache.maven.surefire:surefire-junit-platform';
+const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, at = 'plugins', env = {} } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'mvnw-'));
-  const counter = join(dir, 'count');
   const fake = join(dir, 'mvnw');
-  writeFileSync(counter, '0');
-  writeFileSync(join(dir, 'args'), '');
-  writeFileSync(fake, `#!/usr/bin/env bash\nn=$(( $(cat ${counter}) + 1 )); echo $n > ${counter}; echo "$*" > ${dir}/args\n[ $n -gt ${slow} ] || sleep ${sleep}\n[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }\n`);
+  writeFileSync(join(dir, 'calls'), '');
+  writeFileSync(fake, `#!/usr/bin/env bash
+echo "$*" >> ${dir}/calls
+case "$*" in *${PROVIDER}*) call=provider ;; *) call=plugins ;; esac
+echo x >> ${dir}/$call
+[ $call = ${at} ] || exit 0
+n=$(wc -l < ${dir}/$call)
+[ $n -gt ${slow} ] || sleep ${sleep}
+[ $n -gt ${fails} ] || { echo "[ERROR] ${error}"; exit 1; }
+`);
   chmodSync(fake, 0o755);
   const started = Date.now();
   const run = spawnSync('bash', [script], { env: { ...process.env, MVNW: fake, MAVEN_WAITS: '0.1 0.1 0.1', ...env }, encoding: 'utf8', timeout: 30000 });
-  return {
-    status: run.status,
-    tries: Number(readFileSync(counter, 'utf8')),
-    args: readFileSync(join(dir, 'args'), 'utf8'),
-    err: run.stderr,
-    seconds: (Date.now() - started) / 1000,
-  };
+  const seconds = (Date.now() - started) / 1000;
+  const calls = readFileSync(join(dir, 'calls'), 'utf8').split('\n').filter(Boolean);
+  const provider = calls.filter((args) => args.includes(PROVIDER)).length;
+  return { status: run.status, tries: Math.max(provider, calls.length - provider), calls, args: calls.at(-1) ?? '', err: run.stderr, seconds };
 };
 
 test('the plugin download tries again after a failure and asks Central again', () => {
@@ -213,6 +264,52 @@ test('the plugin download fetches the JUnit 5 provider of PIT in the version of 
   const run = plugins(0);
   assert.equal(run.status, 0);
   assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get -Dartifact=org\\.pitest:pitest-junit5-plugin:${version.replaceAll('.', '\\.')}( |$)`));
+});
+
+// #602: Surefire picks its provider only while it runs tests; run 52306556715 passed the pre-fetch and met 429 for it.
+const provider429 = `Could not transfer artifact ${PROVIDER}:pom:3.7.0 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)`;
+
+test('the download fetches the JUnit provider of Surefire in the version of the root pom', () => {
+  const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+  const version = pom.match(/<surefire-plugin\.version>([^<]+)<\/surefire-plugin\.version>/)[1];
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  const args = run.calls.flatMap((call) => call.split(' '));
+  assert.ok(args.includes(`-Dartifact=${PROVIDER}:${version}`), run.calls.join('\n'));
+});
+
+test('no Maven call of the download carries two -Dartifact options, of which the last would win for every get', () => {
+  const run = plugins(0);
+  const artifacts = run.calls.map((call) => call.split(' ').filter((arg) => arg.startsWith('-Dartifact=')));
+  for (const [i, options] of artifacts.entries()) assert.ok(options.length <= 1, run.calls[i]);
+  const names = artifacts.flat().map((option) => option.replace('-Dartifact=', '').replace(/:[^:]+$/, ''));
+  assert.deepEqual(names.sort(), [PROVIDER, 'org.pitest:pitest-junit5-plugin']);
+});
+
+test('a 429 for the provider of Surefire alone is tried again after a wait, and fails after four tries', () => {
+  const passing = plugins(1, provider429, { at: 'provider' });
+  assert.equal(passing.status, 0);
+  assert.equal(passing.tries, 2);
+  assert.match(passing.err, /surefire-junit-platform[\s\S]*Try 1 failed; waiting 0\.1 s before the next/);
+  assert.match(passing.args, /pitest-junit5-plugin/, 'the plugins follow once the provider is there');
+  const failing = plugins(9, provider429, { at: 'provider' });
+  assert.equal(failing.status, 1);
+  assert.equal(failing.tries, 4);
+});
+
+test('a download of the provider that hangs is ended by the budget', () => {
+  const run = plugins(0, provider429, { at: 'provider', sleep: 10, env: { MAVEN_BUDGET: '2' } });
+  assert.equal(run.status, 1);
+  assert.equal(run.tries, 1);
+  assert.ok(run.seconds < 4, `took ${run.seconds} s`);
+  assert.match(run.err, /could not be resolved within 2 s \(1 tries\)/);
+});
+
+test('unformatted code does not keep the provider of Surefire from being fetched', () => {
+  const run = plugins(9, 'The following files had format violations');
+  assert.equal(run.status, 0);
+  assert.equal(run.tries, 1);
+  assert.equal(run.calls.filter((call) => call.includes(PROVIDER)).length, 1);
 });
 
 // #418: the Quarkus build resolves *-deployment artifacts while it runs; a cache without them cost PR #357 two runs.
@@ -420,6 +517,32 @@ test('every job that the changes job may leave out has an output of that job of 
     if (job !== 'mutation-shard') assert.equal(output, job, `${job} is left out by the output of another job`);
   }
   assert.match(outputs, /backend-services: \$\{\{ steps\.choose\.outputs\.backend \}\}/, 'backend-services runs exactly when backend runs');
+});
+
+/** The names of FILTERED that a workflow does not connect: no output of `changes`, or no job that waits for it and reads it. */
+function unconnected(yaml) {
+  const jobs = yaml.split(/^jobs:\n/m)[1].split(/^ {2}(?=[\w-]+:\n)/m);
+  const outputs = jobs.find((job) => job.startsWith('changes:'))?.match(/^ {4}outputs:\n((?: {6}.*\n)+)/m)?.[1] ?? '';
+  return FILTERED.flatMap((name) => {
+    const output = outputs.split('\n').includes(`      ${name}: \${{ steps.choose.outputs.${name} }}`);
+    const job = jobs.some((text) => {
+      const lines = text.split('\n');
+      return lines.includes('    needs: changes') && lines.includes(`    if: needs.changes.outputs.${name} == 'true'`);
+    });
+    return [...(output ? [] : [`${name} has no output`]), ...(job ? [] : [`${name} has no job`])];
+  });
+}
+
+test('every filtered job is connected in ci.yml: an output of changes, and a job that waits for it and reads it (#578)', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.deepEqual(unconnected(ci), []);
+  for (const name of FILTERED) {
+    const output = `      ${name}: \${{ steps.choose.outputs.${name} }}\n`;
+    const condition = `    needs: changes\n    if: needs.changes.outputs.${name} == 'true'\n`;
+    assert.deepEqual(unconnected(ci.replace(output, '')), [`${name} has no output`]);
+    assert.deepEqual(unconnected(ci.replace(condition, '    needs: changes\n')), [`${name} has no job`]);
+    assert.deepEqual(unconnected(ci.replace(condition, condition.split('\n')[1] + '\n')), [`${name} has no job`]);
+  }
 });
 
 // #388: the wait covers the queue time of the other jobs (backend-services waited 18 min for a runner in 52197712206).

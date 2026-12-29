@@ -32,6 +32,7 @@ const DAYS = [
   ['FRIDAY', 'петък'],
 ] as const;
 const STARTS = [1, 3, 5, 7, 9, 11];
+const WEEKS = Array.from({ length: 15 }, (_, i) => i + 1);
 const SUBGROUPS = ['а', 'б'];
 const TYPES = [
   ['LECTURE', 'л.'],
@@ -73,6 +74,7 @@ function sheet(n: number): Sheet {
           teacherId: `t${(n * 3 + d + h) % 211}`,
           room: `${100 + ((n + d * 5 + h) % 400)} ТВ`,
           weeks: '',
+          weekNumbers: WEEKS,
           parity: 'EVERY',
         });
         return { startHour, colSpan: 2, rowSpan: 1, entries: [entries.length - 1], shaded: false };

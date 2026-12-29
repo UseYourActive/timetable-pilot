@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import type { Term } from '../src/api/client';
 import { RUN, SHEET_COUNT, SHEETS } from './fixtures/sheets';
 
 /**
@@ -42,6 +43,8 @@ declare global {
   }
 }
 
+const TERM: Term = { termStartDate: '2026-09-14', teachingWeeks: 15, nonTeachingDays: [] };
+
 async function answerAsServer(page: Page) {
   await page.route(/\/(api|auth)\//, (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -50,6 +53,7 @@ async function answerAsServer(page: Page) {
     if (path === '/api/timetables') return json(200, JSON.stringify([RUN]));
     if (path === `/api/timetables/${RUN.id}/sheets`) return json(200, SHEETS_BODY);
     if (path === `/api/timetables/${RUN.id}/filters`) return json(200, JSON.stringify(FILTERS));
+    if (path === '/api/term') return json(200, JSON.stringify(TERM));
     return json(404, '{"title":"not in the Q005 answer"}');
   });
 }
@@ -82,10 +86,10 @@ function watchSheets({ first, selector, slowMs }: { first: number; selector: str
 }
 
 /** One page load; milliseconds from the arrival of the sheets to the tenth visible sheet. */
-async function measure(page: Page): Promise<number> {
+async function measure(page: Page, address = '/#timetables'): Promise<number> {
   // A new document each time: going to the same address again only changes the hash.
   await page.goto('about:blank');
-  await page.goto('/#timetables');
+  await page.goto(address);
   await page.waitForFunction(() => window.__q005?.shown !== undefined, undefined, { timeout: 60_000 });
   await expect(page.getByText(`${SHEET_COUNT} разписа, показани ${FIRST}`)).toBeVisible();
   return page.evaluate((id) => {
@@ -129,6 +133,22 @@ test(`Q005: the first ${FIRST} of ${SHEET_COUNT} sheets appear within ${LIMIT_MS
   writeFileSync('test-results/q005.json', JSON.stringify({ limitMs: LIMIT_MS, medianMs: result, runsMs: times, slowMs: SLOW_MS }));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines}\n`);
   test.info().annotations.push({ type: 'Q005 median', description: `${result} ms (runs ${times.join(', ')})` });
+
+  expect(result, `median of ${RUNS} runs in ms`).toBeLessThanOrEqual(LIMIT_MS);
+});
+
+test(`Q005 in week mode: the first ${FIRST} of ${SHEET_COUNT} sheets of the public search appear within ${LIMIT_MS} ms`, async ({ page }) => {
+  await answerAsServer(page);
+  await page.addInitScript(watchSheets, { first: FIRST, selector: SHEET_SELECTOR, slowMs: SLOW_MS });
+  const address = '/?studyForm=FULL_TIME#search';
+
+  await measure(page, address); // warm-up
+  await expect(page.getByText(/^Седмица \d+ \(/)).toBeVisible();
+  const times: number[] = [];
+  for (let i = 0; i < RUNS; i++) times.push(Math.round(await measure(page, address)));
+  const result = Math.round(median(times));
+  console.log(`Q005 in week mode: median ${result} ms (runs ${times.join(', ')})`);
+  test.info().annotations.push({ type: 'Q005 week mode median', description: `${result} ms (runs ${times.join(', ')})` });
 
   expect(result, `median of ${RUNS} runs in ms`).toBeLessThanOrEqual(LIMIT_MS);
 });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   chooseRuns, collect, dayRecord, GATE, MAX_REQUESTS, median, overBudget, percentile, readBudgets, summarise, summaryText,
@@ -173,4 +174,42 @@ test('the budget file names known jobs with minutes, and the summary for the imp
   for (const [job, minutes] of Object.entries(budgets)) if (!job.startsWith('$')) assert.ok(minutes > 0, job);
   const text = summaryText(summarise(week(12)), { backend: 10 });
   assert.match(text, /\| backend \| 7 \| 12\.0 min \| 12\.0 min \| 0\.5 min \| 0\.5 min \| 10 \|/);
+});
+
+/** The names that need a budget: every job of ci.yml, and instead of a job with shards each `job (shard)` of its matrix. */
+function timedJobs(yaml) {
+  const body = yaml.split(/^jobs:\n/m)[1] ?? '';
+  return [...body.matchAll(/^ {2}([\w-]+):[^\n]*\n([\s\S]*?)(?=^ {2}[\w-]+:|(?![\s\S]))/gm)].flatMap(([, name, text]) => {
+    const shards = [...text.matchAll(/^ +- (?:\{ *)?shard: *([\w-]+)/gm)].map((m) => `${name} (${m[1]})`);
+    return shards.length ? shards : [name];
+  });
+}
+
+/** What does not fit between ci.yml and the budgets, one line per key that is missing or not needed. */
+function budgetProblems(yaml, budgets) {
+  const names = timedJobs(yaml);
+  const keys = Object.keys(budgets).filter((k) => k !== '$comment');
+  return [
+    ...names.filter((n) => !keys.includes(n)).map((n) => `"${n}" of ci.yml has no budget: add it to tools/orchestrator/ci-budgets.json, a little above its median`),
+    ...keys.filter((k) => !names.includes(k)).map((k) => `"${k}" has a budget but is no job or shard of ci.yml: remove it from tools/orchestrator/ci-budgets.json`),
+  ];
+}
+
+const CI = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+
+test('every job and shard of ci.yml has a budget, and every budget a job or shard', () => {
+  assert.ok(timedJobs(CI).includes(GATE), 'the jobs were read');
+  assert.ok(timedJobs(CI).filter((n) => n.startsWith('mutation-shard (')).length > 1, 'the shards were read');
+  const problems = budgetProblems(CI, readBudgets());
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+test('a job or shard without a budget and a budget without a job are named', () => {
+  const budgets = readBudgets();
+  const withJob = `${CI.trimEnd()}\n  invented-job:\n    runs-on: ubuntu-latest\n    steps: []\n`;
+  assert.deepEqual(budgetProblems(withJob, budgets).map((p) => p.match(/^"([^"]+)" of ci\.yml has no budget/)?.[1]), ['invented-job']);
+  const withShard = CI.replace(/^( +- \{ shard: )/m, '$1invented-shard }\n$1');
+  assert.deepEqual(budgetProblems(withShard, budgets).map((p) => p.match(/^"([^"]+)" of ci\.yml has no budget/)?.[1]), ['mutation-shard (invented-shard)']);
+  const extra = { ...budgets, 'gone-job': 3, 'mutation-shard (gone-shard)': 4 };
+  assert.deepEqual(budgetProblems(CI, extra).map((p) => p.match(/^"([^"]+)" has a budget but/)?.[1]), ['gone-job', 'mutation-shard (gone-shard)']);
 });

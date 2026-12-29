@@ -68,4 +68,27 @@ describe('TeacherWeek', () => {
     const { container } = render(<TeacherWeek sheets={[]} grid={DEFAULT_GRID} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  describe('in one teaching week (#483)', () => {
+    const week = (number: number, holidays: Record<string, string> = {}) => ({ number, dates: { MONDAY: '2026-09-21' }, holidays });
+
+    it('keeps the weekly classes of the week under a dated day, and every part-time class', () => {
+      render(<TeacherWeek sheets={[weekly, partTime]} grid={DEFAULT_GRID} week={week(2)} />);
+      expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Понеделник, 21.09', '03.10.2026 г.']);
+      const [even, dated] = screen.getAllByRole('listitem');
+      expect(even).toHaveTextContent('Физика');
+      expect(dated).toHaveTextContent('Бази от данни');
+    });
+
+    it('names a holiday instead of its classes', () => {
+      render(<TeacherWeek sheets={[weekly]} grid={DEFAULT_GRID} week={week(2, { MONDAY: 'Празник' })} />);
+      expect(screen.getByText('Неучебен ден: Празник')).toBeInTheDocument();
+      expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    });
+
+    it('says when the teacher has no class in the week', () => {
+      render(<TeacherWeek sheets={[weekly]} grid={DEFAULT_GRID} week={week(9)} />);
+      expect(screen.getByText('Няма занятия през тази седмица.')).toBeInTheDocument();
+    });
+  });
 });

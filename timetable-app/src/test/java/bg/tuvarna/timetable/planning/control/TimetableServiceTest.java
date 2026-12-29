@@ -10,6 +10,7 @@ import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
+import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
@@ -84,6 +85,7 @@ class TimetableServiceTest {
     assertThat(solved.finishedAt()).isNotNull();
     assertThat(solved.score()).isNotNull();
     assertThat(solved.error()).isNull();
+    assertThat(solved.unassigned()).isZero();
     assertThat(store.solutions).containsKey(run.id());
     assertThat(service.list(false)).containsExactly(solved);
 
@@ -166,6 +168,20 @@ class TimetableServiceTest {
   }
 
   @Test
+  void the_end_of_a_run_counts_the_classes_without_a_place() {
+    TimetableRun run = stored(RunStatus.SOLVING);
+    Timetable problem = service.solution(run.id()).orElseThrow();
+    Lesson placed = problem.getLessons().getFirst();
+    placed.setTimeslot(placed.getCandidateTimeslots().getFirst());
+    placed.setRoom(placed.getCandidateRooms().getFirst());
+
+    service.finish(run.id(), problem, false);
+
+    assertThat(store.runs.get(run.id()).status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(store.runs.get(run.id()).unassigned()).isEqualTo(CLASSES - 1);
+  }
+
+  @Test
   void a_finished_run_is_not_stopped_again() {
     TimetableRun run = stored(RunStatus.SOLVED);
 
@@ -207,6 +223,7 @@ class TimetableServiceTest {
     assertThat(failed.status()).isEqualTo(RunStatus.FAILED);
     assertThat(failed.error()).isEqualTo("boom");
     assertThat(failed.finishedAt()).isNotNull();
+    assertThat(failed.unassigned()).isEqualTo(CLASSES);
   }
 
   @Test
@@ -455,7 +472,8 @@ class TimetableServiceTest {
         @Nullable String score,
         @Nullable String solutionJson,
         @Nullable String error,
-        @Nullable Integer moved) {
+        @Nullable Integer moved,
+        int unassigned) {
       TimetableRun run = runs.get(id);
       if (run == null) {
         return;
@@ -470,7 +488,7 @@ class TimetableServiceTest {
               finishedAt,
               run.timeLimitSeconds(),
               run.lessonCount(),
-              run.unassigned(),
+              unassigned,
               score,
               error,
               run.publication(),
@@ -491,7 +509,8 @@ class TimetableServiceTest {
           solving.add(id);
         }
       });
-      solving.forEach(id -> finish(id, RunStatus.FAILED, now, null, null, reason));
+      solving.forEach(id ->
+          finish(id, RunStatus.FAILED, now, null, null, reason, null, runs.get(id).lessonCount()));
       return solving.size();
     }
 

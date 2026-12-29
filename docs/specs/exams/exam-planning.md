@@ -48,7 +48,8 @@ Example: [`data/synthetic/exam-session-regular.json`](../../../data/synthetic/ex
 | `exams[].fixed` | `{date, start, room?}` | none | a slot agreed in advance; pinned |
 | `teacherPreferences[]` | `{teacher, kind, dates?, weekdays?, from?, to?, note?}` | `[]` | `kind`: `PREFERRED`, `UNWANTED`, `UNAVAILABLE`. Missing `dates` and `weekdays` = every exam day; missing `from`/`to` = whole day |
 
-Validation (rejected with a problem detail, #37): unknown enum values, `firstDay > lastDay`, no exam
+Validation (rejected with a problem detail, #37): unknown enum values, `firstDay > lastDay`, a session of more than
+366 days, both ends counted (#540, checked on import only, so a stored one still opens), no exam
 day in the session, duplicate exam ids, an exam with no examiner, or with no group outside a full-time resit session, a start time with no room
 for `durationHours` before 20:00, a fixed slot outside the session. The import also refuses names that lead nowhere (#532):
 a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, and a

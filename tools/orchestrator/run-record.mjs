@@ -10,7 +10,8 @@ export const FINISHED = ['done', 'approved', 'changes-requested'];
 
 const number = (x) => (Number.isFinite(x) ? x : null);
 
-function events(log) {
+/** The messages of an execution file: a JSON list, or one message per line. */
+export function events(log) {
   try {
     const parsed = JSON.parse(log);
     return Array.isArray(parsed) ? parsed : [parsed];

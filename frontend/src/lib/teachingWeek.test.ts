@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holidayOn, parityOf, weekDates, weekLabel, weekOf } from './teachingWeek';
+import { holidayOn, localDate, parityOf, startWeek, teachingWeek, weekDates, weekLabel, weekOf } from './teachingWeek';
 
 const START = '2026-09-14';
 
@@ -95,4 +95,29 @@ describe('holidayOn', () => {
     expect(holidayOn([single], '2026-01-01')).toBe('Нова година');
     expect(holidayOn([single], '2026-01-02')).toBeUndefined();
   });
+});
+
+describe('the term of the server', () => {
+  const term = { termStartDate: START, teachingWeeks: 15, nonTeachingDays: [{ name: 'Коледа', firstDay: '2026-12-24', lastDay: '2026-12-26' }] };
+
+  it.each([
+    ['2026-09-13', 1],
+    ['2026-09-14', 1],
+    ['2026-10-14', 5],
+    ['2026-12-27', 15],
+    ['2026-12-28', 15],
+  ])('opens on %s with week %i', (today, week) => {
+    expect(startWeek(term, today)).toBe(week);
+  });
+
+  it('gives a week its dates and only its own non-teaching days', () => {
+    expect(teachingWeek(term, 14).holidays).toEqual({});
+    const last = teachingWeek(term, 15);
+    expect(last.dates.MONDAY).toBe('2026-12-21');
+    expect(last.holidays).toEqual({ THURSDAY: 'Коледа', FRIDAY: 'Коледа', SATURDAY: 'Коледа' });
+  });
+});
+
+it('takes the calendar day of the reader, also just after midnight', () => {
+  expect(localDate(new Date(2026, 8, 5, 0, 5))).toBe('2026-09-05');
 });

@@ -5,12 +5,37 @@ on:
     branches: [main]
   schedule:
     - cron: '33 2 * * 6'
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: codeql-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  languages:
+    # The languages whose files a pull request changes (#622); all of them on main, weekly and manual runs. The name
+    # starts like those of the analyses, so that gateState (tools/orchestrator/decide.mjs) waits for this job too.
+    name: codeql (languages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      languages: ${{ steps.choose.outputs.languages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24' }
+      - name: Languages of the changed files
+        id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node tools/ci/codeql-languages.mjs
   analyse:
+    needs: languages
+    # Without a language the matrix is skipped, and the run ends green
+    if: needs.languages.outputs.languages != '[]'
     name: codeql (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -23,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [java-kotlin, javascript-typescript, actions]
+        language: ${{ fromJSON(needs.languages.outputs.languages) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

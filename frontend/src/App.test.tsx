@@ -478,6 +478,79 @@ describe('App by role', () => {
     });
   });
 
+  describe('after an import (#569)', () => {
+    const old = {
+      id: 'old', name: 'стар.json', importedAt: '2026-12-01T10:00:00Z', teachers: 5, perfokartas: 6, rows: 7,
+      fullTimeRows: 4, partTimeRows: 3, lessons: 8, courseProjects: 0, memberships: 0, warnings: ['Стара бележка'],
+    };
+    const fresh = {
+      ...old, id: 'new', name: 'зимен.json', importedAt: '2026-12-02T10:00:00Z', teachers: 27, lessons: 251,
+      warnings: ['Седмиците на 60 занятия са съкратени'],
+    };
+
+    /** Opens the import page with one older dataset and sends a file that the server answers with `answer`. */
+    async function importFile(answer: Handler) {
+      window.history.replaceState(null, '', '/#import');
+      serve([run('DRAFT')]);
+      let stored: unknown[] = [old];
+      route('GET /api/datasets', () => json(stored));
+      route('POST /api/datasets', (r) => {
+        const response = answer(r);
+        if (response instanceof Response && response.ok) stored = [fresh, old];
+        return response;
+      });
+      route('POST /auth/refresh', () => json(staffSession));
+      render(<App />);
+      await screen.findByText('стар.json');
+      const file = new File(['{}'], 'зимен.json', { type: 'application/json' });
+      fireEvent.change(screen.getByTestId('file-input'), { target: { files: [file] } });
+    }
+    const notes = () =>
+      screen.getAllByRole('button', { name: /^Бележки по данните/ }).map((b) => b.getAttribute('aria-expanded'));
+
+    it('stays on the page, says what was read and opens only the notes of the new data', async () => {
+      await importFile(() => json(fresh, 201));
+      const message = await screen.findByText(/^Данните „зимен\.json“ са импортирани: 27 преподаватели, 251 седмични занятия\./);
+      expect(message.closest('[role="alert"]')).toHaveClass('MuiAlert-colorSuccess');
+      expect(message).not.toHaveTextContent('Няма бележки по данните.');
+      expect(window.location.hash).toBe('#import');
+      expect(screen.getByRole('tab', { name: 'Импорт' })).toHaveAttribute('aria-selected', 'true');
+      await waitFor(() => expect(notes()).toEqual(['true', 'false']));
+      expect(screen.getByText('Седмиците на 60 занятия са съкратени')).toBeVisible();
+    });
+
+    it('says that there are no notes', async () => {
+      await importFile(() => json({ ...fresh, warnings: [] }, 201));
+      expect(await screen.findByText(/251 седмични занятия\. Няма бележки по данните\.$/)).toBeInTheDocument();
+      expect(window.location.hash).toBe('#import');
+    });
+
+    it('opens Generate with the new data chosen by „Към генериране“', async () => {
+      await importFile(() => json(fresh, 201));
+      fireEvent.click(await screen.findByRole('button', { name: 'Към генериране' }));
+      expect(window.location.hash).toBe('#generate');
+      expect(await screen.findByRole('combobox', { name: 'Данни' })).toHaveTextContent('зимен.json');
+    });
+
+    it('shows and chooses the new data also when the list cannot be read again', async () => {
+      await importFile(() => {
+        route('GET /api/datasets', () => json({ status: 500 }, 500));
+        return json(fresh, 201);
+      });
+      await screen.findByText(/^Данните „зимен\.json“ са импортирани/);
+      expect(notes()).toEqual(['true', 'false']);
+      fireEvent.click(screen.getByRole('button', { name: 'Към генериране' }));
+      expect(await screen.findByRole('combobox', { name: 'Данни' })).toHaveTextContent('зимен.json');
+    });
+
+    it('shows the error of a failed import and no button', async () => {
+      await importFile(() => json({ status: 400 }, 400));
+      expect(await screen.findByText(/^Данните не са импортирани\./)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Към генериране' })).not.toBeInTheDocument();
+      expect(window.location.hash).toBe('#import');
+    });
+  });
+
   it('tells a visitor that the timetables could not be loaded, not that none is published', async () => {
     serve([]);
     route('GET /api/timetables', () => {

@@ -24,6 +24,8 @@ jobs:
       container: ${{ steps.choose.outputs.container }}
       # The monitoring checks (#432): chosen exactly when container is (tools/ci/paths.mjs).
       monitoring: ${{ steps.choose.outputs.monitoring }}
+      # The browser tests (#578): left out when only documents or tools of the agents changed.
+      e2e: ${{ steps.choose.outputs.e2e }}
       mutation: ${{ steps.choose.outputs.mutation }}
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
       # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
@@ -301,8 +303,11 @@ jobs:
         if: always()
         run: docker compose --profile monitoring down -v
   e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     # Browser tests of the main path and accessibility (WCAG 2.2 AA) against the Compose stack (#82).
-    # Runs on every pull request: client, server, auth service, Keycloak and database together.
+    # Client, server, auth service, Keycloak and database together; left out of a pull request that changes
+    # nothing they use (#578, tools/ci/paths.mjs). It always runs on main and on manual runs.
     # Its run time (about 4 min, budget 6 min) is watched in tools/orchestrator/ci-budgets.json; the limit
     # leaves room for the plugin download's waits on HTTP 429 (#403).
     runs-on: ubuntu-latest
