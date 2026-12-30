@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:11:00.154Z",
+  "at": "2026-12-30T15:11:46.902Z",
   "limit": null,
   "tickets": [
     {
@@ -183,15 +183,6 @@
       "since": "2026-12-30T11:46:41.203Z"
     },
     {
-      "issue": 961,
-      "title": "CI: run ui-speed and frontend only when something they test has changed",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T15:11:00.154Z"
-    },
-    {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
       "kind": "same-file",
@@ -213,10 +204,10 @@
       "issue": 973,
       "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
       "kind": "pr",
-      "reason": "PR #975 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #975 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,975,null,null,null,null,null]",
-      "since": "2026-12-30T15:07:14.700Z"
+      "state": "[\"pr\",\"checks\",null,975,null,null,null,null,null]",
+      "since": "2026-12-30T15:11:46.902Z"
     },
     {
       "issue": 977,
