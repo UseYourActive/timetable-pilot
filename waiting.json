@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:28:16.896Z",
+  "at": "2026-12-30T13:30:05.982Z",
   "limit": null,
   "tickets": [
     {
@@ -214,11 +214,11 @@
     {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "pr",
-      "reason": "PR #962 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,962,null,null,null,null,null]",
-      "since": "2026-12-30T13:28:16.896Z"
+      "state": "[\"next\",null,null,962,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T13:30:05.982Z"
     },
     {
       "issue": 961,
