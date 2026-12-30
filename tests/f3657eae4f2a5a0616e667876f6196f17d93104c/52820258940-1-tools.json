@@ -1,0 +1,15 @@
+{
+  "job": "tools",
+  "sha": "f3657eae4f2a5a0616e667876f6196f17d93104c",
+  "runId": "52820258940",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/thesis/spelling.test.mjs:the text written so far passes the spell check",
+      "name": "the text written so far passes the spell check",
+      "file": "tools/thesis/spelling.test.mjs",
+      "line": 114,
+      "message": "Expected values to be strictly deep-equal: + actual - expected + ["
+    }
+  ]
+}
