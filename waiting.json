@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:13:54.112Z",
+  "at": "2026-12-30T18:14:45.451Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "pr",
-      "reason": "PR #985 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,985,null,null,null,null,null]",
-      "since": "2026-12-30T18:05:20.568Z"
+      "state": "[\"next\",null,null,985,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T18:14:45.451Z"
     },
     {
       "issue": 952,
@@ -165,22 +165,13 @@
       "since": "2026-12-30T11:41:23.794Z"
     },
     {
-      "issue": 986,
-      "title": "CI: fetch maven-failsafe-plugin in tools/ci/maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T18:06:21.678Z"
-    },
-    {
       "issue": 987,
       "title": "CI: fetch what the black-box tests need in maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
-      "kind": "next",
-      "reason": "next: debugger starts to start",
+      "kind": "running",
+      "reason": "running: debugger",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-30T18:13:54.112Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
+      "since": "2026-12-30T18:14:45.451Z"
     }
   ]
 }
