@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:38:48.209Z",
+  "at": "2026-12-30T18:39:29.991Z",
   "limit": null,
   "tickets": [
     {
@@ -165,15 +165,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[951],null,null,null]",
       "since": "2026-12-30T11:41:23.794Z"
-    },
-    {
-      "issue": 987,
-      "title": "CI: fetch what the black-box tests need in maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T18:38:48.209Z"
     }
   ]
 }
