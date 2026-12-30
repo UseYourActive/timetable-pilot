@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:58:20.339Z",
+  "at": "2026-12-30T13:59:09.034Z",
   "limit": null,
   "tickets": [
     {
@@ -232,11 +232,11 @@
     {
       "issue": 966,
       "title": "Quick check: run the tests that guard ci.yml when a workflow changes",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T13:58:20.339Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T13:59:09.034Z"
     }
   ]
 }
