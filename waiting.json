@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:16:58.331Z",
+  "at": "2026-12-30T15:19:03.816Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "pr",
-      "reason": "PR #971 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,971,null,null,null,null,null]",
-      "since": "2026-12-30T15:10:05.738Z"
+      "state": "[\"next\",null,null,971,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T15:19:03.816Z"
     },
     {
       "issue": 954,
@@ -212,13 +212,11 @@
     {
       "issue": 977,
       "title": "CI: the jobs that only restore the Maven cache never find it, because the path is written differently",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #979",
-      "also": [
-        "PR #979 is being changed"
-      ],
-      "state": "[\"running\",null,null,979,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T15:16:58.331Z"
+      "kind": "pr",
+      "reason": "PR #979 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,979,null,null,null,null,null]",
+      "since": "2026-12-30T15:19:03.816Z"
     },
     {
       "issue": 978,
