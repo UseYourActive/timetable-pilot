@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:23:05.800Z",
+  "at": "2026-12-30T15:24:01.486Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #971",
-      "also": [
-        "PR #971 is being changed"
-      ],
-      "state": "[\"running\",null,null,971,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T15:23:05.800Z"
+      "kind": "pr",
+      "reason": "PR #971 is approved and waits to be merged; 2 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,971,null,null,null,null,null]",
+      "since": "2026-12-30T15:24:01.486Z"
     },
     {
       "issue": 954,
@@ -205,11 +203,11 @@
     {
       "issue": 973,
       "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
-      "kind": "pr",
-      "reason": "PR #975 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,975,null,null,null,null,null]",
-      "since": "2026-12-30T15:11:46.902Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T15:24:01.486Z"
     },
     {
       "issue": 977,
