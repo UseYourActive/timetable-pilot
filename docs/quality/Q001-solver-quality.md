@@ -25,6 +25,8 @@ The verdict follows the rule of the R6 measurement below: worse is a lower media
 
 ## Status
 
+Soft scores measured before #885 (2026-12-30) are not comparable with later ones: R19 (`building-change`, weight 1) is a new soft rule ([the entry of #885](#rooms-in-the-same-building-r19)). Gap hours and hard scores are counted as before.
+
 Soft scores measured before #882 (2026-12-29) are not comparable with later ones: R18 (`short-night`, weight 5) is a new soft rule ([the entry of #882](#short-nights-r18)). Gap hours and hard scores are counted as before.
 
 Soft scores measured before #881 (2026-12-29) are not comparable with later ones: R17 (`single-class-day`, weight 5) is a new soft rule, so the same timetable gets a lower score ([the entry of #881](#days-with-a-single-class-r17)). Gap hours and hard scores are counted as before.
@@ -383,6 +385,57 @@ So 3 and 10 were not measured. The rule costs almost no speed, because it starts
 | 2 | 0 / -358 | 0 / -377 | 0 |
 
 The median goes from -368 to -320 soft although a rule was added: the search takes another path, and the difference of 48 is smaller than the 75 points between the seeds of `main`. The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-326soft, 0hard/-324soft and 0hard/-377soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -433, -368 and -370.
+
+### Rooms in the same building (R19)
+
+#885, 2026-12-30. **Level SOFT, weight 1**, the starting value and the smallest possible. The new soft rule R19 (`building-change`) counts two classes that follow each other directly in different buildings: once for each subgroup that has both and once more when the teacher is the same. **Soft scores before this rule cannot be compared with later ones**: the official timetable goes from -8695 to -9360 soft (519 matches of R19) without a change of any class.
+
+`OfficialScoreRun 300` on `data/umo/zimen-export.json` (2437 weekly classes, no part-time ones). "Without" is commit `c1b018b2` (`main` at `b733fcce` and only the new count), weight 1 is commit `b80b06e0`. Seeds 0 and 1 ran at the same time, each pinned to its own physical core. Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13.1. The server was stopped and nothing was built or tested meanwhile. Repeat with (seed 1: `taskset -c 2,3` and `-Dseed=1`)
+
+```bash
+cd timetable-app
+taskset -c 0,1 java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.OfficialScoreRun 300
+```
+
+A *pair* is one subgroup (or teacher) and two classes on one day, the second starting in the hour in which the first ends, in at least one common week, both in a room with a building; two classes with lunch between them are no pair (`BuildingChanges`, which does not use the rule). R7: score (matches).
+
+| | Seed | Hard | Soft | Subgroup pairs with a change | Teacher pairs with a change | Gap hours of subgroups | Gap hours of teachers | R7 | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Official | | -2023 | -9360 (-8695 without R19) | 540 of 1304 (41.4 %) | 125 of 592 (21.1 %) | 422 | 346 | -6320 (316) | 98 | |
+| Without | 0 | -17 | -1431 | 1111 of 1615 (68.8 %) | 507 of 743 (68.2 %) | 132 | 37 | -1020 (51) | 0 | 8361 |
+| Without | 1 | -17 | -1480 | 1091 of 1603 (68.1 %) | 525 of 753 (69.7 %) | 154 | 37 | -1040 (52) | 0 | 8377 |
+| Weight 1 (chosen) | 0 | -17 | -1867 | 192 of 1399 (13.7 %) | 91 of 659 (13.8 %) | 138 | 83 | -1100 (55) | 0 | 7850 |
+| Weight 1 (chosen) | 1 | -17 | -1670 | 216 of 1409 (15.3 %) | 89 of 637 (14.0 %) | 106 | 78 | -980 (49) | 0 | 7903 |
+
+**Why 1.** The choice of the ticket: keep 1 when it fulfils all three conditions on both seeds, against the run without the rule and with the same seed.
+
+| Condition | Seed 0 | Seed 1 | Fulfilled |
+| --- | --- | --- | --- |
+| (a) Hard score not lower | -17 and -17 | -17 and -17 | yes |
+| (b) Gap hours of subgroups below the official 422 | 138 | 106 | yes |
+| (c) Share of subgroups at least 10 percentage points lower | 55.1 | 52.8 | yes |
+| (c) Share of teachers at least 10 percentage points lower | 54.4 | 55.7 | yes |
+
+So weight 2 was not measured.
+
+**Distance to the official timetable.** None is left: the share of subgroups is 27.7 and 26.1 percentage points below the official 41.4 %, that of teachers 7.3 and 7.1 below the official 21.1 %. **The numbers of teachers are weak**, because many teachers in the file are placeholders: a placeholder stands for several people, or for one who is not known yet, so its pairs say little about the way of a real person.
+
+**What the rule costs.** Gap hours of teachers rise from 37 to 83 and 78, still far below the official 346. Those of subgroups go from 132 to 138 with seed 0 and from 154 to 106 with seed 1: no direction with two seeds. R19 itself costs -283 (274 matches) and -305 (287 matches); the other rules together are 153 soft points worse with seed 0 and 115 better with seed 1. Two seeds show the direction, not the spread, and a time limit does not repeat exactly.
+
+**Speed.** The rule leaves 94 % of the score calculations per second with both seeds. Its first version (commit `fe87e926`) joined the classes by day and hour only and compared every class with all those in the next period: 6495 and 6692 per second, 78 and 80 %. That is below the 85 % at which the ticket asks for savings. The rule now looks up the next class of each subgroup and teacher. The first version met the same conditions at 300 s: 16.1 and 14.7 % for subgroups, 15.8 and 16.7 % for teachers, 158 and 110 gap hours of subgroups, -17 hard.
+
+The prototype of the ticket saw a much smaller effect with weight 1 (43.7 % after 60 s). These runs are five times as long and have R17, R18 and another version of the rule, so the two do not compare.
+
+**The sample** (251 weekly classes) still reaches 0 hard after 60 s with every seed, nothing unplaced. `SampleSolveRun 60` with `-Dseed=<n>`, one seed after the other, both versions at the same time on their own physical cores:
+
+| Seed | Without, 60 s: hard / soft | Weight 1, 60 s: hard / soft | R19 in it: matches |
+| --- | --- | --- | --- |
+| 0 | 0 / -318 | 0 / -464 | 60 |
+| 1 | 0 / -320 | 0 / -478 | 51 |
+| 2 | 0 / -377 | 0 / -445 | 47 |
+
+The soft score is 146, 158 and 68 points lower. R19 itself costs 64, 56 and 50 of them; the rest is the price of the rule in the others: R13 of subgroups (-112, -100 and -108 against -80, -60 and -112) and teachers (-38, -42 and -32 against -18, -20 and -30), R17 (-250, -260 and -235 against -220, -240 and -235), and one day with lectures only (R7, -20) with seeds 1 and 2. In a department's file there are few classes to choose from, so more changes of building cannot be avoided without a gap. The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-464soft, 0hard/-479soft and 0hard/-449soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -326, -324 and -377.
 
 ### Whole university over time with the new search
 

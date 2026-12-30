@@ -4,6 +4,7 @@
   "lessons" : 251,
   "steps" : 60000,
   "weights" : {
+    "building-change" : "SOFT:1",
     "keep-placement" : "SOFT:10",
     "lectures-only-day" : "SOFT:20",
     "short-night" : "SOFT:5",
@@ -14,34 +15,34 @@
   "runs" : [ {
     "seed" : 0,
     "hard" : 0,
-    "soft" : -326,
-    "score" : "0hard/-326soft",
-    "millis" : 13107,
-    "scoreCalculations" : 451684,
-    "scoreCalculationsPerSecond" : 34487,
+    "soft" : -464,
+    "score" : "0hard/-464soft",
+    "millis" : 21666,
+    "scoreCalculations" : 719006,
+    "scoreCalculationsPerSecond" : 33196,
     "timedOut" : false
   }, {
     "seed" : 1,
     "hard" : 0,
-    "soft" : -324,
-    "score" : "0hard/-324soft",
-    "millis" : 12023,
-    "scoreCalculations" : 439271,
-    "scoreCalculationsPerSecond" : 36554,
+    "soft" : -479,
+    "score" : "0hard/-479soft",
+    "millis" : 20083,
+    "scoreCalculations" : 700569,
+    "scoreCalculationsPerSecond" : 34894,
     "timedOut" : false
   }, {
     "seed" : 2,
     "hard" : 0,
-    "soft" : -377,
-    "score" : "0hard/-377soft",
-    "millis" : 12552,
-    "scoreCalculations" : 451854,
-    "scoreCalculationsPerSecond" : 36012,
+    "soft" : -449,
+    "score" : "0hard/-449soft",
+    "millis" : 19367,
+    "scoreCalculations" : 670673,
+    "scoreCalculationsPerSecond" : 34638,
     "timedOut" : false
   } ],
   "median" : {
     "hard" : 0.0,
-    "soft" : -326.0,
-    "millis" : 12552.0
+    "soft" : -464.0,
+    "millis" : 20083.0
   }
 }
