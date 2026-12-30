@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T11:33:55.273Z",
+  "at": "2026-12-30T11:34:47.159Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 949,
       "title": "Download an exam schedule as HTML in the official layout (F12)",
-      "kind": "next",
-      "reason": "next: idea-judge starts for the idea judge",
+      "kind": "running",
+      "reason": "running: idea-judge",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
-      "since": "2026-12-30T11:33:55.273Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
+      "since": "2026-12-30T11:34:47.159Z"
     }
   ]
 }
