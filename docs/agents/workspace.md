@@ -36,7 +36,9 @@ Before the tests, `frontend/e2e/global-setup.ts` looks for a published timetable
 
 `frontend/e2e/editing.spec.ts` (`npm run e2e -- editing.spec.ts`) changes a timetable by hand at desktop width, with the keyboard: staff move a class of a draft, read the rules that change, save, undo and pin it; then they save a move that breaks a hard rule, which needs the tick in the dialog. A new plan from this draft must keep the pinned classes. Every run plans a draft of its own for 5 s, and the published timetable stays as it was; the drafts stay in the database. axe checks the page with a held class.
 
-The workspace has no authentication service, so the login of these two tests is faked: `loginAsStaff` in `frontend/e2e/staff.ts` answers only `/auth/login` and `/auth/refresh`, with the token of `.run/staff-token` (or `E2E_STAFF_TOKEN`), which the server checks as always. The tests fail when anything else than the server answers a call under `/api/`. Without a token they stop at once and name the setup command.
+`frontend/e2e/moved-class-server.spec.ts` (`npm run e2e -- moved-class-server.spec.ts`) publishes a corrected timetable through the API (#895): it plans a draft for 5 s, pins all its classes and publishes it, plans again from it, moves one class and publishes that. Then a visitor at 390 × 844 reads the moved class with its earlier place in one group and „Няма преместени занятия“ in another. The last timetable stays published for the other tests, in place of the one before.
+
+The workspace has no authentication service, so the login of the exam and the editing test is faked: `loginAsStaff` in `frontend/e2e/staff.ts` answers only `/auth/login` and `/auth/refresh`, with the token of `.run/staff-token` (or `E2E_STAFF_TOKEN`), which the server checks as always. The tests fail when anything else than the server answers a call under `/api/`. Without a token they stop at once and name the setup command.
 
 The server accepts changes only from a page at `http://localhost:5173` (`quarkus.http.cors.origins`): a dev server on another port gets 403 for the import and for every change by hand.
 
