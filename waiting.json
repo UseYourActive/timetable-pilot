@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:12:19.735Z",
+  "at": "2026-12-30T14:13:13.618Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,13 @@
     {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,962,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T14:12:19.735Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #962",
+      "also": [
+        "PR #962 is being changed"
+      ],
+      "state": "[\"running\",null,null,962,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-30T14:13:13.618Z"
     },
     {
       "issue": 961,
