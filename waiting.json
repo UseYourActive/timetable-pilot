@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:55:03.522Z",
+  "at": "2026-12-30T03:04:42.031Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 897,
       "title": "Генериране: a field „Започни от“ that continues from the timetable of an older import, with the count of recognised classes",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #943 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-30T02:55:03.522Z"
+      "state": "[\"pr\",\"checks\",null,943,null,null,null,null,null]",
+      "since": "2026-12-30T03:04:42.031Z"
     },
     {
       "issue": 903,
@@ -194,11 +194,11 @@
     {
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
-      "kind": "pr",
-      "reason": "PR #942 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,942,null,null,null,null,null]",
-      "since": "2026-12-30T02:52:47.107Z"
+      "state": "[\"next\",null,null,942,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T03:04:42.031Z"
     }
   ]
 }
