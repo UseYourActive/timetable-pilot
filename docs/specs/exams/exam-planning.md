@@ -93,7 +93,9 @@ compared as written. Shared sittings, part-time studies, resits and wishes of te
   changes nothing in it. To move its exams off such a day, staff start a new run from the old schedule with
   „Започни от“ on the tab „Изпити“ and publish it (see [below](#starting-from-an-earlier-schedule), #952); the other exams then
   mostly stay where they are. An agreed date (E10) on such a day refuses every new run, because the solver may not change an agreement:
-  the 400 names all these exams, and staff correct the dates in the session file and import it again. The reasons for ignored
+  the 400 names all these exams, and staff correct the dates in the session file and import it again.
+  The import creates a new session: its schedule can only start from „Празен график“, so the other exams may move too, and
+  publishing it does not cancel the published schedule of the old session, which staff cancel themselves. The reasons for ignored
   wishes never name a day that is non-teaching today as the better one.
 * An exam occupies `[start, start + durationHours × 45 min + (durationHours − 1) × 15 min)`. Two exams
   overlap when they share a date and their ranges intersect.
