@@ -731,11 +731,13 @@ paths:
         (F2). Classes are the same when teacher, discipline, kind, groups and weeks are equal; one
         with any other value counts as one removed and one new class. Part-time classes are not
         counted. For the dataset of the timetable itself every class is recognised.
+        `datasetId` is needed. It is not marked as required, because the generated validation would
+        then answer a missing one without the reason in Bulgarian.
       parameters:
         - $ref: '#/components/parameters/TimetableId'
         - name: datasetId
           in: query
-          required: true
+          required: false
           description: The dataset the new run would plan
           schema:
             type: string
