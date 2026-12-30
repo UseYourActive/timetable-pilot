@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:10:36.821Z",
+  "at": "2026-12-30T00:13:23.219Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "pr",
-      "reason": "PR #931 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,931,null,null,null,null,null]",
-      "since": "2026-12-30T00:08:17.229Z"
+      "state": "[\"next\",null,null,931,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T00:13:23.219Z"
     },
     {
       "issue": 885,
@@ -167,11 +167,13 @@
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,932,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T00:10:36.821Z"
+      "kind": "running",
+      "reason": "running: designer on PR #932",
+      "also": [
+        "PR #932 is being changed"
+      ],
+      "state": "[\"running\",null,null,932,null,null,null,\"designer\",null]",
+      "since": "2026-12-30T00:13:23.219Z"
     },
     {
       "issue": 892,
