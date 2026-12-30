@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:57:07.398Z",
+  "at": "2026-12-30T01:58:11.535Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #938",
-      "also": [
-        "PR #938 is being changed"
-      ],
-      "state": "[\"running\",null,null,938,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T01:54:31.864Z"
+      "kind": "pr",
+      "reason": "PR #938 is approved and waits to be merged; 3 tickets wait for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,938,null,null,null,null,null]",
+      "since": "2026-12-30T01:58:11.535Z"
     },
     {
       "issue": 897,
@@ -187,11 +185,13 @@
     {
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,940,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T01:57:07.398Z"
+      "kind": "running",
+      "reason": "running: designer on PR #940",
+      "also": [
+        "PR #940 is being changed"
+      ],
+      "state": "[\"running\",null,null,940,null,null,null,\"designer\",null]",
+      "since": "2026-12-30T01:58:11.535Z"
     },
     {
       "issue": 903,
