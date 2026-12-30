@@ -220,14 +220,14 @@ describe('TeacherCommitments', () => {
   it('holds back what stands below until the first answer, and keeps it while loading again (D9.2)', async () => {
     let fail: (e: unknown) => void = () => undefined;
     vi.spyOn(api, 'GET')
-      .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)) as never)
-      .mockReturnValueOnce(new Promise(() => undefined) as never);
+      .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+      .mockReturnValueOnce(new Promise(() => undefined));
     render(<TeacherCommitments teacher="ДОЦ А">мрежата</TeacherCommitments>);
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByText('мрежата')).not.toBeInTheDocument();
 
-    await act(async () => fail(new TypeError('Failed to fetch')));
-    expect(screen.getByText('мрежата')).toBeInTheDocument();
+    fail(new TypeError('Failed to fetch'));
+    expect(await screen.findByText('мрежата')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.getByText('мрежата')).toBeInTheDocument();

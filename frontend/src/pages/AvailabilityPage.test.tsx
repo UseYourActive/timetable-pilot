@@ -359,8 +359,8 @@ describe('AvailabilityPage', () => {
       expect(screen.queryByRole('gridcell', { name: FREE })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Запази' })).not.toBeInTheDocument();
 
-      await act(async () => reply(await answer([{ teacher: 'ДОЦ А', commitments: [COMMITMENT] }])));
-      expect(screen.getByRole('switch', { name: SWITCH })).toBeInTheDocument();
+      reply(answer([{ teacher: 'ДОЦ А', commitments: [COMMITMENT] }]));
+      expect(await screen.findByRole('switch', { name: SWITCH })).toBeInTheDocument();
       expect(screen.getByRole('gridcell', { name: FREE })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Запази' })).toBeInTheDocument();
     });
