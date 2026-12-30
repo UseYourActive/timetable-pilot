@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:32:33.670Z",
+  "at": "2026-12-30T00:34:29.285Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "pr",
-      "reason": "PR #931 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,931,null,null,null,null,null]",
-      "since": "2026-12-30T00:27:31.254Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T00:34:29.285Z"
     },
     {
       "issue": 885,
@@ -230,11 +230,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "same-file",
-      "reason": "same file as PR #931: `timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint`",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint\",931,null,null,null,null,null]",
-      "since": "2026-12-29T23:56:24.562Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-30T00:34:29.285Z"
     },
     {
       "issue": 903,
