@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:30:05.982Z",
+  "at": "2026-12-30T13:32:55.620Z",
   "limit": null,
   "tickets": [
     {
@@ -160,11 +160,11 @@
     {
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
-      "kind": "pr",
-      "reason": "PR #955 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,955,null,null,null,null,null]",
-      "since": "2026-12-30T13:26:24.953Z"
+      "state": "[\"next\",null,null,955,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T13:32:55.620Z"
     },
     {
       "issue": 951,
@@ -214,11 +214,13 @@
     {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,962,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T13:30:05.982Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #962",
+      "also": [
+        "PR #962 is being changed"
+      ],
+      "state": "[\"running\",null,null,962,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T13:32:55.620Z"
     },
     {
       "issue": 961,
