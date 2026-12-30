@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:37:36.283Z",
+  "at": "2026-12-30T18:38:48.209Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,13 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,985,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T18:37:36.283Z"
+      "kind": "running",
+      "reason": "running: designer on PR #985",
+      "also": [
+        "PR #985 is being changed"
+      ],
+      "state": "[\"running\",null,null,985,null,null,null,\"designer\",null]",
+      "since": "2026-12-30T18:38:48.209Z"
     },
     {
       "issue": 952,
@@ -167,13 +169,11 @@
     {
       "issue": 987,
       "title": "CI: fetch what the black-box tests need in maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #988",
-      "also": [
-        "PR #988 is being changed"
-      ],
-      "state": "[\"running\",null,null,988,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T18:37:36.283Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T18:38:48.209Z"
     }
   ]
 }
