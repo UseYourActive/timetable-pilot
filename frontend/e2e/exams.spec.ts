@@ -123,6 +123,19 @@ async function moveOneExam(page: Page, request: APIRequestContext, id: string): 
   });
 }
 
+/** Reaches „HTML експорт“ with Tab from the filter before it, presses Enter and returns the new tab with the file (#954). */
+async function openExport(page: Page): Promise<Page> {
+  const button = page.getByRole('button', { name: 'HTML експорт' });
+  await page.getByRole('combobox', { name: 'Преподавател' }).focus();
+  for (let i = 0; i < 3 && !(await button.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(button, 'reached with Tab').toBeFocused();
+  const opened = page.waitForEvent('popup');
+  await page.keyboard.press('Enter');
+  const exported = await opened;
+  await expect(exported).toHaveURL(/^blob:/);
+  return exported;
+}
+
 /** Imports the sample under its own name, unless the server has it already. */
 async function ensureDataset(request: APIRequestContext): Promise<void> {
   const listed = await request.get('/api/datasets', { headers: auth() });
@@ -181,6 +194,14 @@ test.describe.serial('an exam session from the file to the visitor', () => {
 
     await moveOneExam(page, request, id);
 
+    // The draft is only for staff, so the file shows that the login token went along (#954).
+    const math = (await examsOf(request, id)).find((e) => e.id === 'sit2-math')!;
+    const exported = await openExport(page);
+    await expect(
+      exported.getByRole('row').filter({ hasText: math.discipline }).filter({ hasText: bulgarianDay(math.date!).slice(0, 10) }).first(),
+    ).toBeVisible();
+    await exported.close();
+
     await page.getByRole('button', { name: 'Публикувай' }).click();
     const dialog = page.getByRole('dialog', { name: 'Публикуване на изпитния график' });
     await dialog.getByRole('button', { name: 'Публикувай' }).click();
@@ -229,6 +250,25 @@ test.describe.serial('an exam session from the file to the visitor', () => {
       for (const { discipline } of GROUP_EXAMS) {
         await expect(page.getByText(discipline, { exact: true })).toBeVisible();
       }
+
+      // The button stands whole on the phone, and its file has the one table of the chosen group (#954).
+      const button = page.getByRole('button', { name: 'HTML експорт' });
+      const box = (await button.boundingBox())!;
+      expect(box.x, 'the button begins on the screen').toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, 'the button ends on the screen').toBeLessThanOrEqual(390);
+      expect(await button.evaluate((e) => e.scrollWidth - e.clientWidth), 'the text of the button is cut off').toBeLessThanOrEqual(0);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        'the page scrolls sideways',
+      ).toBe(0);
+      const exported = await openExport(page);
+      await expect(exported.getByRole('table')).toHaveCount(1);
+      for (const { discipline } of GROUP_EXAMS) {
+        await expect(exported.getByRole('row').filter({ hasText: discipline })).toHaveCount(1);
+      }
+      await expect(exported.getByRole('row').filter({ hasText: 'Синтетичен Преподавател' })).toHaveCount(GROUP_EXAMS.length);
+      await exported.close();
+      await expectNoSeriousViolations(page);
       await onlyServer();
     });
   });

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { authApi, login, resetSession } from '../auth/session';
-import { ApiError, exportHtml, unwrap } from './client';
+import { ApiError, exportExamHtml, exportHtml, unwrap } from './client';
 
 // The client resolves '/api/…' against the page in a browser; Node's Request needs an absolute URL.
 // Hoisted, so `api` is created with this Request when the modules below load.
@@ -80,6 +80,64 @@ describe('exportHtml (#356)', () => {
     );
 
     await expect(exportHtml(RUN, {})).rejects.toMatchObject({ name: 'ApiError', status: 401 });
+  });
+});
+
+describe('exportExamHtml (#954)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetSession('visitor');
+  });
+
+  it('sends the login token with the export request of a signed-in planner', async () => {
+    resetSession('visitor');
+    vi.spyOn(authApi, 'POST').mockResolvedValue({
+      data: { accessToken: 'a.b.c', expiresIn: 300, roles: ['staff'] },
+      error: undefined,
+      response: new Response(),
+    });
+    await login('planner', 'secret');
+    const requests = mockFetch(html);
+
+    const blob = await exportExamHtml(RUN, {});
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0].headers.get('Authorization')).toBe('Bearer a.b.c');
+    expect(blob.type).toMatch(/^text\/html/);
+    expect(await blob.text()).toBe('<html>разпис</html>');
+  });
+
+  it.each([
+    ['no filter', {}, {}],
+    ['filters that are not set', { group: undefined, teacher: '' }, {}],
+    ['a group', { group: 'СИТ 2к. 1' }, { group: 'СИТ 2к. 1' }],
+    ['a teacher', { teacher: 'доц. Иванов & Ко' }, { teacher: 'доц. Иванов & Ко' }],
+    ['both', { group: 'СИТ 2к. 1', teacher: 'Иванов' }, { group: 'СИТ 2к. 1', teacher: 'Иванов' }],
+  ])('asks with %s, for a visitor without a token', async (_, filters, sent) => {
+    resetSession('visitor');
+    const requests = mockFetch(html);
+
+    await exportExamHtml(RUN, filters);
+
+    expect(requests).toHaveLength(1);
+    const url = new URL(requests[0].url, 'http://localhost');
+    expect(url.pathname).toBe(`/api/exam-schedules/${RUN}/export`);
+    expect(Object.fromEntries(url.searchParams)).toEqual(sent);
+    if (Object.keys(sent).length === 0) expect(url.search).toBe('');
+    expect(requests[0].headers.has('Authorization')).toBe(false);
+  });
+
+  it('rejects with the status when the server refuses a draft', async () => {
+    resetSession('visitor');
+    mockFetch(
+      () =>
+        new Response(JSON.stringify({ detail: 'Непубликуваните графици са само за служители', status: 401 }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/problem+json' },
+        }),
+    );
+
+    await expect(exportExamHtml(RUN, {})).rejects.toMatchObject({ name: 'ApiError', status: 401 });
   });
 });
 
