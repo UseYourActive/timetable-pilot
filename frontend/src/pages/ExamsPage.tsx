@@ -17,10 +17,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useState } from 'react';
-import { api, unwrap, type ConstraintViolation, type IgnoredWish, type Schemas } from '../api/client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, unwrap, type ConstraintViolation, type IgnoredWish, type MoveResult, type Schemas } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
+import { ExamMoveDialog } from '../components/ExamMoveDialog';
 import { ExamScheduleView } from '../components/ExamScheduleView';
 import { ExamSessionForm } from '../components/ExamSessionForm';
 import { IgnoredWishes } from '../components/IgnoredWishes';
@@ -65,6 +66,9 @@ function staffState(run: ExamScheduleStatus): string {
   return publication ? `${examStatusLabel(run)}, ${publication.toLowerCase()}` : examStatusLabel(run);
 }
 
+const MOVED_ID = 'exam-moved';
+const moveButtonId = (examId: string) => `move-exam-${examId}`;
+
 /** Exam sessions (F8, F9): settings, generation, the schedule by date, broken rules, publication. */
 export function ExamsPage({ staff }: Props) {
   const [sessions, setSessions] = useState<Session[]>();
@@ -79,6 +83,13 @@ export function ExamsPage({ staff }: Props) {
   const [stopping, setStopping] = useState<string>();
   const { visible, more } = useShowMore(runs?.length ?? 0);
   const [, setTick] = useState(0);
+  /** The exam whose dialog is open, and the last saved move, each with its run. */
+  const [moving, setMoving] = useState<{ runId: string; examId: string }>();
+  const [moved, setMoved] = useState<{ runId: string; text: string }>();
+  /** Grows when the details of the same version have to be read again. */
+  const [reads, setReads] = useState(0);
+  /** The saved exam whose button takes the focus back once its row has moved to the new date. */
+  const refocus = useRef<string>(undefined);
 
   // Sets state only in `then` and `catch`, so an effect may call it (rule set-state-in-effect).
   const refresh = useCallback(
@@ -113,6 +124,8 @@ export function ExamsPage({ staff }: Props) {
   const runId = run?.id;
   const runStatus = run?.status;
   const runScore = run?.score;
+  // Grows with every exam moved by hand, also when the score stays the same.
+  const runVersion = run?.version;
   const [{ exams, examsError, violations, violationsError, wishes, wishesError }, keep] = useRunDetail<Detail>(
     runStatus === 'FAILED' ? undefined : runId,
   );
@@ -142,9 +155,9 @@ export function ExamsPage({ staff }: Props) {
     return () => {
       current = false;
     };
-  }, [runId, runStatus, runScore, staff, keep]);
+  }, [runId, runStatus, runScore, runVersion, reads, staff, keep]);
 
-  // Apart from the details above and without the score: the answer can take 10 seconds and only a solved run has one.
+  // Apart from the details above and without the score (a move by hand changes the version): the answer can take 10 seconds and only a solved run has one.
   useEffect(() => {
     if (!staff || !runId || runStatus !== 'SOLVED') return;
     let current = true;
@@ -158,7 +171,16 @@ export function ExamsPage({ staff }: Props) {
     return () => {
       current = false;
     };
-  }, [runId, runStatus, staff, keep]);
+  }, [runId, runStatus, runVersion, reads, staff, keep]);
+
+  useEffect(() => {
+    const examId = refocus.current;
+    refocus.current = undefined;
+    // Only when the row was drawn anew and the focus went with it, never away from what staff do meanwhile.
+    if (!examId || document.activeElement !== document.body) return;
+    // The list shows 50 exams at a time: when the new date is further down, the message takes the focus.
+    (document.getElementById(moveButtonId(examId)) ?? document.getElementById(MOVED_ID))?.focus();
+  }, [exams]);
 
   async function start() {
     if (starting || !chosenSession || seconds === undefined) return;
@@ -190,6 +212,27 @@ export function ExamsPage({ staff }: Props) {
     await refresh();
     setStopping(undefined);
   }
+
+  function onMoved(id: string, exam: ScheduledExam, result: MoveResult) {
+    const { version, score, hardScore, softScore, feasible } = result;
+    refocus.current = exam.id;
+    setMoving(undefined);
+    setMoved({ runId: id, text: `Изпитът „${exam.discipline}“ е преместен. Оценка: ${score}.` });
+    // At once, so the details are read again and the next move fits also when the list cannot be read.
+    setRuns((all) => all?.map((r) => (r.id === id ? { ...r, version, score, hardScore, softScore, feasible } : r)));
+    void refresh();
+  }
+
+  /** After a conflict: the run with its version, then its details. */
+  async function reload(id: string) {
+    const read = unwrap(await api.GET('/api/exam-schedules/{examScheduleId}', { params: { path: { examScheduleId: id } } }));
+    setRuns((all) => all?.map((r) => (r.id === id ? read : r)));
+    setReads((n) => n + 1);
+  }
+
+  const editable = staff && run?.status === 'SOLVED' && run.publication === 'DRAFT';
+  const movingExam =
+    editable && moving?.runId === run.id ? exams?.find((e) => e.id === moving.examId) : undefined;
 
   const runName = (r: ExamScheduleStatus) => (staff ? r.sessionName : sessionLabel(r));
 
@@ -386,7 +429,47 @@ export function ExamsPage({ staff }: Props) {
               </>
             )}
             {examsError && <Alert severity="error">{examsError}</Alert>}
-            {exams && <ExamScheduleView exams={exams} />}
+            {exams && (
+              <ExamScheduleView
+                exams={exams}
+                action={
+                  editable
+                    ? (exam) => (
+                        <Button
+                          id={moveButtonId(exam.id)}
+                          size="small"
+                          aria-label={`Премести „${exam.discipline}“, ${exam.groups.join(', ')}`}
+                          onClick={() => {
+                            // Chosen, so a run that somebody starts meanwhile does not take its place.
+                            setSelected(run.id);
+                            setMoved(undefined);
+                            setMoving({ runId: run.id, examId: exam.id });
+                          }}
+                        >
+                          Премести
+                        </Button>
+                      )
+                    : undefined
+                }
+              />
+            )}
+            {moved?.runId === run.id && (
+              // The list can be many screens long: the message stays at the lower edge of the window.
+              <Alert id={MOVED_ID} tabIndex={-1} severity="success" onClose={() => setMoved(undefined)} sx={{ position: 'sticky', bottom: 8, zIndex: 1 }}>
+                {moved.text}
+              </Alert>
+            )}
+            {movingExam && (
+              <ExamMoveDialog
+                key={`${run.id}/${movingExam.id}`}
+                examScheduleId={run.id}
+                version={run.version ?? 0}
+                exam={movingExam}
+                onClose={() => setMoving(undefined)}
+                onSaved={(result) => onMoved(run.id, movingExam, result)}
+                onReload={() => reload(run.id)}
+              />
+            )}
             {/* Last, and only once the exams are there: its late answer must not move what staff read (D9.2). */}
             {staff && run.status === 'SOLVED' && (exams || examsError) && (
               <IgnoredWishes key={run.id} wishes={wishes} error={wishesError} />

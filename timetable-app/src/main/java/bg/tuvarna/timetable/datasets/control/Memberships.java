@@ -7,6 +7,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,9 @@ public final class Memberships {
 
   private static final Pattern INTERVAL =
       Pattern.compile("(\\d{1,2})[:.](\\d{2})\\s*-\\s*(\\d{1,2})[:.](\\d{2})");
+
+  /** White space of any kind, also the no-break space. */
+  private static final Pattern SPACE = Pattern.compile("[\\s\\p{Z}]+");
 
   private Memberships() {}
 
@@ -45,6 +49,13 @@ public final class Memberships {
     }
     String reason = membership.getSyvet() == null ? "" : membership.getSyvet();
     return interval(membership).map(times -> new BlockedTime(day, times[0], times[1], reason));
+  }
+
+  /** The note of a membership with single spaces, for staff only; empty when it has none. */
+  static Optional<String> note(PkMembership membership) {
+    return Optional.ofNullable(membership.getZabelejka())
+        .map(note -> SPACE.matcher(note).replaceAll(" ").strip())
+        .filter(note -> !note.isEmpty());
   }
 
   /**
@@ -84,7 +95,8 @@ public final class Memberships {
       return Optional.empty();
     }
     try {
-      LocalTime from = LocalTime.parse(start.trim().replace('.', ':'));
+      LocalTime from =
+          LocalTime.parse(start.trim().replace('.', ':')).truncatedTo(ChronoUnit.MINUTES);
       return Optional.of(new LocalTime[] {from, from.plusMinutes(DEFAULT_MINUTES)});
     } catch (DateTimeParseException e) {
       return Optional.empty();

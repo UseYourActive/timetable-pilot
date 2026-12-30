@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * A teacher.
@@ -52,6 +53,20 @@ public record Teacher(
         .filter(block -> !all.contains(block))
         .forEach(all::add);
     return new Teacher(id, name, department, faculty, all, slots, absences);
+  }
+
+  /** The same teacher without these commitments. */
+  public Teacher withoutBlocks(Predicate<BlockedTime> lifted) {
+    return blocked.stream().noneMatch(lifted)
+        ? this
+        : new Teacher(
+            id,
+            name,
+            department,
+            faculty,
+            blocked.stream().filter(lifted.negate()).toList(),
+            wishes,
+            absences);
   }
 
   /** The same teacher with those of the given absences that are theirs, instead of earlier ones. */

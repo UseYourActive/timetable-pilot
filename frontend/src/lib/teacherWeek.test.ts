@@ -98,3 +98,25 @@ describe('teacherDays', () => {
     expect(teacherDays([])).toEqual([]);
   });
 });
+
+describe('the dates on which a joined class is not held (#888)', () => {
+  const first = entry({ weekNumbers: [1, 2], cancelledDates: ['2026-09-21'] });
+  const second = entry({ weekNumbers: [1, 2, 3], cancelledDates: ['2026-09-14', '2026-09-21', '2026-09-28'] });
+  const dates = (sheets: Sheet[]) => teacherDays(sheets).flatMap((d) => d.classes.map((c) => c.entry.cancelledDates));
+
+  it('are those of all sheets, once each and ascending, whatever the order of the sheets', () => {
+    const all = ['2026-09-14', '2026-09-21', '2026-09-28'];
+    expect(dates([sheet('1', [first]), sheet('2', [second])])).toEqual([all]);
+    expect(dates([sheet('2', [second]), sheet('1', [first])])).toEqual([all]);
+  });
+
+  it('are found when the first sheet has none, and leave the sheets of the server unchanged', () => {
+    const plain = entry({ weekNumbers: [1, 2] });
+    expect(dates([sheet('1', [plain]), sheet('2', [second])])).toEqual([second.cancelledDates]);
+    expect(plain.cancelledDates).toBeUndefined();
+  });
+
+  it('stay absent for a class that is always held', () => {
+    expect(dates([sheet('1', [entry({})])])).toEqual([undefined]);
+  });
+});

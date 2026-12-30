@@ -4,7 +4,7 @@ import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 're
 import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
 import { entryLines, formatPercent, hourParts, ROOM_TYPES } from '../lib/format';
 import { colors } from '../theme';
-import { datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
+import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 
 /**
  * One stylesheet for every sheet: plain table elements render fast even for the whole university
@@ -33,6 +33,8 @@ const STYLES = {
   '& .exercise': { fontStyle: 'italic' },
   '& .entry + .entry': { borderTop: '1px dotted #555', marginTop: '2px', paddingTop: '2px' },
   '& .line + .line': { marginTop: '4px' },
+  // Black, because red on the grey of an even week does not reach 4.5:1 (#888).
+  '& .cancelled': { border: '1px solid #000', fontWeight: 700, fontStyle: 'normal' },
   '& .below': { mt: 1, fontSize: 13 },
   '& ol': { margin: 0 },
 } as const;
@@ -331,7 +333,7 @@ export function SheetView({
                     </td>
                   )}
                   {row.cells.map((cell) => (
-                    <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} editing={editing} target={target} />
+                    <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} week={partTime ? undefined : week} editing={editing} target={target} />
                   ))}
                 </tr>
               ))
@@ -374,8 +376,8 @@ function RoomCells({ values, className }: { values: string[]; className: string 
  * The name of a class that can be moved: what its cell shows, as WCAG 2.5.3 asks, then the full subject and the
  * teacher when the cell leaves them out.
  */
-function entryName(entry: SheetEntry): string {
-  const shown = entryLines(entry).join(' ');
+function entryName(entry: SheetEntry, cancelled?: string): string {
+  const shown = [...entryLines(entry), ...(cancelled ? [cancelled] : [])].join(' ');
   return [shown, ...[entry.subject, entry.teacher].filter((text) => !shown.includes(text))].join(', ');
 }
 
@@ -383,12 +385,14 @@ function Cell({
   cell,
   sheet,
   day,
+  week,
   editing,
   target,
 }: {
   cell: SheetCell;
   sheet: Sheet;
   day: string;
+  week?: TeachingWeek;
   editing?: SheetEditing;
   target?: MoveTarget;
 }) {
@@ -416,6 +420,7 @@ function Cell({
       )}
       {cell.entries.map((index, i) => {
         const entry = sheet.entries[index];
+        const cancelled = cancelledText(entry, week);
         const selected = editing?.selected === entry.lessonId;
         // Pins matter only while editing (F2); the read-only sheet stays the official one.
         const pinned = editing && entry.pinned ? ', закрепено' : '';
@@ -431,7 +436,7 @@ function Cell({
               tabIndex: 0,
               role: 'button',
               'aria-pressed': selected,
-              'aria-label': `${entryName(entry)}${pinned}`,
+              'aria-label': `${entryName(entry, cancelled)}${pinned}`,
             })}
           >
             {pinned && <PushPinIcon className="pin" />}
@@ -441,6 +446,7 @@ function Cell({
                 {`${line} `}
               </div>
             ))}
+            {cancelled && <div className="line cancelled">{cancelled}</div>}
           </div>
         );
       })}

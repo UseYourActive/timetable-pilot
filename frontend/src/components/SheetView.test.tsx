@@ -280,3 +280,57 @@ describe('SheetView in one teaching week', () => {
     expect(render(<SheetView sheet={partTime} grid={DEFAULT_GRID} week={w} />).container.innerHTML).toBe(plain);
   });
 });
+
+describe('SheetView with a class that is not held on a date (#888)', () => {
+  const [lecture] = sheet.entries;
+  /** One cell shared by an odd-week class, marked on two dates, and an even-week class. */
+  const marked: Sheet = {
+    ...sheet,
+    entries: [
+      { ...lecture, lessonId: 'odd', subjectShort: 'НЕЧ', parity: 'ODD', weekNumbers: [1, 3, 5], cancelledDates: ['2026-09-14', '2026-09-28'] },
+      { ...lecture, lessonId: 'even', subjectShort: 'ЧЕТ', parity: 'EVEN', weekNumbers: [2, 4] },
+    ],
+    days: [{
+      day: 'MONDAY',
+      label: 'понеделник',
+      rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [0, 1], shaded: false }, ...emptyRow('а', 3).cells] }],
+    }],
+  };
+  const week = (number: number, date: string, holidays: Record<string, string> = {}): TeachingWeek => ({
+    number, dates: { MONDAY: date }, holidays,
+  });
+  const classOf = (text: string) => screen.getByText(text).closest('.entry')!;
+
+  it('says so in the cell in the week of the date, which keeps its hours, subject and room', () => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} week={week(1, '2026-09-14')} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent('л. НЕЧ Р. Радков 608 Е Отпада на 14.09');
+    const cell = screen.getByText('л. НЕЧ').closest('td')!;
+    expect(cell).toHaveAttribute('colspan', '2');
+    expect(cell.cellIndex).toBe(1);
+  });
+
+  it.each([[2, '2026-09-21', 'л. ЧЕТ'], [5, '2026-10-12', 'л. НЕЧ']])('says nothing in week %i', (number, date, shown) => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} week={week(number, date)} />);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+
+  it('lists all dates in the whole term, only on the marked class of a shared cell', () => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent('Отпада на 14.09, 28.09');
+    expect(classOf('л. ЧЕТ')).not.toHaveTextContent('Отпада');
+  });
+
+  it('shows only the name of a non-teaching day', () => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} week={week(1, '2026-09-14', { MONDAY: 'Празник' })} />);
+    expect(screen.getByText('Неучебен ден: Празник')).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+
+  it('is part of the name of a class that can be moved (WCAG 2.5.3)', () => {
+    const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} editing={editing} />);
+    const button = screen.getByRole('button', { name: /НЕЧ.*Отпада на 14\.09, 28\.09/ });
+    expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+  });
+});

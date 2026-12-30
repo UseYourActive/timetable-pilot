@@ -85,7 +85,7 @@ public class SheetCache {
 
   private final Function<UUID, Optional<Sheets>> builder;
   private final int size;
-  private final Counter built;
+  private final Counter buildCounter;
   private final AtomicLong generation = new AtomicLong();
   private final Map<UUID, Entry> entries;
 
@@ -104,7 +104,7 @@ public class SheetCache {
     }
     this.builder = builder;
     this.size = size;
-    this.built =
+    this.buildCounter =
         Counter.builder(BUILT)
             .description("Sheets of a timetable built from its assignments, not read from memory")
             .register(registry);
@@ -160,7 +160,7 @@ public class SheetCache {
 
   private Optional<Sheets> build(UUID id) {
     Optional<Sheets> sheets = builder.apply(id);
-    built.increment();
+    buildCounter.increment();
     return sheets;
   }
 

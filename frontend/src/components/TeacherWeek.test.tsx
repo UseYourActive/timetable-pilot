@@ -92,3 +92,34 @@ describe('TeacherWeek', () => {
     });
   });
 });
+
+describe('TeacherWeek with a class that is not held on a date (#888)', () => {
+  const lecture = (weekNumbers: number[], cancelledDates?: string[]) => entry({ lessonId: 'shared', weekNumbers, cancelledDates });
+  /** Group 1 has a shorter term, so only the sheet of group 2 has the date of week 3. */
+  const sheets = [
+    { ...weekly, entries: [lecture([1, 2])] },
+    { ...weekly, group: '2', entries: [lecture([1, 2, 3], ['2026-09-28'])] },
+  ] as Sheet[];
+  const week = (number: number, date: string, holidays: Record<string, string> = {}) => ({ number, dates: { MONDAY: date }, holidays });
+
+  it('says so in the week of the date, in the class with its hour, subject and room', () => {
+    render(<TeacherWeek sheets={sheets} grid={DEFAULT_GRID} week={week(3, '2026-09-28')} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('13:30 – 15:00 · Бази от данни (л.)Отпада на 28.09 зала 420 НУК');
+  });
+
+  it('says nothing in the week before', () => {
+    render(<TeacherWeek sheets={sheets} grid={DEFAULT_GRID} week={week(2, '2026-09-21')} />);
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('Отпада');
+  });
+
+  it('says so in the whole term, also when only the sheet of one group has the date', () => {
+    render(<TeacherWeek sheets={sheets} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Отпада на 28.09');
+  });
+
+  it('shows only the name of a non-teaching day', () => {
+    render(<TeacherWeek sheets={sheets} grid={DEFAULT_GRID} week={week(3, '2026-09-28', { MONDAY: 'Празник' })} />);
+    expect(screen.getByText('Неучебен ден: Празник')).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+});

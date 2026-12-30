@@ -637,4 +637,177 @@ describe('ExamsPage', () => {
       expect(screen.queryByText(/^Иванов: не желае/)).not.toBeInTheDocument();
     });
   });
+
+  describe('moving one exam by hand (#870)', () => {
+    const MOVE = 'Премести „Математика 2“, СИТ 2 к. гр. 1';
+    const GROUP = 'СИТ 2 к. гр. 1';
+    const other = { ...exams[0], id: 'e2', discipline: 'Физика', groups: ['КСТ 1 к. гр. 2'], examiners: ['Петров'] };
+    const unplaced = { ...exams[0], id: 'e3', discipline: 'Химия', date: undefined, start: undefined, room: undefined };
+    const places = {
+      times: [{ date: '2027-01-25', starts: ['08:00'] }, { date: '2027-01-26', starts: ['08:00'] }],
+      rooms: [{ id: '201', type: 'SEMINAR_ROOM', capacity: 40 }],
+      movedTogether: [],
+    };
+    const result = {
+      scoreBefore: draft.score, score: draft.score, hardScore: -1, softScore: -5, feasible: false, saved: true,
+      version: 4, changes: [], violations: [],
+    };
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** A server whose stored run and exams can change; `asked` lists the paths read. */
+    function serve(run: object = {}) {
+      vi.useFakeTimers();
+      const server = { run: { ...draft, version: 3, ...run }, exams: [exams[0], other, unplaced] as unknown[] };
+      const asked: string[] = [];
+      vi.spyOn(api, 'GET').mockImplementation(((path: string) => {
+        asked.push(path.split('/').at(-1)!);
+        if (path === '/api/exam-sessions') return answer([session]);
+        if (path === '/api/exam-schedules') return answer([server.run]);
+        if (path === '/api/exam-schedules/{examScheduleId}') return answer(server.run);
+        if (path.endsWith('/places')) return answer(places);
+        if (path.endsWith('/ignored-wishes')) return answer([]);
+        return answer(path.endsWith('/exams') ? server.exams : violations);
+      }) as never);
+      return { server, asked };
+    }
+
+    async function chooseNewDate() {
+      const button = screen.getByRole('button', { name: MOVE });
+      act(() => button.focus());
+      fireEvent.click(button);
+      await pass(0);
+      fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нова дата' }));
+      fireEvent.click(screen.getByRole('option', { name: '26.01.2027 г., вторник' }));
+      await pass(1000);
+    }
+
+    it('gives staff a button on every exam of a solved draft', async () => {
+      serve();
+      render(<ExamsPage staff />);
+      await pass(0);
+      expect(screen.getAllByRole('button', { name: /^Премести „/ })).toHaveLength(3);
+      expect(screen.getByRole('button', { name: /^Премести „Химия“/ })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['a visitor', { publication: 'PUBLISHED' }, false],
+      ['a visitor who gets a draft', {}, false],
+      ['a run being solved', { status: 'SOLVING', publication: undefined }, true],
+      ['a failed run', { status: 'FAILED', publication: undefined }, true],
+      ['a published run', { publication: 'PUBLISHED' }, true],
+      ['a cancelled run', { publication: 'CANCELLED' }, true],
+    ])('shows no button for %s', async (_, run, staff) => {
+      serve(run);
+      render(<ExamsPage staff={staff} />);
+      await pass(0);
+      expect(screen.getAllByRole('button', { name: 'Покажи' })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: /^Премести/ })).not.toBeInTheDocument();
+    });
+
+    it('reads everything again after a save with the same score, and keeps the filters and the focus', async () => {
+      const { server, asked } = serve();
+      vi.spyOn(api, 'POST').mockImplementation(((_: string, init: { body: { preview: boolean } }) => {
+        if (!init.body.preview) {
+          server.run = { ...server.run, version: 4 };
+          server.exams = [{ ...exams[0], date: '2027-01-26' }, other, unplaced];
+        }
+        return answer(result);
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      for (const [label, option] of [['Група', GROUP], ['Преподавател', 'Иванов']]) {
+        fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
+        fireEvent.click(screen.getByRole('option', { name: option }));
+      }
+      await chooseNewDate();
+      asked.length = 0;
+      fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+      await pass(0);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText('Изпитът „Математика 2“ е преместен. Оценка: -1hard/-5soft.')).toBeInTheDocument();
+      expect(asked.filter((p) => ['exams', 'violations', 'ignored-wishes'].includes(p)).sort((a, b) => a.localeCompare(b))).toEqual([
+        'exams', 'ignored-wishes', 'violations',
+      ]);
+      const day = screen.getByRole('region', { name: '26.01.2027 г., вторник' });
+      expect(within(day).getByText('Математика 2')).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Група' })).toHaveValue(GROUP);
+      expect(screen.getByRole('combobox', { name: 'Преподавател' })).toHaveValue('Иванов');
+      // The row stands under its new date now, and so does the focus.
+      expect(within(day).getByRole('button', { name: MOVE })).toHaveFocus();
+    });
+
+    it('gives the focus to the message when the exam moved behind the 50 shown ones', async () => {
+      const { server } = serve();
+      const many = Array.from({ length: 50 }, (_, i) => ({ ...other, id: `m${i}`, discipline: `Дисциплина ${i}` }));
+      server.exams = [exams[0], ...many];
+      vi.spyOn(api, 'POST').mockImplementation(((_: string, init: { body: { preview: boolean } }) => {
+        if (!init.body.preview) {
+          server.run = { ...server.run, version: 4 };
+          server.exams = [...many, { ...exams[0], date: '2027-01-26' }];
+        }
+        return answer(result);
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      await chooseNewDate();
+      fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+      await pass(1000);
+      expect(screen.queryByRole('button', { name: MOVE })).not.toBeInTheDocument();
+      expect(screen.getByText(/^Изпитът „Математика 2“ е преместен/).closest('[role="alert"]')).toHaveFocus();
+    });
+
+    it('returns the focus to the button when the dialog is closed without a save', async () => {
+      serve();
+      render(<ExamsPage staff />);
+      await pass(0);
+      const button = screen.getByRole('button', { name: MOVE });
+      act(() => button.focus());
+      fireEvent.click(button);
+      await pass(0);
+      expect(screen.getByRole('dialog', { name: 'Преместване на изпит' })).toContainElement(document.activeElement as HTMLElement);
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      await pass(0);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(button).toHaveFocus();
+    });
+
+    it('reads the schedule and its version again after a conflict', async () => {
+      const { server, asked } = serve();
+      const post = vi.spyOn(api, 'POST').mockResolvedValue({
+        data: undefined, error: { detail: 'Изпитният график е променен от друг потребител' }, response: new Response(null, { status: 409 }),
+      });
+      render(<ExamsPage staff />);
+      await pass(0);
+      await chooseNewDate();
+      server.run = { ...server.run, version: 9 };
+      server.exams = [{ ...exams[0], room: '305' }, other, unplaced];
+      asked.length = 0;
+      fireEvent.click(screen.getByRole('button', { name: 'Зареди отново' }));
+      await pass(0);
+      expect(asked).toEqual(expect.arrayContaining(['{examScheduleId}', 'exams', 'violations', 'ignored-wishes', 'places']));
+      expect(asked).toHaveLength(5);
+      expect(screen.getByText('Сега: 25.01.2027 г., понеделник, 08:00 ч., зала 305')).toBeInTheDocument();
+      post.mockReturnValue(answer(result));
+      fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нова дата' }));
+      fireEvent.click(screen.getByRole('option', { name: '26.01.2027 г., вторник' }));
+      await pass(1000);
+      expect(post).toHaveBeenLastCalledWith('/api/exam-schedules/{examScheduleId}/moves', {
+        params: { path: { examScheduleId: 'r1' } },
+        body: { examId: 'e1', date: '2027-01-26', start: '08:00', version: 9, preview: true },
+      });
+    });
+
+    it('closes the dialog when the schedule turns out to be published', async () => {
+      const { server } = serve();
+      vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 409 }) });
+      render(<ExamsPage staff />);
+      await pass(0);
+      await chooseNewDate();
+      server.run = { ...server.run, publication: 'PUBLISHED' };
+      fireEvent.click(screen.getByRole('button', { name: 'Зареди отново' }));
+      await pass(0);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: MOVE })).not.toBeInTheDocument();
+    });
+  });
 });

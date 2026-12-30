@@ -40,6 +40,8 @@ describe('StudentExamList', () => {
     expect(row.getByText('08:00')).toBeInTheDocument();
     expect(row.getByText('зала 201')).toBeInTheDocument();
     expect(row.getByText('Иванов, Петров')).toBeInTheDocument();
+    // Only staff move an exam (#870).
+    expect(screen.queryByRole('button', { name: /^Премести/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Химия')).not.toBeInTheDocument();
   });
 

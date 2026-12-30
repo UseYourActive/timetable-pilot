@@ -26,6 +26,8 @@ interface Joined {
   entry: SheetEntry;
   label: string;
   attending: Map<Sheet, Set<string>>;
+  /** The dates of all sheets: the sheet of a group with a shorter term can lack one. */
+  cancelled: Set<string>;
 }
 
 const ALL_SUBGROUPS = '*';
@@ -57,6 +59,12 @@ function groupLabels(attending: Joined['attending'], shared: ReadonlySet<string>
   return [...byCourse].map(([course, groups]) => `${course}: ${groups.join(', ')}`);
 }
 
+/** The class with the dates of all its sheets on which it is not held; the entry itself when there is none. */
+function withCancelled(entry: SheetEntry, cancelled: ReadonlySet<string>): SheetEntry {
+  if (cancelled.size === 0) return entry;
+  return { ...entry, cancelledDates: [...cancelled].sort((a, b) => a.localeCompare(b)) };
+}
+
 /** Weekly classes by weekday, then dated ones by date; within a day by first hour, then by first week. */
 function inOrder({ entry: a }: Joined, { entry: b }: Joined): number {
   return (
@@ -82,16 +90,17 @@ export function teacherDays(sheets: readonly Sheet[], week?: TeachingWeek): Teac
       let joined = lessons.get(entry.lessonId);
       if (!joined) {
         const day = sheet.days.find((d) => d.day === entry.day && (d.date ?? '') === (entry.date ?? ''));
-        joined = { entry, label: day?.label ?? '', attending: new Map() };
+        joined = { entry, label: day?.label ?? '', attending: new Map(), cancelled: new Set() };
         lessons.set(entry.lessonId, joined);
       }
+      for (const date of entry.cancelledDates ?? []) joined.cancelled.add(date);
       const subgroups = joined.attending.get(sheet) ?? new Set();
       joined.attending.set(sheet, subgroups.add(entry.subgroup));
     }
   }
   const shared = sharedAbbreviations(sheets);
   const days = new Map<string, TeacherDay>();
-  for (const { entry, label, attending } of [...lessons.values()].sort(inOrder)) {
+  for (const { entry, label, attending, cancelled } of [...lessons.values()].sort(inOrder)) {
     const key = entry.date ?? entry.day;
     // The server writes a missing date as null, whatever the contract says.
     const day = days.get(key) ?? {
@@ -101,7 +110,7 @@ export function teacherDays(sheets: readonly Sheet[], week?: TeachingWeek): Teac
       holiday: week && !entry.date ? holidayText(entry.day, week) : undefined,
       classes: [],
     };
-    day.classes.push({ entry, groups: groupLabels(attending, shared) });
+    day.classes.push({ entry: withCancelled(entry, cancelled), groups: groupLabels(attending, shared) });
     days.set(key, day);
   }
   return [...days.values()];
