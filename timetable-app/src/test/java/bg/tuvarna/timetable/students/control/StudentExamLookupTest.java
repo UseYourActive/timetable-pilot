@@ -165,6 +165,7 @@ class StudentExamLookupTest {
     schedules.add(run(PublicationState.draft()), FULL_TIME, exam("d", G1));
     schedules.add(run(published().cancel("staff", T0.plusDays(1))), FULL_TIME, exam("c", G1));
     schedules.add(run(null), FULL_TIME, exam("s", G1));
+    schedules.add(run(RunStatus.FAILED, null), FULL_TIME, exam("f", G1));
 
     StudentExams found = lookup.lookup("12345").orElseThrow();
 
@@ -360,10 +361,14 @@ class StudentExamLookupTest {
   }
 
   private static ExamRun run(@Nullable PublicationState publication) {
+    return run(publication == null ? RunStatus.SOLVING : RunStatus.SOLVED, publication);
+  }
+
+  private static ExamRun run(RunStatus status, @Nullable PublicationState publication) {
     return new ExamRun(
         UUID.randomUUID(),
         UUID.randomUUID(),
-        publication == null ? RunStatus.SOLVING : RunStatus.SOLVED,
+        status,
         T0,
         T0,
         10,
