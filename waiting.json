@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:15:59.448Z",
+  "at": "2026-12-30T18:20:23.715Z",
   "limit": null,
   "tickets": [
     {
@@ -150,12 +150,12 @@
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
       "kind": "running",
-      "reason": "running: designer on PR #985",
+      "reason": "running: ui-tester on PR #985",
       "also": [
         "PR #985 is being changed"
       ],
-      "state": "[\"running\",null,null,985,null,null,null,\"designer\",null]",
-      "since": "2026-12-30T18:15:59.448Z"
+      "state": "[\"running\",null,null,985,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-30T18:20:23.715Z"
     },
     {
       "issue": 952,
@@ -169,11 +169,11 @@
     {
       "issue": 987,
       "title": "CI: fetch what the black-box tests need in maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #988 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-30T18:14:45.451Z"
+      "state": "[\"pr\",\"checks\",null,988,null,null,null,null,null]",
+      "since": "2026-12-30T18:20:23.715Z"
     }
   ]
 }
