@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, type Sheet, type TimetableStatus } from '../api/client';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { useLayoutEffect, useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { api, ApiError, type LessonRoom, type Sheet, type TimetableStatus } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
 import { EDIT_CONFLICT, MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
 import { SheetView } from './SheetView';
@@ -99,27 +100,57 @@ const otherSheet = {
   days: sheet.days.map((d) => ({ ...d, rows: d.rows.map((r) => ({ ...r, cells: empty(1) })) })),
 } as unknown as Sheet;
 
+/** One array for every render, as the page keeps the answer until it reads the sheets again. */
+const SHEETS = [sheet];
+
+/** `sheet` as the server sends it once its class is pinned. */
+const pinnedSheet = { ...sheet, entries: sheet.entries.map((e) => ({ ...e, pinned: true })) };
+
 function Harness({
   onSaved = () => undefined,
   onReload = () => Promise.resolve(),
   onSolving = () => undefined,
   others = false,
   current = run,
-}: { onSaved?: () => void; onReload?: () => Promise<void>; onSolving?: (r: TimetableStatus) => void; others?: boolean; current?: TimetableStatus }) {
-  const editor = useLessonEditor({ run: current, grid: DEFAULT_GRID, enabled: true, onSaved, onReload, onSolving });
+  sheets = SHEETS,
+}: { onSaved?: () => void; onReload?: () => Promise<void>; onSolving?: (r: TimetableStatus) => void; others?: boolean; current?: TimetableStatus; sheets?: Sheet[] }) {
+  const editor = useLessonEditor({ run: current, grid: DEFAULT_GRID, sheets, enabled: true, onSaved, onReload, onSolving });
   return (
     <>
       <MovePanel editor={editor} grid={DEFAULT_GRID} />
-      <SheetView sheet={sheet} grid={DEFAULT_GRID} editing={editor.editing} />
+      {sheets.map((s) => (
+        <SheetView key={s.key} sheet={s} grid={DEFAULT_GRID} editing={editor.editing} />
+      ))}
       {others && <SheetView sheet={otherSheet} grid={DEFAULT_GRID} editing={editor.editing} />}
     </>
   );
 }
 
-const lesson = () => screen.getByRole('button', { name: /^л\.у\. Програмни среди/ });
+const lesson = () => screen.getByRole('button', { name: /^л\.у\. ПС - 404 ТВ, Програмни среди/ });
 const moves = (calls: { path: string; body: Body }[], preview: boolean) =>
   calls.filter((c) => c.path.endsWith('/moves') && Boolean(c.body.preview) === preview).map((c) => c.body);
 
+/** The rooms of the held class as the server sorts them: the free ones first. */
+const ROOMS: LessonRoom[] = [
+  { id: '404 ТВ', type: 'COMPUTER_LAB', capacity: 24, free: true },
+  { id: '410 ТВ', type: 'COMPUTER_LAB', capacity: 30, free: true },
+  { id: '303 ТВ', type: 'COMPUTER_LAB', capacity: 26, free: false },
+];
+
+type RoomsInit = { params: { path: { timetableId: string }; query: { lessonId: string; day: string; startHour: number } } };
+
+/** Answers every question for the rooms at once; returns what was asked. */
+function mockRooms(answer: (init: RoomsInit) => unknown = () => ({ data: ROOMS, response: new Response() })) {
+  const asked: { id: string; day: string; startHour: number; lessonId: string }[] = [];
+  vi.spyOn(api, 'GET').mockImplementation(((path: string, init: RoomsInit) => {
+    expect(path).toBe('/api/timetables/{timetableId}/lesson-rooms');
+    asked.push({ id: init.params.path.timetableId, ...init.params.query });
+    return Promise.resolve(answer(init));
+  }) as never);
+  return asked;
+}
+
+beforeEach(() => void mockRooms());
 afterEach(() => vi.restoreAllMocks());
 
 describe('LessonEditor', () => {
@@ -225,6 +256,48 @@ describe('LessonEditor', () => {
     expect(calls.find((c) => c.path === '/api/timetables')?.body).toEqual({ datasetId: run.datasetId, fromTimetableId: run.id });
   });
 
+  const pinButtons = () => screen.getAllByRole('button', { name: /^(Закрепи|Освободи)$/ }).map((b) => b.textContent);
+
+  it.each([
+    ['Освободи', pinnedSheet, false],
+    ['Закрепи', sheet, true],
+  ])('shows only „%s“ for the held class (#558)', async (name, shown, pinned) => {
+    const calls = mockPost();
+    render(<Harness sheets={[shown]} />);
+    fireEvent.click(lesson());
+    expect(pinButtons()).toEqual([name]);
+    click(name);
+    await screen.findByText(/закрепено( и няма да се мести.*)?\.$/);
+    expect(calls.at(-1)?.body).toMatchObject({ lessonIds: ['lab'], pinned });
+    // The other button now, with the class still held.
+    expect(pinButtons()).toEqual([pinned ? 'Освободи' : 'Закрепи']);
+    expect(lesson()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('takes the pin of the held class from newly read sheets, without a new preview (#558)', async () => {
+    const calls = mockPost();
+    const view = render(<Harness />);
+    await hold();
+    const asked = moves(calls, true).length;
+    view.rerender(<Harness sheets={[pinnedSheet]} />);
+    expect(pinButtons()).toEqual(['Освободи']);
+    expect(screen.getByLabelText('Правила при преместването')).toBeInTheDocument();
+    // A filter that leaves the class out says nothing about its pin.
+    view.rerender(<Harness sheets={[otherSheet]} />);
+    expect(pinButtons()).toEqual(['Освободи']);
+    view.rerender(<Harness />);
+    expect(pinButtons()).toEqual(['Закрепи']);
+    expect(moves(calls, true)).toHaveLength(asked);
+  });
+
+  it('keeps the button when the server refuses the pin (#558)', async () => {
+    refuse(500, {});
+    render(<Harness />);
+    pinClass();
+    await screen.findByText(/^Промяната не е възможна\./);
+    expect(pinButtons()).toEqual(['Закрепи']);
+  });
+
   /** Works like `mockPost` until `on`; from then on the calls that `on` names are refused. */
   function refuse(status: number, body: unknown, on: (path: string, body: Body) => boolean = () => true) {
     const calls = mockPost();
@@ -258,24 +331,25 @@ describe('LessonEditor', () => {
     fireEvent.click(lesson());
     click('Закрепи');
   };
+  const unpinClass = () => {
+    fireEvent.click(lesson());
+    click('Освободи');
+  };
 
-  it.each<[string, (path: string, body: Body) => boolean, () => unknown]>([
+  it.each<[string, (path: string, body: Body) => boolean, () => unknown, Sheet[]?]>([
     ['save', isMove(false), saveMove],
     // Only the undo goes back to the former hour.
     ['undo', (path, body) => isMove(false)(path, body) && body.startHour === 3, undoMove],
     ['pin', (path) => path.endsWith('/pins'), pinClass],
-    ['unpin', (path) => path.endsWith('/pins'), () => {
-      fireEvent.click(lesson());
-      click('Освободи');
-    }],
+    ['unpin', (path) => path.endsWith('/pins'), unpinClass, [pinnedSheet]],
     ['preview', isMove(true), () => {
       fireEvent.keyDown(lesson(), { key: 'Enter' });
       fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
     }],
     ['solve again', (path) => path === '/api/timetables', () => click('Генерирай отново')],
-  ])('shows the reason of the server and the reload for a 409 on %s (#557)', async (_, on, act) => {
+  ])('shows the reason of the server and the reload for a 409 on %s (#557)', async (_, on, act, sheets) => {
     refuse(409, { detail: STALE }, on);
-    render(<Harness />);
+    render(<Harness sheets={sheets} />);
     await act();
     const alert = (await screen.findByText(`Промяната не е възможна. ${STALE}`)).closest('[role="alert"]') as HTMLElement;
     expect(within(alert).getByRole('button', { name: 'Зареди отново' })).toBeEnabled();
@@ -435,8 +509,8 @@ describe('LessonEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Закрепи' }));
     const pin = screen.getByRole('button', { name: /Закрепи/ });
     expect(within(pin).getByRole('progressbar', { name: 'Изпълнява се' })).toBeInTheDocument();
-    expect(within(screen.getByRole('button', { name: 'Освободи' })).queryByRole('progressbar')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Освободи' })).toBeDisabled();
+    expect(pin).toBeDisabled();
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
     answer({ data: { ...run, version: 4 }, error: undefined, response: new Response() });
     await screen.findByText(/е закрепено/);
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -506,13 +580,16 @@ describe('LessonEditor', () => {
       return { held, previews };
     }
 
-    /** Renders A; `show` chooses another timetable. */
-    function open() {
+    /** Renders A; `show` chooses another timetable, whose class is not pinned. */
+    function open(sheets?: Sheet[]) {
       const answers = holdAnswers();
       const onSaved = vi.fn();
-      const view = render(<Harness onSaved={onSaved} />);
+      const view = render(<Harness onSaved={onSaved} sheets={sheets} />);
       return { ...answers, onSaved, show: (current: TimetableStatus) => view.rerender(<Harness onSaved={onSaved} current={current} />) };
     }
+
+    /** Only a pinned class can be unpinned. */
+    const sheetsFor = (name: string) => (name === 'unpin' ? [pinnedSheet] : SHEETS);
 
     const last = (held: Held[]) => held.at(-1) as Held;
     const pressed = () => lesson().getAttribute('aria-pressed');
@@ -536,15 +613,14 @@ describe('LessonEditor', () => {
         return Promise.resolve(3);
       },
       unpin: () => {
-        fireEvent.click(lesson());
-        click('Освободи');
+        unpinClass();
         return Promise.resolve(3);
       },
     };
     const names = Object.keys(actions);
 
     it.each(names)('a late successful %s leaves the editor of the new one alone and reads the list again', async (name) => {
-      const { held, onSaved, show } = open();
+      const { held, onSaved, show } = open(sheetsFor(name));
       const version = await actions[name](held);
       const late = last(held);
       expect(late).toMatchObject({ id: run.id, body: { version } });
@@ -562,7 +638,7 @@ describe('LessonEditor', () => {
     it.each([...names.map((name) => [name, 409] as const), ...names.map((name) => [name, 500] as const)])(
       'a late refused %s (%i) shows no error and no reload',
       async (name, status) => {
-        const { held, onSaved, show } = open();
+        const { held, onSaved, show } = open(sheetsFor(name));
         await actions[name](held);
         const late = last(held);
         onSaved.mockClear();
@@ -630,7 +706,7 @@ describe('LessonEditor', () => {
       pinRuns();
       await last(held).succeed(21);
       expect(spinners()).toHaveLength(0);
-      expect(pin()).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Освободи' })).toBeEnabled();
       expect(screen.getByText(/е закрепено/)).toBeInTheDocument();
     });
 
@@ -679,16 +755,493 @@ describe('LessonEditor', () => {
     });
   });
 
+  describe('starts afresh for another timetable, version or place (#518)', () => {
+    const other = { ...run, id: '55555555-5555-5555-5555-555555555555', version: 20 } as TimetableStatus;
+    const saveButton = () => screen.getByRole('button', { name: 'Запази преместването' });
+    const nudge = (key: string) => fireEvent.keyDown(lesson(), { key });
+
+    /** Saves are answered at once; each preview waits until the test answers it. */
+    function holdPreviews() {
+      const calls = mockPost();
+      const direct = vi.mocked(api.POST).getMockImplementation() as unknown as (path: string, init: { body: Body }) => unknown;
+      const previews: { body: Body; finish: (score: string) => Promise<void> }[] = [];
+      vi.mocked(api.POST).mockImplementation(((path: string, init: { body: Body }) => {
+        if (!init.body.preview) return direct(path, init);
+        return new Promise((resolve) =>
+          previews.push({
+            body: init.body,
+            finish: (score) =>
+              act(async () => {
+                resolve({ data: result({ score }), error: undefined, response: new Response() });
+                await Promise.resolve();
+              }),
+          }),
+        );
+      }) as never);
+      return { calls, previews };
+    }
+
+    function expectChecking() {
+      expect(screen.getByText('Проверка на правилата…')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Правила при преместването')).toBeNull();
+      expect(saveButton()).toBeDisabled();
+    }
+
+    it('clears the message and the moves to undo when another timetable is chosen', async () => {
+      mockPost();
+      const view = render(<Harness />);
+      await saveMove();
+      await screen.findByText(/е запазено/);
+      expect(screen.getByRole('button', { name: 'Отмени последното (Програмни среди)' })).toBeEnabled();
+
+      view.rerender(<Harness current={other} />);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Отмени последното' })).toBeDisabled();
+    });
+
+    it('ends the holding and forgets the place when another timetable is chosen', async () => {
+      const calls = mockPost();
+      const view = render(<Harness />);
+      await hold();
+      const asked = moves(calls, true).length;
+
+      view.rerender(<Harness current={other} />);
+      expect(lesson()).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.queryByRole('button', { name: 'Запази преместването' })).toBeNull();
+      expect(document.querySelector('td[class*="target-"]')).toBeNull();
+
+      // Held again, the class is at its own place: nothing to check and nothing to save.
+      fireEvent.click(lesson());
+      expect(screen.getByLabelText('Нов начален час')).toHaveTextContent('09:15');
+      expect(screen.queryByText('Проверка на правилата…')).toBeNull();
+      expect(saveButton()).toBeDisabled();
+      expect(moves(calls, true)).toHaveLength(asked);
+    });
+
+    it('sends the version of the last answer, and a newer one once the list of timetables brings it', async () => {
+      const calls = mockPost();
+      const view = render(<Harness />);
+      await saveMove();
+      await screen.findByText(/е запазено/);
+      await saveMove();
+      await waitFor(() => expect(moves(calls, false)).toHaveLength(2));
+      expect(moves(calls, false).map((m) => m.version)).toEqual([3, 4]);
+      await screen.findByText(/е запазено/);
+
+      view.rerender(<Harness current={{ ...run, version: 9 }} />);
+      await saveMove();
+      await waitFor(() => expect(moves(calls, false)).toHaveLength(3));
+      expect(moves(calls, true).at(-1)?.version).toBe(9);
+      expect(moves(calls, false).at(-1)?.version).toBe(9);
+    });
+
+    it('checks the held place again when the list of timetables brings a newer version', async () => {
+      const { previews } = holdPreviews();
+      const view = render(<Harness />);
+      nudge('Enter');
+      nudge('ArrowDown');
+      await waitFor(() => expect(previews).toHaveLength(1));
+      await previews[0].finish('0hard/-1soft');
+      expect(saveButton()).toBeEnabled();
+
+      view.rerender(<Harness current={{ ...run, version: 9 }} />);
+      expectChecking();
+      await waitFor(() => expect(previews).toHaveLength(2));
+      expect(previews[1].body).toMatchObject({ day: 'TUESDAY', version: 9 });
+    });
+
+    it('never shows the result of the former place when a second one is chosen before the answer', async () => {
+      const { previews } = holdPreviews();
+      render(<Harness />);
+      nudge('Enter');
+      nudge('ArrowDown');
+      expectChecking();
+      await waitFor(() => expect(previews).toHaveLength(1));
+      nudge('ArrowDown');
+      await previews[0].finish('0hard/-1soft');
+      expectChecking();
+
+      await waitFor(() => expect(previews).toHaveLength(2));
+      expect(previews.map((p) => p.body.day)).toEqual(['TUESDAY', 'WEDNESDAY']);
+      expectChecking();
+      await previews[1].finish('0hard/-2soft');
+      expect(screen.getByText(/→ 0hard\/-2soft/)).toBeInTheDocument();
+      expect(saveButton()).toBeEnabled();
+
+      // Also after an answer: the next place starts without it.
+      nudge('ArrowDown');
+      expectChecking();
+    });
+
+    it('draws no result of the former place, not even for a moment', async () => {
+      const { previews } = holdPreviews();
+      const drawn: { startHour?: number; score?: string }[] = [];
+      const { result: hook } = renderHook(() => {
+        const editor = useLessonEditor({ run, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+        useLayoutEffect(() => {
+          drawn.push({ startHour: editor.target?.startHour, score: editor.preview?.score });
+        });
+        return editor;
+      });
+      const held = sheet.entries[0];
+      act(() => hook.current.editing?.onSelect(held));
+      act(() => hook.current.moveTo(held, 'TUESDAY', 5));
+      await waitFor(() => expect(previews).toHaveLength(1));
+      await previews[0].finish('0hard/-1soft');
+      expect(drawn.at(-1)).toEqual({ startHour: 5, score: '0hard/-1soft' });
+
+      act(() => hook.current.moveTo(held, 'TUESDAY', 7));
+      expect(drawn.filter((d) => d.startHour === 7)).toEqual([{ startHour: 7, score: undefined }]);
+    });
+
+    describe('when a late answer comes after the drawing, but before the effects', () => {
+      type Answer = { data?: unknown; error?: unknown; response: Response };
+      const held = sheet.entries[0];
+      const moved = (over: Partial<MoveResult>): Answer => ({ data: result(over), response: new Response() });
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      /**
+       * The editor without act, which would run the effects at once and close the gap these tests are about.
+       * `late` runs once, after the drawing that `when` waits for and before its effects.
+       */
+      function openUnflushed(when: (editor: ReturnType<typeof useLessonEditor>, shown: TimetableStatus) => boolean) {
+        const calls: { body: Body; succeed: (answer: Answer) => void; fail: (e: unknown) => void }[] = [];
+        vi.spyOn(api, 'POST').mockImplementation(((_path: string, init: { body: Body }) =>
+          new Promise((succeed, fail) => calls.push({ body: init.body, succeed, fail }))) as never);
+        const gap: { late?: () => void } = {};
+        const { result: hook } = renderHook(() => {
+          const [shown, show] = useState(run);
+          const editor = useLessonEditor({ run: shown, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+          useLayoutEffect(() => {
+            if (!when(editor, shown)) return;
+            gap.late?.();
+            gap.late = undefined;
+          });
+          return { ...editor, show };
+        });
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+        const holdOver = async (day: string, startHour: number) => {
+          hook.current.editing?.onSelect(held);
+          await waitFor(() => expect(hook.current.selected).toBeDefined());
+          const before = calls.length;
+          hook.current.moveTo(held, day, startHour);
+          await waitFor(() => expect(calls).toHaveLength(before + 1));
+          return calls[before];
+        };
+        return { calls, gap, hook, holdOver };
+      }
+
+      it('shows no failed preview of the former place', async () => {
+        const { calls, gap, hook, holdOver } = openUnflushed((editor) => editor.target?.startHour === 7);
+        const former = await holdOver('TUESDAY', 5);
+        gap.late = () => former.fail(new TypeError('Failed to fetch'));
+        await holdOver('TUESDAY', 7);
+        expect(gap.late).toBeUndefined();
+        expect(hook.current).toMatchObject({ checking: true, error: undefined });
+
+        calls[1].succeed(moved({ score: '0hard/-1soft' }));
+        await waitFor(() => expect(hook.current.preview?.score).toBe('0hard/-1soft'));
+        expect(hook.current.error).toBeUndefined();
+      });
+
+      it('takes no version, undo or message from a save of the former timetable', async () => {
+        const { gap, hook, holdOver, calls } = openUnflushed((_, shown) => shown.id === other.id);
+        (await holdOver('TUESDAY', 5)).succeed(moved({}));
+        await waitFor(() => expect(hook.current.preview).toBeDefined());
+        void hook.current.save();
+        const saving = calls[1];
+        gap.late = () => saving.succeed(moved({ saved: true, version: 4 }));
+        hook.current.show(other);
+        await waitFor(() => expect(gap.late).toBeUndefined());
+
+        const next = await holdOver('TUESDAY', 5);
+        expect(next.body).toMatchObject({ version: 20 });
+        expect(hook.current).toMatchObject({ history: [], message: undefined });
+      });
+    });
+  });
+
+  describe('changes the room (#867)', () => {
+    const other = { ...run, id: '66666666-6666-6666-6666-666666666666', version: 20 } as TimetableStatus;
+    const roomSelect = () => screen.getByRole('combobox', { name: 'Нова зала' });
+    const saveButton = () => screen.getByRole('button', { name: 'Запази преместването' });
+    const enabled = () => waitFor(() => expect(roomSelect()).not.toHaveAttribute('aria-disabled'));
+    const openRooms = () => {
+      fireEvent.mouseDown(roomSelect());
+      return within(screen.getByRole('listbox')).getAllByRole('option');
+    };
+    const labels = () => openRooms().map((o) => o.textContent);
+    const choose = (id: string) => fireEvent.click(openRooms().find((o) => o.textContent?.startsWith(id)) as HTMLElement);
+    const take = async () => {
+      fireEvent.keyDown(lesson(), { key: 'Enter' });
+      await enabled();
+    };
+    const nudge = (key: string) => fireEvent.keyDown(lesson(), { key });
+    const checked = () => screen.findByLabelText('Правила при преместването');
+
+    it('lists the rooms in the order of the server, with their seats and the taken ones marked', async () => {
+      mockPost();
+      render(<Harness />);
+      await take();
+      expect(roomSelect()).toHaveTextContent('404 ТВ — 24 места');
+      expect(labels()).toEqual(['404 ТВ — 24 места', '410 ТВ — 30 места', '303 ТВ — 26 места, заета']);
+    });
+
+    it('keeps the present room in the list when the server does not name it', async () => {
+      mockPost();
+      mockRooms(() => ({ data: ROOMS.slice(1), response: new Response() }));
+      render(<Harness />);
+      await take();
+      expect(roomSelect()).toHaveTextContent('404 ТВ');
+      expect(labels()).toEqual(['404 ТВ', '410 ТВ — 30 места', '303 ТВ — 26 места, заета']);
+    });
+
+    it('previews and saves only another room, and undoes it with the old day, hour and room', async () => {
+      const calls = mockPost();
+      render(<Harness />);
+      await take();
+      expect(saveButton()).toBeDisabled();
+      choose('410 ТВ');
+      await checked();
+      const place = { lessonId: 'lab', day: 'MONDAY', startHour: 3 };
+      expect(moves(calls, true)).toEqual([{ ...place, roomId: '410 ТВ', version: 3, preview: true }]);
+      expect(saveButton()).toBeEnabled();
+
+      click('Запази преместването');
+      fireEvent.click(await screen.findByRole('button', { name: 'Отмени последното (Програмни среди)' }));
+      await screen.findByText(/е отменено/);
+      expect(moves(calls, false)).toEqual([
+        { ...place, roomId: '410 ТВ', version: 3, preview: false },
+        { ...place, roomId: '404 ТВ', version: 4, preview: false },
+      ]);
+    });
+
+    it('lets a taken room be chosen and shows the rule it breaks', async () => {
+      mockPost(conflict);
+      render(<Harness />);
+      await take();
+      choose('303 ТВ');
+      expect(within(await checked()).getByText(/се нарушава повече: 0 → 1 пъти/)).toBeInTheDocument();
+      expect(roomSelect()).toHaveTextContent('303 ТВ — 26 места, заета');
+      expect(saveButton()).toBeEnabled();
+    });
+
+    it('has nothing to save when the present room and place are chosen again', async () => {
+      const calls = mockPost();
+      render(<Harness />);
+      await take();
+      choose('410 ТВ');
+      await checked();
+      choose('404 ТВ');
+      expect(saveButton()).toBeDisabled();
+      expect(screen.queryByLabelText('Правила при преместването')).toBeNull();
+      expect(document.querySelector('td[class*="target-"]')).toBeNull();
+      expect(moves(calls, true)).toHaveLength(1);
+    });
+
+    const steps: [string, () => void, { day: string; startHour: number }][] = [
+      ['the arrow keys', () => nudge('ArrowDown'), { day: 'TUESDAY', startHour: 3 }],
+      [
+        'the select of the hour',
+        () => {
+          fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нов начален час' }));
+          fireEvent.click(screen.getByRole('option', { name: '11:15' }));
+        },
+        { day: 'MONDAY', startHour: 5 },
+      ],
+      [
+        'the select of the day',
+        () => {
+          fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нов ден' }));
+          fireEvent.click(screen.getByRole('option', { name: 'вторник' }));
+        },
+        { day: 'TUESDAY', startHour: 3 },
+      ],
+      [
+        'dragging',
+        () => {
+          const dataTransfer = { setData: vi.fn(), getData: () => 'lab' };
+          fireEvent.dragStart(lesson(), { dataTransfer });
+          fireEvent.drop(document.querySelector('td[data-day="TUESDAY"][data-hour="7"]') as HTMLElement, { dataTransfer });
+        },
+        { day: 'TUESDAY', startHour: 7 },
+      ],
+    ];
+    it.each(steps)('keeps the chosen room and reads the rooms again after %s', async (_, step, to) => {
+      const calls = mockPost();
+      const asked = mockRooms(({ params: { query } }) => ({
+        data: query.day === 'MONDAY' && query.startHour === 3 ? ROOMS : [ROOMS[0], ROOMS[2], { ...ROOMS[1], free: false }],
+        response: new Response(),
+      }));
+      render(<Harness />);
+      await take();
+      choose('410 ТВ');
+      await checked();
+      // Another room is no other place, so the rooms are not read again.
+      expect(asked).toEqual([{ id: run.id, lessonId: 'lab', day: 'MONDAY', startHour: 3 }]);
+
+      step();
+      expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+      expect(roomSelect()).toHaveTextContent('410 ТВ');
+      await enabled();
+      expect(asked.slice(1)).toEqual([{ id: run.id, lessonId: 'lab', ...to }]);
+      expect(roomSelect()).toHaveTextContent('410 ТВ — 30 места, заета');
+      await checked();
+      expect(moves(calls, true).at(-1)).toEqual({ lessonId: 'lab', ...to, roomId: '410 ТВ', version: 3, preview: true });
+
+      click('Запази преместването');
+      await screen.findByText(/е запазено/);
+      expect(moves(calls, false)).toEqual([{ lessonId: 'lab', ...to, roomId: '410 ТВ', version: 3, preview: false }]);
+    });
+
+    it('sends no room when only the hour changes, not even as an empty field', async () => {
+      const calls = mockPost();
+      render(<Harness />);
+      await take();
+      nudge('ArrowRight');
+      await checked();
+      click('Запази преместването');
+      await screen.findByText(/е запазено/);
+      expect([...moves(calls, true), ...moves(calls, false)].map((m) => 'roomId' in m)).toEqual([false, false]);
+    });
+
+    it('says that the rooms cannot be read, and still moves by day and hour', async () => {
+      const calls = mockPost();
+      mockRooms(() => ({ error: {}, response: new Response(null, { status: 500 }) }));
+      render(<Harness />);
+      await take();
+      expect(screen.getByText(/^Залите за това занятие не могат да бъдат заредени;.*Сървърът не успя/)).toBeInTheDocument();
+      expect(labels()).toEqual(['404 ТВ']);
+      fireEvent.click(screen.getByRole('option', { name: '404 ТВ' }));
+
+      nudge('ArrowRight');
+      await checked();
+      expect(moves(calls, true)).toEqual([{ lessonId: 'lab', day: 'MONDAY', startHour: 5, version: 3, preview: true }]);
+      expect(saveButton()).toBeEnabled();
+    });
+
+    describe('while the rooms are read', () => {
+      type Held = { id: string; startHour: number; lessonId: string; finish: (ids: string[]) => Promise<void> };
+
+      /** Holds every question for the rooms until the test answers it. */
+      function holdRooms() {
+        const held: Held[] = [];
+        vi.spyOn(api, 'GET').mockImplementation(((_path: string, init: RoomsInit) =>
+          new Promise((resolve) =>
+            held.push({
+              id: init.params.path.timetableId,
+              ...init.params.query,
+              finish: (ids) =>
+                act(async () => {
+                  resolve({ data: ids.map((id) => ({ ...ROOMS[0], id })), response: new Response() });
+                  await Promise.resolve();
+                }),
+            }),
+          )) as never);
+        return held;
+      }
+
+      /** A second class, in the hour after the first. */
+      const second = { ...sheet.entries[0], lessonId: 'second', subject: 'Бази от данни', subjectShort: 'БД', startHour: 5 };
+      const twoClasses = [
+        {
+          ...sheet,
+          entries: [sheet.entries[0], second],
+          days: [
+            { ...sheet.days[0], rows: [{ subgroup: 'а', cells: [...empty(1).slice(0, 2), { startHour: 3, colSpan: 2, rowSpan: 1, entries: [0], shaded: false }, { startHour: 5, colSpan: 2, rowSpan: 1, entries: [1], shaded: false }, ...empty(7)] }] },
+            sheet.days[1],
+          ],
+        },
+      ];
+
+      it('disables the select and shows the present room', async () => {
+        mockPost();
+        const held = holdRooms();
+        render(<Harness />);
+        nudge('Enter');
+        expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+        expect(roomSelect()).toHaveTextContent('404 ТВ');
+        await waitFor(() => expect(held).toHaveLength(1));
+        expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+        await held[0].finish(['404 ТВ', '410 ТВ']);
+        expect(roomSelect()).not.toHaveAttribute('aria-disabled');
+      });
+
+      it.each<[string, (rerender: (ui: ReactElement) => void) => void, Partial<Held>]>([
+        ['place', () => nudge('ArrowRight'), { startHour: 5 }],
+        ['class', () => fireEvent.click(screen.getByRole('button', { name: /Бази от данни/ })), { lessonId: 'second' }],
+        ['version', (rerender) => rerender(<Harness sheets={twoClasses} current={{ ...run, version: 9 }} />), { lessonId: 'lab' }],
+        [
+          'timetable',
+          (rerender) => {
+            rerender(<Harness sheets={twoClasses} current={other} />);
+            nudge('Enter');
+          },
+          { id: other.id },
+        ],
+      ])('never shows a late answer for another %s', async (_, change, next) => {
+        mockPost();
+        const held = holdRooms();
+        const view = render(<Harness sheets={twoClasses} />);
+        nudge('Enter');
+        await waitFor(() => expect(held).toHaveLength(1));
+        change(view.rerender);
+        await held[0].finish(['late']);
+        expect(roomSelect()).toHaveAttribute('aria-disabled', 'true');
+
+        await waitFor(() => expect(held).toHaveLength(2));
+        expect(held[1]).toMatchObject(next);
+        await held[1].finish(['404 ТВ', '410 ТВ']);
+        expect(labels()).toEqual(['404 ТВ — 24 места', '410 ТВ — 24 места']);
+      });
+
+      it('never shows a late answer that comes after the drawing, but before the effects (#518)', async () => {
+        const answers: ((v: unknown) => void)[] = [];
+        vi.spyOn(api, 'GET').mockImplementation((() => new Promise((resolve) => answers.push(resolve))) as never);
+        const gap: { late?: () => void } = {};
+        const drawn: { startHour?: number; rooms?: string[] }[] = [];
+        const { result: hook } = renderHook(() => {
+          const editor = useLessonEditor({ run, grid: DEFAULT_GRID, sheets: SHEETS, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+          useLayoutEffect(() => {
+            drawn.push({ startHour: editor.target?.startHour, rooms: editor.rooms?.map((r) => r.id) });
+            if (editor.target?.startHour !== 7) return;
+            gap.late?.();
+            gap.late = undefined;
+          });
+          return editor;
+        });
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+        try {
+          mockPost();
+          const entry = sheet.entries[0];
+          const answer = (id: string) => ({ data: [{ ...ROOMS[0], id }], response: new Response() });
+          hook.current.editing?.onSelect(entry);
+          await waitFor(() => expect(answers).toHaveLength(1));
+          gap.late = () => answers[0](answer('late'));
+          hook.current.moveTo(entry, 'TUESDAY', 7);
+          await waitFor(() => expect(answers).toHaveLength(2));
+          expect(gap.late).toBeUndefined();
+          answers[1](answer('410 ТВ'));
+          await waitFor(() => expect(hook.current.rooms?.map((r) => r.id)).toEqual(['410 ТВ']));
+          expect(drawn.some((d) => d.rooms?.includes('late'))).toBe(false);
+        } finally {
+          vi.unstubAllGlobals();
+        }
+      });
+    });
+  });
+
   it('keeps ten editable sheets of a full week within the speed target (Q005)', () => {
     mockPost();
     const days = DEFAULT_GRID.days.map((d) => d.day);
-    // Every hour of every day holds a class: the densest sheet the grid can show.
+    // Every hour of every day holds a class, and each is pinned (#558): the densest sheet the grid can show.
     const full = (n: number): Sheet => ({
       ...sheet,
       key: `k${n}`,
       group: String(n),
       entries: days.flatMap((day) =>
-        Array.from({ length: 13 }, (_, h) => ({ ...sheet.entries[0], lessonId: `${n}-${day}-${h}`, day, startHour: h + 1, hours: 1 })),
+        Array.from({ length: 13 }, (_, h) => ({ ...sheet.entries[0], lessonId: `${n}-${day}-${h}`, day, startHour: h + 1, hours: 1, pinned: true })),
       ),
       days: days.map((day, d) => ({
         day,
@@ -698,7 +1251,7 @@ describe('LessonEditor', () => {
     });
     const sheets = Array.from({ length: 10 }, (_, n) => full(n));
     function Many() {
-      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
+      const editor = useLessonEditor({ run, grid: DEFAULT_GRID, sheets, enabled: true, onSaved: () => undefined, onReload: () => Promise.resolve(), onSolving: () => undefined });
       return (
         <>
           <MovePanel editor={editor} grid={DEFAULT_GRID} />

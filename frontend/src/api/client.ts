@@ -8,13 +8,18 @@ export type Schemas = components['schemas'];
 export type DatasetSummary = Schemas['DatasetSummary'];
 export type CourseProject = Schemas['CourseProject'];
 export type TimetableStatus = Schemas['TimetableStatus'];
+export type ClassMatches = Schemas['ClassMatches'];
 export type ConstraintViolation = Schemas['ConstraintViolation'];
+export type IgnoredWish = Schemas['IgnoredWish'];
+export type ExamWeeklyCheck = Schemas['ExamWeeklyCheck'];
 export type ConstraintRule = Schemas['ConstraintRule'];
 export type ConstraintLevel = Schemas['ConstraintLevel'];
 export type FilterOptions = Schemas['FilterOptions'];
 export type Sheet = Schemas['Sheet'];
 export type SheetEntry = Schemas['SheetEntry'];
 export type SheetCell = Schemas['SheetCell'];
+export type RoomOption = Schemas['RoomOption'];
+export type LessonRoom = Schemas['LessonRoom'];
 export type TimeGrid = Schemas['TimeGrid'];
 export type Term = Schemas['Term'];
 export type PerfokartaExport = Schemas['PerfokartaExport'];
@@ -32,30 +37,43 @@ export interface SheetQuery {
   faculty?: string;
 }
 
+export type LessonCancellation = Schemas['LessonCancellation'];
 export type CalendarLink = Schemas['CalendarLink'];
 export type StudentExam = Schemas['StudentExam'];
 export type StudentExams = Schemas['StudentExams'];
 export type StudentTimetable = Schemas['StudentTimetable'];
 
-/** A call the server answered with an error; `status` is its HTTP status. */
+/**
+ * A call the server answered with an error; `status` is its HTTP status and `requestId` the number
+ * under which the server logged the request.
+ */
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly requestId?: string,
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
-/** Throws the server's problem detail when a call failed. */
+/** The format the server gives its request numbers (`RequestNumber`); anything else is not shown. */
+const REQUEST_NUMBER = /^[A-Za-z0-9._-]{8,64}$/;
+
+function requestNumber(response: Response): string | undefined {
+  const value = response.headers.get('X-Request-Id');
+  return value !== null && REQUEST_NUMBER.test(value) ? value : undefined;
+}
+
+/** Throws the server's problem detail, with the request number, when a call failed. */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || result.data === undefined) {
     const detail =
       typeof result.error === 'object' && result.error !== null && 'detail' in result.error
         ? String((result.error as { detail?: unknown }).detail)
         : `HTTP ${result.response.status}`;
-    throw new ApiError(detail, result.response.status);
+    throw new ApiError(detail, result.response.status, requestNumber(result.response));
   }
   return result.data;
 }
@@ -83,3 +101,11 @@ export async function exportHtml(timetableId: string, query: SheetQuery): Promis
 
 export type TeacherAvailability = Schemas['TeacherAvailability'];
 export type AvailabilitySlot = Schemas['AvailabilitySlot'];
+export type TeacherWeeklyCommitments = Schemas['TeacherWeeklyCommitments'];
+export type WeeklyCommitment = Schemas['WeeklyCommitment'];
+
+export type ExamProposal = Schemas['ExamProposal'];
+export type ExamPlaces = Schemas['ExamPlaces'];
+export type ExamMoveRequest = Schemas['ExamMoveRequest'];
+export type MoveResult = Schemas['MoveResult'];
+export type RuleChange = Schemas['RuleChange'];

@@ -1,8 +1,6 @@
 package bg.tuvarna.timetable.planning.control;
 
-import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
-import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -85,6 +83,10 @@ class TimetableRow {
   @Column(name = "moved_count")
   @Nullable Integer movedCount;
 
+  /** The published timetable that publishing this one cancelled (#894). */
+  @Column(name = "replaced_timetable_id")
+  @Nullable UUID replacedTimetableId;
+
   /** For Hibernate. */
   protected TimetableRow() {}
 
@@ -102,6 +104,7 @@ class TimetableRow {
     this.error = run.error();
     this.sourceTimetableId = run.sourceTimetableId();
     this.movedCount = run.moved();
+    this.replacedTimetableId = run.replacedTimetableId();
     setPublication(run.publication());
   }
 
@@ -114,30 +117,28 @@ class TimetableRow {
     this.cancelledBy = state == null ? null : state.cancelledBy();
   }
 
-  private @Nullable PublicationState publicationState() {
-    String stored = publication;
-    return stored == null
-        ? null
-        : new PublicationState(
-            Publication.valueOf(stored), publishedAt, publishedBy, cancelledAt, cancelledBy);
-  }
-
   /** The domain record of this row. */
   TimetableRun toRun() {
-    return new TimetableRun(
-        id,
-        datasetId,
-        RunStatus.valueOf(status),
-        createdAt,
-        finishedAt,
-        timeLimitSeconds,
-        lessonCount,
-        unassigned,
-        score,
-        error,
-        publicationState(),
-        version,
-        sourceTimetableId,
-        movedCount);
+    return new TimetableListing(
+            id,
+            datasetId,
+            status,
+            createdAt,
+            finishedAt,
+            timeLimitSeconds,
+            lessonCount,
+            unassigned,
+            score,
+            error,
+            publication,
+            publishedAt,
+            publishedBy,
+            cancelledAt,
+            cancelledBy,
+            version,
+            sourceTimetableId,
+            movedCount,
+            replacedTimetableId)
+        .toRun();
   }
 }

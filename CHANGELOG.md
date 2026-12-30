@@ -4,30 +4,133 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+Staff can now correct more by hand, say that a class is not held on a date, and make an exam session from the imported
+data. Visitors see which classes are not held, and which moved between two timetables of the same import.
+
 ### Added
-- Architecture in arc42 chapters (`docs/architecture/01-goals.md` to `12-glossary.md`, #22), each with its LikeC4 view or
-  Mermaid diagram; `tools/docs/architecture.test.mjs` keeps them and `model.c4` in line with `compose.yaml`.
-- Authentication service `timetable-auth` (ADR 0010, #24): login, refresh and logout over Keycloak, role
-  assignment for administrators, failed logins limited to 429; refresh token only in an HttpOnly cookie.
-- Agents on GitHub Actions: orchestrator, roles, gate guard, dependency analysis, scheduled maintenance.
-- CI, nightly mutation tests, image release, ticket and PR templates.
-- Mutation tests also on every PR that changes backend code; unit tests for `TimetableService` and
-  `DatasetService` bring the mutation score back above 80 % (#139).
-- A run stopped while it still waits for a free solver now ends as solved with its input, instead
-  of staying "solving" forever (#139).
-- Docs site with LikeC4, Mermaid and BPMN diagrams; ADRs 0006-0011 and quality targets Q001-Q005.
-- Thesis build (`tools/thesis`): Word file and PDF from `thesis/` with the template's styles, the rule check, and a CI artifact (ADR 0013).
 
-- The server checks Keycloak tokens on every endpoint (#26, Q004): deny by default, rules in
-  `docs/architecture/access.md`, published timetables only without login; the export service logs in
-  as the Keycloak client `timetable-export` (`EXPORT_CLIENT_SECRET`).
+**For students, teachers and visitors, without a login**
+- See when the timetable was published and which classes moved since the timetable of the same import published before it,
+  each with its earlier day, hour and room.
+- See on which dates a class is not held, in „Моят разпис“ and „Разписи“. In a subscribed calendar the class stays on
+  that date as a cancelled event whose title starts with „ОТПАДА: “.
+- Go back and forward through the chosen filters of the search with the buttons of the browser.
+- Reach and scroll a wide timetable with the keyboard.
 
-- `CONTRIBUTING.md` and `SECURITY.md` with private reporting; release notes list the merged pull requests grouped
-  into features, fixes, updates and other changes; CI checks every link of the markdown files (#100).
+**For the planning office**
+- Mark a class of the published timetable as not held on one date, and take it back („Разписи“, „Отпаднали занятия“).
+  After a correction, the records that no longer fit the timetable are listed first.
+- Change the room of a class in the grid: „Нова зала“ lists the rooms the class may use, free ones first.
+- Continue from the timetable of an older import („Генериране“, „Започни от“), for example after a corrected
+  perfokarta. The weekly classes that did not change start where they were; part-time classes are planned again.
+- See for each teacher the commitments from the perfokarta with their notes („Преподаватели“, „От перфокартата“), and
+  free the hours of one that is only a wish with „Не е заетост“. The next imports keep the decision.
+- Make a regular full-time exam session from imported data instead of a file („Изпити“, „Състави от импортирани
+  данни“): tick the disciplines that have an exam and correct examiners and numbers of students.
+- Move one exam of a draft to another date, hour or room, and see which rules change before saving.
+- Plan exams around the weekly timetable published last: no exam in a room that has a class at that time, and, where
+  possible, none while an examiner teaches. „Седмичен разпис“ under the exams names the timetable that was used and the
+  examiners who could not be compared.
+- Three new recommended rules for weekly timetables: no day with a single class for a subgroup, no start at 7:15 after an
+  evening that ends at 19:00 or later, and rooms in the same building for classes that follow each other.
+
+**For administrators**
+- Correct the type, the seats and the equipment of a room, or close it for new timetables, with
+  `PUT /api/rooms/{roomId}`. There is no screen for it yet.
+- Find a failed request in the logs by the number („Номер на заявката“) that error messages now show.
 
 ### Changed
-- Java 21 instead of 25.
-- All persistence through Hibernate ORM with Panache; jOOQ and its code generation removed (ADR 0007).
+- The planner searches in a better way: it closes gaps between classes and frees room for part-time classes on purpose.
+- „Генериране“ suggests a planning time that fits the number of classes, from 1 minute for a department to 10 minutes for
+  the whole university.
+
+### Fixed
+- A chosen teacher stays visible in the search when the other filters rule them out.
+- When the server refuses a value, the message names the field and its limit in Bulgarian.
+- Texts of tables and fields that were still in English are in Bulgarian.
+- The alert for a planning run that takes too long stays quiet for every allowed planning time, up to one hour.
+
+### Known limitations
+- After a new import, visitors do not see which classes moved since the timetable of the older import. Staff get the
+  changed weekly classes with `GET /api/timetables/{timetableId}/changes?against={olderTimetableId}`; there is no screen
+  for that list yet.
+- Importing the list of students and giving roles to users still have no screen: use
+  `PUT /api/datasets/{datasetId}/students` and `PUT /auth/users/{username}/roles/{role}`, or the Keycloak console for roles.
+- The page „Изпити“ still offers no calendars; only students who look up their faculty number get those of their group.
+- Part-time and resit exam sessions, and wishes of teachers for exams, still need the session file.
+- In the data of the whole university, twelve subgroups still have classes that do not fit into the daily limit of their
+  programme (#527).
+
+### Before you update
+- No new settings are needed, and the database is updated at the start of the server.
+- The new rules are on. To change or switch them off, set the level or weight of `single-class-day`, `short-night`,
+  `building-change`, `exam-room-weekly-class` and `exam-teacher-weekly-class` under `timetable.constraints`. Scores of new
+  timetables are not comparable with those of 0.1.0.
+- Exam schedules made with 0.1.0 were not compared with a weekly timetable; generate a new one if you need that.
+- Timetables published with 0.1.0 do not show which classes moved; the next publication from the same import does.
+
+## [0.1.0] - 2026-12-29
+
+The first release. It plans weekly timetables and exam schedules, lets staff correct and publish them, and shows the
+published ones to everybody without a login. The application is in Bulgarian.
+
+### Added
+
+**For students, teachers and visitors, without a login**
+- Find your own timetable and your exams by faculty number („Моят разпис“), once staff have imported the list of students.
+- Search the published timetable by specialty, course, group, teacher, study form, academic year, department and
+  faculty, and share the address of a search.
+- See one teaching week at a time or the whole term, and the whole week of a teacher in one list.
+- Subscribe to the calendar of a group or a teacher in Google Calendar, Outlook or Teams; it follows newly published
+  timetables and leaves out the non-teaching days.
+- Read the published exam schedules by date, for one group or one teacher („Изпити“).
+- Subscribe to the exam calendars of your own group, shown under „Моите изпити“ after looking up your faculty number.
+
+**For the planning office**
+- Import the export of the perfokartas (JSON). Notes on the data name what cannot be planned well, such as groups with
+  too many hours a week, classes without a fitting room and repeated perfokartas.
+- Generate timetables for full-time study (every, odd or even week) and part-time study (on dates between a start and
+  an end date), follow the progress and stop early with the best result so far.
+- Read which rules a timetable breaks, why, and which classes need a substitute.
+- Correct a timetable in the grid: move a class with the mouse or the keyboard, see the effect on the rules before
+  saving, undo the last move, pin classes and plan the rest again.
+- Enter when each teacher cannot teach, would rather not, or prefers to („Преподаватели“).
+- Keep the start of the term, the part-time period and the non-teaching days in one place („Настройки“), with the
+  Bulgarian public holidays suggested.
+- Plan regular and resit exam sessions from a session file, with a smallest number of days between two exams of a group
+  and the wishes of teachers; wishes that could not be kept are listed with the reason.
+- Publish a draft after seeing how many classes, teachers and groups change, and withdraw it again.
+- Export the sheets in the official layout as HTML.
+
+**For administrators**
+- Log in with the roles staff and administrator through Keycloak. Everything except published timetables and exam
+  schedules, the planning rules and the term dates needs a login; repeated wrong passwords are limited.
+- Set every planning rule to mandatory, recommended or off, with a weight, in the configuration file (`timetable.constraints`);
+  „Настройки“ shows the values in use.
+- Install the application on one server with HTTPS, a published example, daily backups and automatic updates that
+  return to the previous version when an update fails ([guide](docs/operations/server.md)).
+- Switch on monitoring with dashboards, alert rules, logs and traces (Compose profile `monitoring`).
+- Pull the images `server`, `export`, `auth` and `client` for x86 and ARM, each with a proof of origin and a list of
+  its contents.
+
+### Known limitations
+- Importing the list of students and giving roles to users have no screen yet: use `PUT /api/datasets/{datasetId}/students`
+  and `PUT /auth/users/{username}/roles/{role}`, or the Keycloak console for roles.
+- The page „Изпити“ does not offer calendars yet. Teachers, and students who do not look up a faculty number, find the
+  addresses of the exam calendars in the answer of `GET /api/exam-schedules/{examScheduleId}/calendars`.
+- In the data of the whole university, twelve subgroups have classes that do not fit into the daily limit of their
+  programme, so every timetable of that data breaks the rule for daily hours (#527).
+
+### Before you update
+Only for those who already ran the application from its source code:
+- The API now needs a login. The export service needs `EXPORT_CLIENT_SECRET` and the authentication service
+  `AUTH_CLIENT_SECRET`; `node tools/e2e/stack.mjs` hands both over in a local stack, otherwise copy them from the
+  Keycloak console into `.env`.
+- An existing Keycloak realm is not changed by an update: apply the differences of `keycloak/realm/timetable-realm.json`
+  in the console, as `README.md` describes.
+- Building needs Java 21 and Node 26.
 
 ## Slice 1
 

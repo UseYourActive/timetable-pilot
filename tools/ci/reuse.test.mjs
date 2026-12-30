@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as reuse from './reuse.mjs';
 
-const { MUTATION, SERVER_INSTALL } = reuse;
+const { CONTAINER, E2E, MONITORING, MUTATION, REUSED, SERVER_INSTALL } = reuse;
 // The mutation tests.
 const fingerprint = (tree, yaml) => reuse.fingerprint(MUTATION, tree, yaml);
 const relevantCi = (yaml) => reuse.relevantText(MUTATION, yaml);
@@ -51,7 +51,7 @@ test('every script of these jobs is part of the fingerprint', () => {
   for (const path of scripts) assert.notEqual(fingerprint(tree(file(path)), ci), base, path);
 });
 
-for (const check of [MUTATION, SERVER_INSTALL]) {
+for (const check of [...REUSED, SERVER_INSTALL]) {
   const marker = reuse.markerOf(check, base);
   const artifact = (extra = {}) => ({ name: marker, expired: false, workflow_run: { repository_id: 1, head_repository_id: 1 }, ...extra });
   const passed = (artifacts) => reuse.passed(check, artifacts, base);
@@ -75,7 +75,8 @@ for (const check of [MUTATION, SERVER_INSTALL]) {
 }
 
 test('the marker of one check says nothing about another', () => {
-  assert.notEqual(reuse.markerOf(MUTATION, base), reuse.markerOf(SERVER_INSTALL, base));
+  const all = [...REUSED, SERVER_INSTALL];
+  assert.equal(new Set(all.map((check) => reuse.markerOf(check, base))).size, all.length);
 });
 
 test('the marker is uploaded only after the score was checked', () => {
@@ -90,6 +91,163 @@ test('the real repository has a fingerprint, and no name in quotes', () => {
   assert.match(fingerprint(reuse.treeOfHead(), ci), /^[0-9a-f]{40}$/);
   assert.match(reuse.fingerprintOfHead(SERVER_INSTALL), /^[0-9a-f]{40}$/);
   assert.match(reuse.treeOfHead(), /\tthesis\/chapters\/Б-manual\.md\n/, 'a quoted name would fit no pattern and count as read');
+});
+
+// The jobs that start the whole stack (#625): container, monitoring and e2e.
+const STACK = [CONTAINER, MONITORING, E2E];
+const printsOf = (more = [], yaml = ci) => STACK.map((check) => reuse.fingerprint(check, tree(...more), yaml));
+const stackBase = printsOf();
+/** The names of the stack jobs whose fingerprint differs from the one of the unchanged files. */
+const changedBy = (more, yaml) => STACK.filter((_, i) => printsOf(more, yaml)[i] !== stackBase[i]).map((check) => check.name);
+const ALL_THREE = ['container', 'monitoring', 'e2e'];
+const ciJob = (name) => ci.match(new RegExp(`\\n {2}${name}:\\n[\\s\\S]*?(?=\\n {2}[\\w-]+:\\n)`))[0];
+
+test('a changed document keeps the fingerprints of container, monitoring and e2e', () => {
+  for (const path of ['docs/spec.md', 'docs/agents/README.md', 'README.md', 'thesis/chapters/Б-manual.md', 'site/index.md', 'agents/roles/tester.md',
+    'tools/orchestrator/run.mjs', '.github/workflows/nightly.yml']) {
+    assert.deepEqual(changedBy([file(path)]), [], path);
+    assert.deepEqual(printsOf([file(path)]), printsOf([file(path, 'b')]), `${path}: other content`);
+  }
+});
+
+test('whatever container, monitoring and e2e read gives each of them another fingerprint', () => {
+  const modules = ['api', 'render', 'requests', 'app', 'export', 'auth', 'it'].map((name) => `timetable-${name}/src/main/java/B.java`);
+  for (const path of [...modules, 'frontend/src/App.tsx', 'frontend/e2e/main-path.e2e.ts', 'keycloak/realm/timetable-realm.json', 'data/ai-sit.json', 'compose.yaml',
+    'compose.ci.yaml', 'monitoring/loki/loki.yaml', 'scripts/smoke.ps1', 'tools/ci/reuse.mjs', 'something-new/a.txt', 'new.yaml']) {
+    assert.deepEqual(changedBy([file(path)]), ALL_THREE, path);
+    const [one, other] = [printsOf([file(path)]), printsOf([file(path, 'b')])];
+    for (const i of STACK.keys()) assert.notEqual(one[i], other[i], `${path}: other content (${STACK[i].name})`);
+  }
+  for (const check of STACK) {
+    assert.notEqual(reuse.fingerprint(check, file('pom.xml'), ci), reuse.fingerprint(check, file('pom.xml', 'b'), ci), 'pom.xml');
+  }
+});
+
+test('the text of one of these jobs in ci.yml counts for this job only, the lines before all jobs for all', () => {
+  for (const { name } of STACK) {
+    const job = ciJob(name);
+    const changed = ci.replace(job, () => job.replace('timeout-minutes: 30', 'timeout-minutes: 31'));
+    assert.notEqual(changed, ci);
+    assert.deepEqual(changedBy([], changed), [name]);
+  }
+  assert.deepEqual(changedBy([], ci.replace('permissions:\n', 'env:\n  MAVEN_ARGS: -q\npermissions:\n')), ALL_THREE);
+  assert.deepEqual(changedBy([], ci.replace('  docs:\n', '  new-job:\n    runs-on: ubuntu-latest\n  docs:\n')), []);
+});
+
+const readRepo = (path) => {
+  try {
+    return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+  } catch {
+    return null;
+  }
+};
+/** Every script of tools/ and scripts/ that the jobs of a check call, also through another script; tests are not called. */
+function scriptsOf(check, yaml) {
+  const found = new Set();
+  const visit = (text, from) => {
+    // The help of a PowerShell script, <# ... #>, names commands without calling them.
+    const code = text.replace(/^<#[\s\S]*?^#>/gm, '').split('\n').filter((l) => !/^\s*(#|\/\/|\*)/.test(l)).join('\n');
+    const named = [...code.matchAll(/(?:tools|scripts)\/[\w./-]+\.(?:mjs|sh|ps1)/g)].map((m) => m[0]);
+    const beside = [...code.matchAll(/(?:from '\.\/|import\('\.\/|\$PSScriptRoot\/)([\w./-]+)/g)].map((m) => posix.join(posix.dirname(from), m[1]));
+    const above = [...code.matchAll(/from '(\.\.\/[\w./-]+)'/g)].map((m) => posix.join(posix.dirname(from), m[1]));
+    for (const path of [...named, ...beside, ...above]) {
+      if (found.has(path) || path.endsWith('.test.mjs')) continue;
+      const script = readRepo(path);
+      if (script === null) continue;
+      found.add(path);
+      visit(script, path);
+    }
+  };
+  visit(reuse.relevantText(check, yaml), 'ci.yml');
+  return [...found];
+}
+const uncounted = (check, yaml) => scriptsOf(check, yaml).filter((path) => reuse.fingerprint(check, tree(file(path)), yaml) === reuse.fingerprint(check, tree(), yaml));
+
+test('every script that container, monitoring or e2e calls, also through another script, counts for it', () => {
+  const expected = {
+    container: ['tools/ci/changes.mjs', 'tools/ci/paths.mjs', 'tools/ci/background.sh', 'tools/ci/maven-plugins.sh', 'tools/ci/trivy-libs.sh', 'scripts/smoke.ps1', 'scripts/_lib.ps1'],
+    monitoring: ['tools/ci/background.sh', 'scripts/smoke.ps1', 'tools/monitoring/alert-status.mjs', 'tools/monitoring/dashboards.mjs'],
+    e2e: ['tools/ci/maven-plugins.sh', 'tools/e2e/stack.mjs'],
+  };
+  for (const check of STACK) {
+    const scripts = scriptsOf(check, ci);
+    for (const path of expected[check.name]) assert.ok(scripts.includes(path), `${path} is not found for ${check.name}`);
+    assert.deepEqual(uncounted(check, ci), [], check.name);
+    // A call of a script that does not count is found.
+    const job = ciJob(check.name);
+    const planted = ci.replace(job, () => job.replace('run: tools/ci/maven-plugins.sh', 'run: node tools/docs/markdown-links.mjs'));
+    assert.ok(uncounted(check, planted).includes('tools/docs/markdown-links.mjs'), check.name);
+  }
+  // dashboards.mjs compares the dashboards with the metrics that this document lists.
+  assert.ok(changedBy([file('docs/architecture/08-concepts.md')]).includes('monitoring'));
+});
+
+test('the marker of each of these jobs is stored after its last step, only when all passed, for 7 days', () => {
+  for (const { name } of STACK) {
+    const job = ciJob(name);
+    const steps = job.split(/\n(?= {6}- )/).slice(1);
+    const last = steps.at(-1);
+    assert.match(last, /uses: actions\/upload-artifact@/, name);
+    assert.ok(last.includes(`name: '${name}-passed-\${{ needs.changes.outputs.${name}-inputs }}'`), last);
+    assert.match(last, /retention-days: 7,/);
+    // Without a condition a step runs only when every step before it succeeded and the run was not cancelled.
+    assert.doesNotMatch(last, /^\s+if:/m, name);
+    assert.doesNotMatch(job, /continue-on-error/, name);
+    assert.equal(ci.split(`${name}-passed-`).length, 2, 'stored in one place only');
+    assert.ok(ciJob('changes').includes(`      ${name}-inputs: \${{ steps.choose.outputs.${name}-inputs }}\n`), `${name}-inputs is an output`);
+  }
+});
+
+const chosenAll = { backend: true, container: true, monitoring: true, e2e: true, mutation: true };
+const leave = (event, chosen, hasPassed) => reuse.leaveOut(event, chosen, { printOf: (check) => `print-${check.name}`, hasPassed });
+
+test('a pull request and main leave out what has passed, and run what has not or is not known', async () => {
+  for (const event of ['pull_request', 'push']) {
+    const passed = await leave(event, chosenAll, async (check, print) => print === `print-${check.name}`);
+    assert.deepEqual(passed.chosen, { backend: true, container: false, monitoring: false, e2e: false, mutation: false }, event);
+    assert.deepEqual((await leave(event, chosenAll, async () => false)).chosen, chosenAll, event);
+    assert.deepEqual((await leave(event, chosenAll, async (check) => check === E2E)).chosen, { ...chosenAll, e2e: false }, event);
+  }
+});
+
+test('expired, from a fork or no answer from GitHub: the three jobs run', async () => {
+  const artifact = (name, extra) => ({ name, expired: false, workflow_run: { repository_id: 1, head_repository_id: 1 }, ...extra });
+  const answered = async (get) => {
+    const { chosen } = await leave('push', chosenAll, (check, print) => reuse.passedBefore(check, print, { repository: 'a/b', token: 't', get }));
+    return ALL_THREE.filter((name) => chosen[name]);
+  };
+  const listing = (extra) => async (url) => ({ ok: true, json: async () => ({ artifacts: [artifact(new URL(url).searchParams.get('name'), extra)] }) });
+  assert.deepEqual(await answered(listing({})), [], 'a valid marker leaves them out');
+  assert.deepEqual(await answered(listing({ expired: true })), ALL_THREE);
+  assert.deepEqual(await answered(listing({ workflow_run: { repository_id: 1, head_repository_id: 2 } })), ALL_THREE);
+  assert.deepEqual(await answered(async () => ({ ok: false })), ALL_THREE);
+  assert.deepEqual(await answered(async () => { throw new Error('no network'); }), ALL_THREE);
+});
+
+test('a manual run runs the three jobs whatever the markers say, and still names their fingerprints', async () => {
+  const { chosen, prints } = await leave('workflow_dispatch', chosenAll, async () => true);
+  assert.deepEqual(chosen, { ...chosenAll, mutation: false });
+  assert.deepEqual(prints, { container: 'print-container', monitoring: 'print-monitoring', e2e: 'print-e2e', mutation: 'print-mutation' });
+});
+
+test('a job that the changed files leave out stays out, without a question to GitHub', async () => {
+  const none = Object.fromEntries(Object.keys(chosenAll).map((job) => [job, false]));
+  const { chosen, prints } = await leave('pull_request', none, async () => assert.fail('asked'));
+  assert.deepEqual(chosen, none);
+  assert.deepEqual(Object.values(prints), ['', '', '', '']);
+});
+
+test('the nightly runs ci.yml as the manual run that it is itself', () => {
+  const nightly = readRepo('.github/workflows/nightly.yml').replaceAll('\r\n', '\n');
+  // The called workflow sees the event of its caller, so any other event here would make the markers count.
+  assert.match(nightly, /^on:\n {2}workflow_dispatch:\npermissions:/m);
+  const job = nightly.match(/\n {2}ci:\n[\s\S]*?(?=\n {2}[\w-]+:\n)/)[0];
+  assert.match(job, /\n {4}uses: \.\/\.github\/workflows\/ci\.yml$/);
+  assert.match(job, /\n {6}contents: read\n {6}actions: read\b/, 'changes and backend ask for no more than the caller has');
+  assert.doesNotMatch(job, /\n {4}(if|secrets):/, 'always, and without the token: the SonarQube step looks for jobs by names that a called workflow changes');
+  assert.match(ci, /^on:\n(?: {2}.*\n)* {2}workflow_call:\n/m);
+  assert.match(ciJob('changes'), /EVENT: \$\{\{ github\.event_name \}\}/);
+  assert.match(ci, /\n {2}group: ci-\$\{\{ github\.ref \}\}\$\{\{ github\.event_name == 'workflow_dispatch' && '-manual' \|\| '' \}\}\n/, 'it does not replace a waiting run of main');
 });
 
 // The server installation test.

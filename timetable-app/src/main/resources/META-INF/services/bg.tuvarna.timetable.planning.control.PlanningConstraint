@@ -17,6 +17,9 @@ bg.tuvarna.timetable.planning.control.constraints.RoomMultimedia
 bg.tuvarna.timetable.planning.control.constraints.TeacherGaps
 bg.tuvarna.timetable.planning.control.constraints.StudentGaps
 bg.tuvarna.timetable.planning.control.constraints.TeacherPreference
+bg.tuvarna.timetable.planning.control.constraints.SingleClassDay
+bg.tuvarna.timetable.planning.control.constraints.ShortNight
+bg.tuvarna.timetable.planning.control.constraints.BuildingChange
 bg.tuvarna.timetable.planning.control.constraints.KeepPlacement
 bg.tuvarna.timetable.planning.control.constraints.PartTimeInPeriod
 bg.tuvarna.timetable.planning.control.constraints.PartTimeHoliday
@@ -35,3 +38,5 @@ bg.tuvarna.timetable.exams.control.constraints.TeacherDailyLoad
 bg.tuvarna.timetable.exams.control.constraints.TeacherUnavailable
 bg.tuvarna.timetable.exams.control.constraints.TeacherUnwanted
 bg.tuvarna.timetable.exams.control.constraints.TeacherPreferred
+bg.tuvarna.timetable.exams.control.constraints.RoomWeeklyClass
+bg.tuvarna.timetable.exams.control.constraints.TeacherWeeklyClass

@@ -104,10 +104,14 @@ command are in [docs/operations/server.md](../operations/server.md): about 1.3 G
 at least 2 GB and better 4 GB of memory. The memory limits in `compose.server.yaml` follow from them.
 
 Since #318 the monitoring (Prometheus, Loki, Tempo, collector, Grafana, node-exporter) runs on the server too, measured at
-about 0.4 GB, with limits of 1.3 GB in all and bounded storage (Prometheus 512 MB, Loki 1 GB, Tempo 1 GB, Grafana
+about 0.4 GB, with limits of 1.4 GB in all (since #316 with two database exporters) and bounded storage (Prometheus 512 MB, Loki 1 GB, Tempo 1 GB, Grafana
 200 MB). It starts only with `TIMETABLE_MONITORING=1` (the default) and at least 3500 MB of memory, so on a 2 GB
 machine the solver keeps the memory. Nothing of it is public: Grafana listens on `127.0.0.1:3000` and is opened through
 an SSH tunnel. The numbers are in [docs/operations/server.md](../operations/server.md).
+
+Docker's own log files are limited to 3 files of 10 MB per container (#474), in `/etc/docker/daemon.json` and not in a
+`logging:` section of each Compose service: one place covers every container, also a service added later or a container
+started by hand.
 
 ### Sample data
 

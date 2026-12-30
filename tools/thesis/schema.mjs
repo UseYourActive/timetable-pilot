@@ -19,6 +19,16 @@ export function migrationFiles(dir = MIGRATIONS) {
     .sort((a, b) => Number(/^V(\d+)/.exec(a)[1]) - Number(/^V(\d+)/.exec(b)[1]));
 }
 
+/**
+ * The ranges of migrations in a text („V1 до V20“, „V1–V20“) that do not end at the newest one, each as "<line>: <range>".
+ * A new migration makes them false, and no generated table shows it.
+ */
+export function staleRanges(text, newest = Number(/^V(\d+)/.exec(migrationFiles().at(-1))[1])) {
+  return text.split("\n").flatMap((line, i) => [...line.matchAll(/V1\s*(?:до|[-–—])\s*V(\d+)/gu)]
+    .filter((match) => Number(match[1]) !== newest)
+    .map((match) => `${i + 1}: ${match[0]}`));
+}
+
 /** Splits at commas that are not inside parentheses. */
 function splitTop(text) {
   const parts = [];
@@ -86,8 +96,8 @@ export function readSchema(dir = MIGRATIONS) {
           else if ((inner = /^ADD CONSTRAINT (\w+) CHECK (.+)$/is.exec(action))) table.checks.push({ name: inner[1], expression: inner[2].replace(/\s+/g, " ") });
           else throw new Error(`${file}: unknown change ${action}`);
         }
-      } else if ((match = /^CREATE (UNIQUE )?INDEX (\w+) ON (\w+) \(([^)]+)\)$/i.exec(statement))) {
-        tables.get(match[3]).indexes.push({ name: match[2], unique: Boolean(match[1]), columns: match[4].split(",").map((c) => c.trim()) });
+      } else if ((match = /^CREATE (UNIQUE )?INDEX (\w+) ON (\w+) \(([^)]+)\)(?:\s+WHERE\s+([\s\S]+))?$/i.exec(statement))) {
+        tables.get(match[3]).indexes.push({ name: match[2], unique: Boolean(match[1]), columns: match[4].split(",").map((c) => c.trim()), ...(match[5] && { where: match[5].replace(/\s+/g, " ") }) });
       } else if (!/^(INSERT|UPDATE|DELETE)\b/i.test(statement)) {
         throw new Error(`${file}: statement not understood: ${statement.slice(0, 60)}`);
       }
@@ -117,9 +127,11 @@ const TITLES = {
   exam_calendar_file: "календарни файлове на изпитния разпис",
   student: "факултетни номера",
   teacher_availability: "желания и забрани на преподавателите",
+  lifted_commitment: "заетости, които не блокират преподавателя",
   non_teaching_day: "неучебни дни",
   exam_session: "импортирани изпитни сесии",
   exam_schedule: "изпълнения на изпитния решател",
+  lesson_cancellation: "отпаднали занятия",
 };
 
 /** The Markdown of the generated part of 4.1: one table per database table, with its constraints and indexes. */
@@ -136,7 +148,7 @@ export function schemaMarkdown(tables) {
     out.push("");
     const extra = [
       ...table.checks.map((check) => `проверка \`${check.name}\`: \`${check.expression}\``),
-      ...table.indexes.map((index) => `индекс \`${index.name}\` (${index.columns.join(", ")})`),
+      ...table.indexes.map((index) => `${index.unique ? "уникален " : ""}индекс \`${index.name}\` (${index.columns.join(", ")})${index.where ? ` само за редовете с \`${index.where}\`` : ""}`),
     ];
     const ref = `@tbl:schema-${table.name.replace(/_/g, "-")}`;
     out.push(extra.length ? `Освен ключовете ${ref} има: ${extra.join("; ")}.` : `Освен ключовете ${ref} няма индекси и проверки.`, "");
@@ -146,10 +158,10 @@ export function schemaMarkdown(tables) {
 
 /** The three figures of 4.1: which tables each shows. A table of another figure is drawn without columns. */
 export const FIGURES = {
-  "4.1-schema-timetable": { title: "Физическа схема: седмичен разпис", tables: ["dataset", "timetable", "export_file", "calendar_file"], others: [] },
+  "4.1-schema-timetable": { title: "Физическа схема: седмичен разпис", tables: ["dataset", "timetable", "export_file", "calendar_file", "lesson_cancellation"], others: [] },
   "4.1-schema-exams": { title: "Физическа схема: изпити и събития", tables: ["exam_session", "exam_schedule", "exam_calendar_file", "outbox_event"], others: ["timetable"] },
-  "4.1-schema-catalogs": { title: "Физическа схема: каталози и настройки без външни ключове", tables: ["room", "app_setting", "student", "teacher_availability", "non_teaching_day"], others: [],
-    below: [["room", "teacher_availability"], ["app_setting", "student"], ["student", "non_teaching_day"]] },
+  "4.1-schema-catalogs": { title: "Физическа схема: каталози и настройки без външни ключове", tables: ["room", "app_setting", "student", "teacher_availability", "lifted_commitment", "non_teaching_day"], others: [],
+    below: [["room", "teacher_availability"], ["app_setting", "student"], ["student", "non_teaching_day"], ["teacher_availability", "lifted_commitment"]] },
 };
 
 const SHORT = { "TIMESTAMP WITH TIME ZONE": "TIMESTAMPTZ" };

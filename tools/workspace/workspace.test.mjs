@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { componentTests, MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
+import { changedFiles, citedPaths, componentTests, MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, runCheck, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
-import { ensurePortFree, installClientPackages, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
+import { ensurePortFree, fetchQuarkusArtifacts, installClientPackages, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
-/** plan() without reading the repository: no other Java sources unless a test gives them. */
-const plan = (files, exists, sources = () => []) => planOf(files, exists, sources);
+/** plan() without reading the repository: no other Java sources and no cited files unless a test gives them. */
+const plan = (files, exists, sources = () => [], cited = () => []) => planOf(files, exists, sources, cited);
 const only = (...present) => (file) => present.includes(file);
 const names = (checks) => checks.map((c) => c.name);
 const MAIN = 'timetable-app/src/main/java/bg/tuvarna/timetable/';
@@ -167,6 +168,66 @@ test('a check that cannot run is told apart from a failed one (#210)', () => {
   assert.equal(resultOf({ ...base, failed: [{ check }], unable: [{ check, reason: 'x' }] }).state, 'failed');
 });
 
+const QUARKUS_MISSING = '[ERROR] Failed to execute goal io.quarkus.platform:quarkus-maven-plugin:3.40.2.1:generate-code (default) on project timetable-export: '
+  + 'Quarkus code generation phase has failed: Failed to collect dependencies of io.quarkus:quarkus-scheduler-deployment:jar:3.40.2.1: '
+  + 'either its POM could not be resolved from the available Maven repositories or the artifact does not have any dependencies';
+const COMPILE_ERROR = '[ERROR] /w/timetable-export/src/main/java/A.java:[3,1] cannot find symbol';
+const OFFLINE = { name: 'backend', cmd: './mvnw', args: ['-B', '-o', 'test'] };
+const ONLINE = { ...OFFLINE, args: ['-B', 'test'] };
+
+test('a missing artifact in the words of Quarkus is worth an online run, a real problem is not (#759)', () => {
+  assert.ok(missingOffline(OFFLINE, QUARKUS_MISSING));
+  assert.ok(missingOffline(OFFLINE, 'Cannot access central in offline mode and the artifact x has not been downloaded'));
+  assert.ok(!missingOffline(ONLINE, QUARKUS_MISSING));
+  assert.ok(!missingOffline({ ...OFFLINE, cmd: 'npm' }, QUARKUS_MISSING));
+  for (const real of [COMPILE_ERROR, '[ERROR] Tests run: 3, Failures: 1, Errors: 0, Skipped: 0', '[ERROR] The following files had format violations:']) {
+    assert.ok(!missingOffline(OFFLINE, real), real);
+  }
+});
+
+test('the online run after a missing artifact decides the result (#759)', async () => {
+  const run = async (check, ...outputs) => {
+    const commands = [];
+    const result = await runCheck(check, async ({ args }) => {
+      commands.push(args.join(' '));
+      const out = outputs.shift();
+      return { status: out === '' ? 0 : 1, out };
+    });
+    return { ...result, commands };
+  };
+  const both = ['-B -o test', '-B test'];
+  assert.deepEqual(await run(OFFLINE, QUARKUS_MISSING, ''), { state: 'passed', commands: both });
+  const unable = await run(OFFLINE, QUARKUS_MISSING, QUARKUS_MISSING);
+  assert.deepEqual([unable.state, unable.commands], ['unable', both]);
+  assert.match(unable.reason, /^Failed to collect dependencies of io\.quarkus:quarkus-scheduler-deployment:jar:3\.40\.2\.1/);
+  assert.deepEqual(await run(OFFLINE, QUARKUS_MISSING, COMPILE_ERROR), { state: 'failed', out: COMPILE_ERROR, commands: both });
+  assert.deepEqual(await run(OFFLINE, COMPILE_ERROR), { state: 'failed', out: COMPILE_ERROR, commands: ['-B -o test'] });
+  // Online from the start, because a pom changed: the artifact may be missing because the pom is wrong.
+  assert.equal((await run(ONLINE, QUARKUS_MISSING)).state, 'failed');
+});
+
+test('setup fetches the Quarkus artifacts of export and auth, and goes on without them (#759)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'setup-'));
+  try {
+    const pom = join(dir, 'pom.xml');
+    writeFileSync(pom, '<properties><quarkus.platform.version>9.8.7</quarkus.platform.version></properties>');
+    const runs = [];
+    assert.equal(fetchQuarkusArtifacts({ pom, run: (_, cmd, args) => runs.push([cmd, ...args].join(' ')), note: assert.fail }), true);
+    assert.deepEqual(runs, ['./mvnw -B -ntp -pl timetable-export,timetable-auth io.quarkus.platform:quarkus-maven-plugin:9.8.7:go-offline']);
+    const notes = [];
+    const fail = () => {
+      throw new SetupError('libraries failed (exit code 1): HTTP 429');
+    };
+    assert.equal(fetchQuarkusArtifacts({ pom, run: fail, note: (text) => notes.push(text) }), false);
+    writeFileSync(pom, '<project/>');
+    assert.equal(fetchQuarkusArtifacts({ pom, run: assert.fail, note: (text) => notes.push(text) }), false);
+    assert.match(notes[0], /HTTP 429/);
+    assert.match(notes[1], /no quarkus\.platform\.version/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('client code runs the type check and only the related tests', () => {
   const checks = plan(['frontend/src/pages/Timetable.tsx', 'frontend/src/api/schema.d.ts'], only());
   assert.deepEqual(names(checks), ['frontend types', 'frontend tests (related)']);
@@ -205,6 +266,16 @@ test('a changed workflow runs the workflow test (#224)', () => {
   assert.deepEqual(checks[0].args, ['--test', 'tools/github/workflows.test.mjs']);
 });
 
+test('.nvmrc, the client image or a workflow runs the test of the Node version (#606)', () => {
+  const own = 'tools/github/node-version.test.mjs';
+  for (const file of ['.nvmrc', 'frontend/Dockerfile']) {
+    const checks = plan([file], only(own, file));
+    assert.deepEqual(names(checks), ['tool tests'], file);
+    assert.deepEqual(checks[0].args, ['--test', own], file);
+  }
+  assert.ok(plan(['.github/workflows/ci.yml'], only(own))[0].args.includes(own));
+});
+
 test('a removed workflow runs the workflow test, but its syntax is not checked (#624)', () => {
   const [gone, left] = ['.github/workflows/first-failure.yml', '.github/workflows/pages.yml'];
   assert.deepEqual(names(plan([gone], only('tools/github/workflows.test.mjs'))), ['tool tests']);
@@ -239,6 +310,109 @@ test('changed lessons run the test of their form (#586)', () => {
     assert.deepEqual(names(checks), ['tool tests'], file);
     assert.deepEqual(checks[0].args, ['--test', 'tools/docs/lessons.test.mjs'], file);
   }
+});
+
+const CLAIMER = 'timetable-export/src/main/java/bg/tuvarna/timetable/outbox/control/OutboxClaimer.java';
+const SOLVER_CONFIG = 'timetable-app/src/main/resources/solverConfig.xml';
+const APPENDIX = 'thesis/chapters/А-source-code.md'; // the first letter is Cyrillic
+const THESIS_TEST = 'tools/thesis/thesis.test.mjs';
+/** How often the plan for the changed files runs the test of the listings. */
+const listingTests = (files, exists = only(THESIS_TEST, ...files)) =>
+  plan(files, exists, () => [], () => [CLAIMER, SOLVER_CONFIG]).filter((c) => c.name === 'tool tests').flatMap((c) => c.args).filter((a) => a === THESIS_TEST).length;
+
+test('a changed file that a listing of the thesis copies runs the test of the listings once (#761)', () => {
+  assert.equal(listingTests([CLAIMER]), 1);
+  assert.equal(listingTests([SOLVER_CONFIG]), 1);
+  assert.equal(listingTests([CLAIMER, SOLVER_CONFIG]), 1);
+  assert.equal(listingTests([CLAIMER], only(THESIS_TEST)), 1, 'a deleted file');
+  assert.equal(listingTests([CLAIMER, CLAIMER.replace('Claimer', 'Taker')]), 1, 'a moved file');
+});
+
+test('a changed chapter or the reader of the listings runs the test of the listings once (#761)', () => {
+  assert.equal(listingTests([APPENDIX]), 1);
+  assert.equal(listingTests(['tools/thesis/sections.mjs']), 1);
+  assert.equal(listingTests([APPENDIX, 'tools/thesis/sections.mjs', THESIS_TEST, CLAIMER]), 1);
+});
+
+test('a file that no listing copies does not run the test of the listings (#761)', () => {
+  assert.equal(listingTests([`${MAIN}planning/control/RoomCatalog.java`]), 0);
+  assert.equal(listingTests(['thesis/outline.md']), 0);
+});
+
+test('a migration or a chapter runs the test of the schema in the thesis', () => {
+  const schemaTest = 'tools/thesis/schema.test.mjs';
+  const toolTests = (file) => plan([file], only(schemaTest, file)).filter((c) => c.name === 'tool tests').flatMap((c) => c.args);
+  assert.deepEqual(toolTests('timetable-app/src/main/resources/db/migration/V99__x.sql'), ['--test', schemaTest]);
+  assert.deepEqual(toolTests('thesis/chapters/4.1-physical-model.md'), ['--test', schemaTest]);
+  assert.deepEqual(toolTests('thesis/outline.md'), []);
+});
+
+test('the contract, a class of the two models or a chapter runs the test of the numbers in the thesis', () => {
+  const countsTest = 'tools/thesis/counts.test.mjs';
+  const runs = (file) => plan([file], only(countsTest, file), () => [], () => []).some((c) => c.args.includes(countsTest));
+  assert.ok(runs('timetable-api/src/main/openapi/openapi.yaml'));
+  assert.ok(runs(`${MAIN}planning/control/constraints/BuildingChange.java`));
+  assert.ok(runs(`${MAIN}exams/entity/Exam.java`));
+  assert.ok(runs('thesis/chapters/3.4.5-package-diagram.md'));
+  assert.ok(!runs(`${MAIN}rooms/control/RoomCatalog.java`));
+  assert.ok(!runs('thesis/outline.md'));
+});
+
+test('the cited paths are those of the listings, not the sources of a chapter (#761)', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'cited-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'thesis', 'chapters'), { recursive: true });
+  writeFileSync(join(root, APPENDIX), '---\nsection: "А"\nsources: [src/Read.java]\n---\nListing: A {#lst:a}\n```java include=src/Copied.java from="a"\n```\n');
+  assert.deepEqual(citedPaths(root), ['src/Copied.java']);
+  assert.equal(planOf(['src/Read.java'], () => true, () => [], () => citedPaths(root)).length, 0);
+});
+
+test('the listings of the real chapters are found (#761)', () => {
+  const cited = citedPaths(join(import.meta.dirname, '..', '..'));
+  assert.ok(cited.includes(CLAIMER), cited.join('\n'));
+  assert.ok(cited.includes(SOLVER_CONFIG), cited.join('\n'));
+});
+
+test('changed files have their real names, and a moved file has both (#761)', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'changed-'));
+  // Without the settings of the developer: core.quotePath=false would hide the fault.
+  const settings = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const before = Object.fromEntries(Object.keys(settings).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const [k, v] of Object.entries(before)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    rmSync(root, { recursive: true, force: true });
+  });
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', ...args], { cwd: root });
+  const write = (file, text) => writeFileSync(join(root, file), text);
+  git('init', '-q', '-b', 'main');
+  mkdirSync(join(root, 'thesis', 'chapters'), { recursive: true });
+  write(APPENDIX, 'one\n');
+  write('Old.java', 'class Old {\n  int a;\n  int b;\n}\n');
+  write('Gone.java', 'class Gone {}\n');
+  write('Same.java', 'class Same {}\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'first');
+  write(APPENDIX, 'two\n');
+  write('thesis/chapters/Б-manual.md', 'new\n');
+  renameSync(join(root, 'Old.java'), join(root, 'New.java'));
+  rmSync(join(root, 'Gone.java'));
+  git('add', 'Old.java', 'New.java');
+  assert.deepEqual(changedFiles('main', root).sort(), ['Gone.java', 'New.java', 'Old.java', APPENDIX, 'thesis/chapters/Б-manual.md'].sort());
+});
+
+test('a broken listing is named with its file and line (#761)', () => {
+  const missing = `Error: ${APPENDIX}:68: the listing ends at "for update skip locked", which ${CLAIMER} no longer contains after its start`;
+  const output = [
+    '✖ every listing of the thesis that is copied from the code finds its file and lines (13.1ms)',
+    'ℹ tests 40',
+    'ℹ fail 1',
+    '✖ failing tests:',
+    'test at tools/thesis/thesis.test.mjs:403:1',
+    `  ${missing}`,
+    '      at includedLines (file:///w/tools/thesis/sections.mjs:151:28)',
+  ].join('\n');
+  assert.deepEqual(problems(output).map((l) => l.slice(0, 100)), ['test at tools/thesis/thesis.test.mjs:403:1', `  ${missing}`.slice(0, 100)]);
 });
 
 test('docs or tickets alone need no server build', () => {

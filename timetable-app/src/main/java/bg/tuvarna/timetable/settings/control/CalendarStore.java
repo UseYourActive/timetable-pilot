@@ -24,8 +24,8 @@ public class CalendarStore {
   private final @Nullable Event<SettingsChanged> changed;
 
   /**
-   * @param changed fired after a replace: the free days of the part-time period, and so the
-   *     part-time sheets kept in memory, change with the calendar
+   * @param changed fired after a replace that changed the list: the free days of the part-time
+   *     period, and so the part-time sheets kept in memory, change with the calendar
    */
   @Inject
   public CalendarStore(
@@ -48,13 +48,17 @@ public class CalendarStore {
 
   /**
    * Replaces the whole list; refuses reversed, overlapping and far too long ranges ({@link
-   * PeriodLimit}) and leaves the old list.
+   * PeriodLimit}) and leaves the old list. A list equal to the stored one is not a change: nothing
+   * is written or announced.
    */
   @Transactional
   public AcademicCalendar replace(List<NonTeachingDay> days) {
     days.forEach(day -> PeriodLimit.check(day.name(), day.first(), day.last()));
     AcademicCalendar calendar = new AcademicCalendar(days);
     lock.take(SaveLock.Saved.CALENDAR);
+    if (calendar.equals(calendar())) {
+      return calendar;
+    }
     repository.deleteAll();
     repository.flush();
     calendar

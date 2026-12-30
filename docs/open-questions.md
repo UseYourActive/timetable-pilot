@@ -19,6 +19,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | E8 | On which weekdays may part-time exams be held? 95% of the published ones are on Fridays and Saturdays | Fridays and Saturdays for the part-time session | УМО | |
 | E9 | Part-time exams are published per specialty and course, without groups. Does the whole course sit together? | yes, one group per course; the lookup of a student's exams by faculty number (`getStudentExams`, #493) relies on it too and matches part-time students by specialty and course | УМО | |
 | E10 | How much is a teacher's wish worth against spreading a group's exams? | an unwanted time costs 10, a preferred one earns 5 (soft; spread costs 2 per day short, a second exam a day 3) | УМО, teachers | |
+| E11 | Does УМО move the weekly class when a part-time exam needs its room or its teacher? The official schedule has such a clash in 7 of 186 weekday exams | no, the exam gives way: for a room always (E17, hard), for a teacher when possible (E18, soft) (#902) | УМО | |
 
 ## Students
 
@@ -27,7 +28,7 @@ What is already known comes from the official schedules: see the [exam findings]
 | D1 | F10 asks for a personal timetable by faculty number. Neither the perfokarta export nor the published УМО data link a faculty number to a group. Who can provide a list of faculty number, specialty, course and group? | a separate list is imported by staff (format in data-dictionary.md, `PUT /api/datasets/{id}/students`, ticket #42, tested with `data/synthetic/students.csv`); ФИ-20 in thesis section 3.1 | УМО, student office | Owner, 2026-12-28: made-up students for now; there is no reason yet to use real ones. |
 | D3 | Are the calendar steps on the public page (#45) still the menu names of Google Calendar („Други календари“ → „От URL адрес“), Outlook on the web („Добавяне на календар“ → „Абониране от уеб“) and Teams (shows the Outlook calendar of the same account)? The menus change often, and the steps were written from the vendors' help pages, not tried by hand with a public address | the steps as written on 2026-12-26 | anyone with the three programs and the deployed server | |
 | D2 | F11 filters by department and faculty, but the perfokarta names them only for a teacher (`departmentName`, `facultyName`), not for a specialty or group. Is a specialty's timetable "of a department" when its teachers belong to it, or does the specialty belong to a department? | the teacher's department and faculty: the filter keeps the classes of those teachers (ticket #43) | УМО, faculty office | |
-| D4 | May we have the perfokarta exports of the other departments, in the format of `data/ai-sit.json`? Our only real export holds the 27 teachers of the department СИТ, so subjects taught by other departments (mathematics, physics, languages) are missing and most sheets look almost empty. | `data/umo/zimen-export.json`: the whole university, full-time only, rebuilt from the official timetables. It has no departments, commitments or multimedia needs, and many names are placeholders | УМО, departments, supervisor | |
+| D4 | May we have the perfokarta exports of the other departments, in the format of `data/ai-sit.json`? Our only real export holds the 27 teachers of the department СИТ, so subjects taught by other departments (mathematics, physics, languages) are missing and most sheets look almost empty. | `data/umo/zimen-export.json`: the whole university, full-time only, rebuilt from the official timetables. It has no departments, commitments or multimedia needs, and many names are placeholders. When a timetable holds the classes of one to five departments, „Разписи“ and „Моят разпис“ name them in a note and say that the others are not imported (#498; the limit is `MAX_DEPARTMENTS` in `frontend/src/components/CoverageNote.tsx`) | УМО, departments, supervisor | |
 
 ## Publication
 
@@ -36,6 +37,18 @@ What is already known comes from the official schedules: see the [exam findings]
 | P1 | May several timetables of the same data be published at once (for example per faculty)? | no: publishing one cancels the older published one of the same dataset | УМО | |
 | P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
 | P3 | May the sample of `data/` (perfokarta export of the faculty) be imported and a timetable of it be published on the public server (#170), so that visitors see a published timetable at once? | since #353 the installation publishes it once (`deploy/sample.sh`); `TIMETABLE_SAMPLE=0` leaves it out | owner, УМО | Owner, 2026-12-28: yes, the sample may be published on the public server, with made-up students. |
+
+## Commitments in the perfokarta (R11)
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| C1 | Are the hours of a „ДРУГА ЗАЕТОСТ“ entry meant as busy or as wanted? In `data/ai-sit.json` 14 of 27 teachers have such entries with a note, and some notes ask for exactly these hours | busy, unless staff decide „Не е заетост“ for the entry on „Преподаватели“ (#899, #900) | УМО | |
+
+## Absence of a teacher
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| A1 | How does the university handle the absence of a teacher today (a substitute, a make-up class, or the class is not held), and who decides? | staff mark the class as not held on that date (#886); substitutes, make-up classes and part-time classes are not recorded | УМО | |
 
 ## Security
 
@@ -71,6 +84,11 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 | FR1 | Do faculties need planning rules of their own, for example another daily limit of hours, other weights for gaps, or other start hours and breaks? (asked by the owner, 2026-12-29) | the same rules and weights for the whole university; only the daily limit (R6, `timetable.daily-hours.limits`), the maritime rules (R3, R4) and the length of classes differ, by specialty and course | УМО, faculty offices | |
 | FR2 | Which faculty does each specialty belong to? The perfokarta names a faculty only for a teacher (see D2), so a rule per faculty cannot be applied yet | not known; exceptions are listed by specialty | УМО, faculty offices | |
 | FR3 | Which rule holds when students of two faculties share a class, or a teacher teaches in two? | not decided; with one set of rules the question does not come up | УМО | |
+
+## Buildings (R19)
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| B1 | Which buildings (НУК, Е, М, ТВ, УПБ) are too far apart for the 15-minute break between two classes, and which are so close that a change does not matter? | every change of building counts the same (R19, `building-change`, #885) | УМО | |
 
 ## Joined classes (R2, R3)
 | # | Question | Used until answered | Who may know | Answer |

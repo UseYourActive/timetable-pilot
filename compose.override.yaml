@@ -16,3 +16,14 @@ services:
     # the password on its first start in the volume grafana-data, so a later change needs `down -v`.
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+  # The user of the database exporters (#316, profile `monitoring`): a LOCAL DEFAULT too, STATISTICS_PASSWORD in .env
+  # changes it at the next start. A server generates its own.
+  statistics-user:
+    environment:
+      STATISTICS_PASSWORD: ${STATISTICS_PASSWORD:-statistics}
+  db-exporter:
+    environment:
+      DATA_SOURCE_PASS: ${STATISTICS_PASSWORD:-statistics}
+  keycloak-db-exporter:
+    environment:
+      DATA_SOURCE_PASS: ${STATISTICS_PASSWORD:-statistics}

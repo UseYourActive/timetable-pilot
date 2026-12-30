@@ -7,11 +7,14 @@ import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSlot;
+import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
 /** Stored placements of an exam schedule and their way back into a fresh problem. */
@@ -161,5 +164,47 @@ class ExamPlacementsTest {
     assertThat(ordered.subList(0, 2)).containsExactly(early, late);
     List<String> rest = ordered.subList(2, ordered.size()).stream().map(Exam::getId).toList();
     assertThat(rest).isSorted().hasSize(exams.size() - 2);
+  }
+
+  @Test
+  void exams_are_read_in_rooms_that_were_closed_made_smaller_or_got_another_type() {
+    ExamSchedule original = problem();
+    for (Exam exam : free(original)) {
+      exam.place(exam.getCandidateSlots().get(1), exam.getCandidateRooms().getLast(), false);
+    }
+    List<ExamPlacement> stored = ExamPlacements.of(original);
+    List<UnaryOperator<Room>> changes =
+        List.of(
+            FixedRooms::closed,
+            r -> new Room(r.id(), r.type(), 1, r.hasProjector(), r.hasPc(), r.department()),
+            r ->
+                new Room(r.id(), RoomType.SPORTS_HALL, r.capacity(), false, false, r.department()));
+
+    for (UnaryOperator<Room> change : changes) {
+      List<Room> rooms = Fixtures.rooms().stream().map(change).toList();
+      ExamService service = ExamSolveFixtures.service();
+      ExamSchedule read = service.problemToRead(ExamSolveFixtures.synthetic(), rooms);
+      ExamPlacements.apply(read, stored);
+
+      assertThat(ExamPlacements.of(read)).isEqualTo(stored).hasSize(original.getExams().size());
+      assertThat(read.getExams()).filteredOn(Exam::isPinned).hasSize(1);
+      assertThat(service.explain(read)).isNotNull();
+    }
+  }
+
+  @Test
+  void an_exam_planned_while_its_agreed_room_was_closed_is_read_where_the_run_put_it() {
+    ExamSchedule read =
+        ExamSolveFixtures.service().problemToRead(ExamSolveFixtures.synthetic(), Fixtures.rooms());
+    Exam agreed = read.getExams().stream().filter(Exam::isPinned).findFirst().orElseThrow();
+    ExamSlot slot = agreed.assignedSlot();
+    assertThat(agreed.assignedRoom().id()).isEqualTo("517 Е");
+
+    ExamPlacements.apply(
+        read, List.of(new ExamPlacement(agreed.getId(), slot.date(), slot.start(), "608 Е")));
+
+    assertThat(agreed.assignedRoom().id()).isEqualTo("608 Е");
+    assertThat(agreed.assignedSlot()).isEqualTo(slot);
+    assertThat(agreed.isPinned()).isTrue();
   }
 }

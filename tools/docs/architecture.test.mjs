@@ -66,7 +66,7 @@ test('compose.yaml has the services of the annotation', () => {
 
 test('the monitoring services start only with the profile monitoring (ADR 0018)', () => {
   const optional = services.filter((service) => !byDefault.includes(service));
-  assert.deepEqual([...optional].sort(), ['collector', 'grafana', 'loki', 'prometheus', 'tempo']);
+  assert.deepEqual([...optional].sort(), ['collector', 'db-exporter', 'grafana', 'keycloak-db-exporter', 'loki', 'prometheus', 'statistics-user', 'tempo']);
   for (const service of optional) assert.deepEqual(profiles.get(service), ['monitoring'], `${service} has other profiles`);
 });
 
@@ -92,7 +92,7 @@ for (const chapter of ['05-building-blocks.md', '07-deployment.md']) {
     const mermaid = text.match(/```mermaid([\s\S]*?)```/)?.[1] ?? '';
     for (const service of services) {
       assert.ok(text.includes(`| \`${service}\` |`), `${chapter}: no table row for ${service}`);
-      assert.ok(new RegExp(`\\b${service}\\[|\\b${service.replace('-d', 'D')}\\[|\\[\\(${service}\\b`).test(mermaid), `${chapter}: ${service} is not in the diagram`);
+      assert.ok(new RegExp(`\\b${service}\\[|\\b${service.replace(/-(\w)/g, (_, c) => c.toUpperCase())}\\[|\\[\\(${service}\\b`).test(mermaid), `${chapter}: ${service} is not in the diagram`);
     }
   });
 }

@@ -3,15 +3,18 @@ package bg.tuvarna.timetable.planning.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.SqlRecorder;
 import bg.tuvarna.timetable.datasets.control.DatasetStore;
 import bg.tuvarna.timetable.datasets.entity.DatasetInfo;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
+import bg.tuvarna.timetable.planning.entity.LessonCancellation;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.opentelemetry.api.trace.Span;
@@ -23,10 +26,13 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Tag;
@@ -39,6 +45,8 @@ class TimetableStoreTest {
 
   @Inject TimetableStore store;
   @Inject TimetableService service;
+  @Inject LessonCancellationStore cancellations;
+  @Inject LessonCancellationService lessons;
   @Inject DatasetStore datasets;
   @Inject ObjectMapper mapper;
   @Inject EntityManager entityManager;
@@ -148,6 +156,69 @@ class TimetableStoreTest {
           assertThat(found.score()).isEqualTo("0hard/0soft");
         });
     assertThat(store.events(run.id())).hasSize(1);
+  }
+
+  @Test
+  void a_withdrawn_record_writes_one_event_per_draft_and_published_timetable_of_the_dataset() {
+    UUID dataset = dataset();
+    UUID published = ended(dataset, RunStatus.SOLVED);
+    store.transition(published, Publication.Action.PUBLISH, "maria", now());
+    UUID draft = ended(dataset, RunStatus.SOLVED);
+    UUID secondDraft = ended(dataset, RunStatus.SOLVED);
+    UUID failed = ended(dataset, RunStatus.FAILED);
+    UUID otherDataset = ended(dataset(), RunStatus.SOLVED);
+    TimetableRun solving = solving(dataset);
+    store.create(solving);
+    UUID cancelled = ended(dataset, RunStatus.SOLVED);
+    // Publishing it also cancels the first published one.
+    store.transition(cancelled, Publication.Action.PUBLISH, "maria", now());
+    store.transition(cancelled, Publication.Action.CANCEL, "maria", now());
+    UUID publishedNow = ended(dataset, RunStatus.SOLVED);
+    store.transition(publishedNow, Publication.Action.PUBLISH, "maria", now());
+    LessonCancellation record = record(dataset);
+    cancellations.save(record);
+
+    assertThat(lessons.restore(draft, record.id())).isTrue();
+
+    assertThat(List.of(publishedNow, draft, secondDraft))
+        .allSatisfy(id -> assertThat(store.events(id)).hasSize(2));
+    assertThat(List.of(published, cancelled, otherDataset))
+        .allSatisfy(id -> assertThat(store.events(id)).hasSize(1));
+    assertThat(List.of(failed, solving.id()))
+        .allSatisfy(id -> assertThat(store.events(id)).isEmpty());
+  }
+
+  @Test
+  void when_writing_the_events_fails_the_record_is_not_withdrawn() {
+    UUID dataset = dataset();
+    UUID draft = ended(dataset, RunStatus.SOLVED);
+    LessonCancellation record = record(dataset);
+    cancellations.save(record);
+    String tooLongForTheRequestColumn = "x".repeat(65);
+
+    assertThatThrownBy(() ->
+            RequestNumber.within(
+                tooLongForTheRequestColumn, () -> lessons.restore(draft, record.id())))
+        .isInstanceOf(RuntimeException.class);
+
+    assertThat(cancellations.list(dataset)).containsExactly(record);
+    assertThat(store.events(draft)).hasSize(1);
+  }
+
+  private static LessonCancellation record(UUID dataset) {
+    return new LessonCancellation(
+        UUID.randomUUID(), dataset, "L1", LocalDate.of(2026, 9, 28), 3, now(), "maria");
+  }
+
+  private UUID ended(UUID dataset, RunStatus status) {
+    TimetableRun run = solving(dataset);
+    store.create(run);
+    store.finish(run.id(), status, run.createdAt(), null, "[]", null);
+    return run.id();
+  }
+
+  private static OffsetDateTime now() {
+    return OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
   }
 
   @Test
@@ -335,6 +406,114 @@ class TimetableStoreTest {
     assertThat(store.solutionJson(UUID.randomUUID())).isEmpty();
     assertThat(store.find(run.id())).map(TimetableRun::error).contains("boom");
     assertThat(store.find(run.id())).map(TimetableRun::publication).isEmpty();
+  }
+
+  @Test
+  void listing_and_finding_runs_does_not_select_the_solution() {
+    TimetableRun run = solving(dataset());
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+
+    List<TimetableRun> listed;
+    TimetableRun found;
+    List<String> statements;
+    SqlRecorder.start();
+    try {
+      listed = store.list();
+      found = store.find(run.id()).orElseThrow();
+    } finally {
+      statements = SqlRecorder.stop();
+    }
+
+    assertThat(statements)
+        .hasSizeGreaterThanOrEqualTo(2)
+        .noneMatch(sql -> sql.toLowerCase(Locale.ROOT).contains("solution"));
+    assertThat(listed).contains(found);
+  }
+
+  @Test
+  void runs_are_listed_newest_first() {
+    UUID dataset = dataset();
+    TimetableRun first = solving(dataset);
+    store.create(first);
+    TimetableRun second = solving(dataset);
+    store.create(second);
+
+    assertThat(store.list())
+        .filteredOn(run -> run.datasetId().equals(dataset))
+        .isSortedAccordingTo(Comparator.comparing(TimetableRun::createdAt).reversed())
+        .containsExactlyInAnyOrder(first, second);
+  }
+
+  @Test
+  void a_publish_stores_the_published_timetable_it_replaces() {
+    UUID dataset = dataset();
+    UUID first = solved(dataset);
+    UUID second = solved(dataset);
+    UUID third = solved(dataset);
+    UUID other = solved(dataset());
+
+    assertThat(publish(first).replacedTimetableId()).isNull();
+    assertThat(publish(other).replacedTimetableId()).isNull();
+    assertThat(publish(second).replacedTimetableId()).isEqualTo(first);
+    assertThat(publish(third).replacedTimetableId()).isEqualTo(second);
+
+    assertThat(replacedBy(first)).isNull();
+    assertThat(replacedBy(other)).isNull();
+    assertThat(replacedBy(second)).isEqualTo(first);
+    assertThat(replacedBy(third)).isEqualTo(second);
+    assertThat(store.list())
+        .filteredOn(run -> run.id().equals(third))
+        .extracting(TimetableRun::replacedTimetableId)
+        .containsExactly(second);
+  }
+
+  @Test
+  void after_a_cancel_by_hand_a_publish_replaces_none() {
+    UUID dataset = dataset();
+    UUID first = solved(dataset);
+    UUID second = solved(dataset);
+    publish(first);
+    store.transition(first, Publication.Action.CANCEL, "maria", OffsetDateTime.now(ZoneOffset.UTC));
+
+    assertThat(publish(second).replacedTimetableId()).isNull();
+    assertThat(replacedBy(second)).isNull();
+  }
+
+  @Test
+  void a_refused_publish_stores_no_replaced_timetable() {
+    UUID dataset = dataset();
+    UUID cancelled = solved(dataset);
+    UUID published = solved(dataset);
+    publish(cancelled);
+    store.transition(
+        cancelled, Publication.Action.CANCEL, "maria", OffsetDateTime.now(ZoneOffset.UTC));
+    publish(published);
+    TimetableRun running = solving(dataset);
+    store.create(running);
+
+    for (UUID refused : List.of(cancelled, published, running.id())) {
+      assertThatThrownBy(() -> publish(refused)).isInstanceOf(TransitionNotAllowedException.class);
+      assertThat(replacedBy(refused)).isNull();
+    }
+    assertThat(store.find(published).orElseThrow().isPublic()).isTrue();
+  }
+
+  private TimetableRun publish(UUID id) {
+    return store
+        .transition(id, Publication.Action.PUBLISH, "maria", OffsetDateTime.now(ZoneOffset.UTC))
+        .orElseThrow();
+  }
+
+  private @Nullable UUID replacedBy(UUID id) {
+    return store.find(id).orElseThrow().replacedTimetableId();
+  }
+
+  private UUID solved(UUID dataset) {
+    TimetableRun run = solving(dataset);
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+    return run.id();
   }
 
   private UUID dataset() {

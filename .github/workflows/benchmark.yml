@@ -15,6 +15,7 @@ on:
       - pom.xml
       - data/ai-sit.json
       - tools/benchmark/**
+      - .nvmrc
       - .github/workflows/benchmark.yml
   workflow_dispatch:
 permissions:
@@ -43,7 +44,7 @@ jobs:
           key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Build main and the pull request at the same time
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}

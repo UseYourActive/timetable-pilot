@@ -1,6 +1,6 @@
 @startuml
 ' Фиг. 3.x Диаграма на класовете на правилата: интерфейсът PlanningConstraint, примерни правила и доставчиците.
-' Показани са два седмични и едно изпитно правило от общо 22 и 13; останалите са в таблиците на 3.4.1.
+' Показани са два седмични и едно изпитно правило от общо 25 и 15; останалите са в таблиците на 3.4.1.
 ' латиница: PlanningConstraint ExamConstraint RoomConflict KeepPlacement GroupSameDay TimetableConstraintProvider ExamConstraintProvider ConstraintProvider Rule ExamRule id define factory Constraint rule forExams examRule defineConstraints discoverAll loader constraint room-conflict keep-placement exam-group-same-day level HARD SOFT use Optional String boolean List ClassLoader interface abstract constraints Optional<Rule>
 !include style.iuml
 skinparam ranksep 35
@@ -47,7 +47,7 @@ ExamConstraintProvider o-- "0..*\nconstraints" PlanningConstraint
 PlanningConstraint .left.> Rule : <<use>>
 ExamConstraint ..> ExamRule : <<use>>
 note right of ExamRule
-  Общо 22 седмични
-  и 13 изпитни правила
+  Общо 25 седмични
+  и 15 изпитни правила
 end note
 @enduml

@@ -6,17 +6,19 @@
 # with a line in the log once a minute. All artifacts of one call share BUDGET seconds (default 1200, #388), counted
 # from the start of the script: when they are over, it fails with the job and its last status. The step that calls it
 # has a timeout-minutes above that budget (tested in tools/ci/ci.test.mjs), so it is never cancelled without a reason.
-# The budget is measured on /proc/uptime, which never steps back as the wall clock of a fresh runner can (#411).
+# The budget is measured on /proc/uptime, which never steps back as the wall clock of a fresh runner can (#411),
+# in hundredths of a second: cut to whole seconds, it could end up to a second early (#316).
 # Needs GH_TOKEN with actions: read, GITHUB_REPOSITORY and GITHUB_RUN_ID.
-# GH and WAIT (seconds between looks) exist for tools/ci/ci.test.mjs.
+# GH, WAIT (seconds between looks) and WAIT_UPTIME (the clock) exist for tools/ci/ci.test.mjs.
 set -u
 gh="${GH:-gh}"
 wait="${WAIT:-5}"
 budget="${BUDGET:-1200}"
-if [ -r /proc/uptime ]; then
-  now() { cut -d. -f1 /proc/uptime; }
+uptime="${WAIT_UPTIME:-/proc/uptime}"
+if [ -r "$uptime" ]; then
+  now() { cut -d' ' -f1 "$uptime" | tr -d .; }
 else
-  now() { date +%s; }
+  now() { date +%s00; }
 fi
 start=$(now)
 began=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -25,7 +27,7 @@ api() { timeout 30 "$gh" api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_
 listed() { api artifacts '.artifacts[].name' | grep -qx "$1"; }
 
 wait_for() {
-  local artifact="$1" job="$2" answer state conclusion since spent minutes reason last='' logged=''
+  local artifact="$1" job="$2" answer state conclusion since passed spent minutes reason last='' logged=''
   until listed "$artifact"; do
     # Inside the condition, a failed API call or an answer without a status only means: look again.
     if answer=$(api jobs ".jobs[] | select(.name == \"$job\") | [.status, .conclusion, .started_at] | map(. // \"\") | join(\"|\")") \
@@ -39,8 +41,9 @@ wait_for() {
         exit 1
       fi
     fi
-    spent=$(( $(now) - start ))
-    if [ "$spent" -ge "$budget" ]; then
+    passed=$(( $(now) - start ))
+    spent=$(( passed / 100 ))
+    if [ "$passed" -ge $(( budget * 100 )) ]; then
       minutes=$(( spent / 60 ))
       case "$last" in
         queued | waiting | pending | requested) reason='no runner was free (look at the mutation shards of this run)' ;;

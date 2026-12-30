@@ -1,9 +1,10 @@
 import { AppBar, Box, Button, Container, LinearProgress, Tab, Tabs, Toolbar, Typography } from '@mui/material';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, unwrap, type DatasetSummary, type TimeGrid, type TimetableStatus } from './api/client';
-import { continueAsVisitor, isStaff, logout, renew, useSession } from './auth/session';
-import { describeError } from './lib/errors';
+import { continueAsVisitor, getSession, isStaff, logout, readRenewed, renew, useSession } from './auth/session';
+import { describeError, keepNumber } from './lib/errors';
 import { DEFAULT_GRID } from './lib/format';
+import { currentEntry, entryNumber, numberEntry, pushEntry, reachEntry } from './lib/historyEntry';
 import { AvailabilityPage, type AskFirst } from './pages/AvailabilityPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { GeneratePage } from './pages/GeneratePage';
@@ -24,14 +25,21 @@ const PAGES: Page[] = ['search', 'timetables', 'exams', ...STAFF_PAGES];
  * one, the public search is the start page (#45).
  */
 function pageFromHash(): Page {
-  const name = window.location.hash.slice(1);
+  const name = globalThis.location.hash.slice(1);
   return (PAGES as string[]).includes(name) ? (name as Page) : 'search';
 }
 
-/** The place of the present entry among those of the application; undefined when the browser made the entry. */
-function entryNumber(): number | undefined {
-  const state = window.history.state as { entry?: number } | null;
-  return state?.entry;
+/**
+ * Why a list could not be read; nothing when the session has ended, because then the login says so (#570).
+ * A refused call of a session that goes on means that it could not be renewed, not that it has ended.
+ */
+function loadFailure(e: unknown): string | undefined {
+  const { status } = getSession();
+  if (status === 'expired') return undefined;
+  return describeError(
+    e,
+    status === 'signed-in' ? { 401: 'Сесията не можа да бъде подновена. Проверете мрежата и опитайте отново.' } : {},
+  );
 }
 
 export function App() {
@@ -55,23 +63,21 @@ export function App() {
     () => localStorage.getItem('timetable.selectedRun') ?? undefined,
   );
 
-  const entry = useRef(0);
   useEffect(() => {
-    entry.current = entryNumber() ?? 0;
-    window.history.replaceState({ entry: entry.current }, '');
+    reachEntry(entryNumber() ?? 0);
+    numberEntry(currentEntry());
   }, []);
 
   /** For a page the user chooses: a new entry in the history, so "back" returns to the page before (#568). */
   const openPage = (next: Page) => {
     if (next === page) return;
     setPageState(next);
-    entry.current += 1;
-    window.history.pushState({ entry: entry.current }, '', `#${next}`);
+    pushEntry(`#${next}`);
   };
   /** For a page the program chooses, after logout or without login: no new entry. */
   const replacePage = (next: Page) => {
     setPageState(next);
-    window.history.replaceState(window.history.state, '', `#${next}`);
+    globalThis.history.replaceState(globalThis.history.state, '', `#${next}`);
   };
 
   // Set while the open page has unsaved changes: the question to ask before it is left (#565).
@@ -84,24 +90,24 @@ export function App() {
     const onMove = () => {
       const next = pageFromHash();
       // An address typed by the user is a new entry without a number; the same address again is the same entry.
-      const reached = entryNumber() ?? entry.current + (next === page ? 0 : 1);
-      window.history.replaceState({ entry: reached }, '');
-      const steps = reached - entry.current;
+      const reached = entryNumber() ?? currentEntry() + (next === page ? 0 : 1);
+      numberEntry(reached);
+      const steps = reached - currentEntry();
       if (!askFirst || next === page) {
-        entry.current = reached;
+        reachEntry(reached);
         setPageState(next);
         setLoginWanted(false);
         return;
       }
       // Return to the entry of the page on the screen until the user has decided; no entry is lost.
-      window.history.go(-steps);
+      globalThis.history.go(-steps);
       askFirst(() => {
         setPageState(next);
-        window.history.go(steps);
+        globalThis.history.go(steps);
       });
     };
-    window.addEventListener('popstate', onMove);
-    return () => window.removeEventListener('popstate', onMove);
+    globalThis.addEventListener('popstate', onMove);
+    return () => globalThis.removeEventListener('popstate', onMove);
   }, [askFirst, page]);
 
   // After a page load the access token is gone; the refresh cookie brings the session back (ADR 0010).
@@ -110,30 +116,45 @@ export function App() {
   }, [session.status]);
 
   const ready = session.status === 'visitor' || session.status === 'signed-in';
-  const loadRuns = useCallback(async () => {
-    setRuns(unwrap(await api.GET('/api/timetables')));
-    setRunsLoadedFor(staff);
-  }, [staff]);
-  const loadDatasets = useCallback(async () => {
-    try {
-      setDatasets(staff ? unwrap(await api.GET('/api/datasets')) : []);
-      setDatasetsLoadedFor(staff);
-      setDatasetsError(undefined);
-    } catch (e) {
-      setDatasetsError(describeError(e));
-      throw e;
-    }
-  }, [staff]);
-  const refresh = useCallback(async () => {
-    try {
-      await loadRuns();
-      await loadDatasets();
-      setLoadError(undefined);
-    } catch (e) {
-      setLoadError(describeError(e));
-      throw e;
-    }
-  }, [loadRuns, loadDatasets]);
+  // These three set state only in `then` and `catch`, so an effect may call them (rule set-state-in-effect).
+  const loadRuns = useCallback(
+    () =>
+      readRenewed(() => api.GET('/api/timetables')).then((r) => {
+        setRuns(unwrap(r));
+        setRunsLoadedFor(staff);
+      }),
+    [staff],
+  );
+  const loadDatasets = useCallback(
+    () =>
+      (staff ? readRenewed(() => api.GET('/api/datasets')).then((r) => unwrap(r)) : Promise.resolve([]))
+        .then((read) => {
+          setDatasets(read);
+          setDatasetsLoadedFor(staff);
+          setDatasetsError(undefined);
+        })
+        .catch((e: unknown) => {
+          setDatasetsError((shown) => keepNumber(shown, loadFailure(e)));
+          throw e;
+        }),
+    [staff],
+  );
+  const refresh = useCallback(
+    () =>
+      loadRuns()
+        .catch((e: unknown) => {
+          // Now more than the datasets failed: one message for all of it.
+          setDatasetsError(undefined);
+          throw e;
+        })
+        .then(loadDatasets)
+        .then(() => setLoadError(undefined))
+        .catch((e: unknown) => {
+          setLoadError((shown) => keepNumber(shown, loadFailure(e)));
+          throw e;
+        }),
+    [loadRuns, loadDatasets],
+  );
 
   useEffect(() => {
     void api
@@ -214,71 +235,74 @@ export function App() {
           </Tabs>
         )}
       </AppBar>
-      {session.status === 'loading' && <LinearProgress aria-label="Зареждане" />}
-      <Container maxWidth={false} sx={{ py: 3 }}>
-        {showLogin && (
-          <LoginPage
-            expired={expired}
-            onLoggedIn={() => setLoginWanted(false)}
-            onCancel={() =>
-              leave(() => {
-                if (expired) continueAsVisitor();
-                setLoginWanted(false);
-                replacePage('timetables');
-              })
-            }
-          />
-        )}
-        {!showLogin && ready && page === 'import' && (
-          <ImportPage
-            datasets={datasets}
-            loaded={datasetsLoaded}
-            loadError={loadError}
-            onImported={(dataset) => {
-              // At once, so its notes show and Generate chooses it even while (or if not) the list is read again.
-              setDatasets((current) => [dataset, ...current.filter((d) => d.id !== dataset.id)]);
-              void refresh().catch(() => undefined);
-            }}
-            onGenerate={() => openPage('generate')}
-          />
-        )}
-        {!showLogin && ready && page === 'generate' && (
-          <GeneratePage
-            datasets={datasets}
-            loaded={datasetsLoaded}
-            loadError={loadError}
-            runs={runs}
-            selectedRun={selectedRun}
-            onSelectRun={selectRun}
-            onChanged={() => void refresh().catch(() => undefined)}
-          />
-        )}
-        {/* Unsaved hours wait behind the login when the session expires, also when a save is refused for it. */}
-        {page === 'teachers' && (showLogin ? expired && askFirst : ready) && (
-          <Box hidden={showLogin}>
-            <AvailabilityPage grid={grid} onUnsaved={onUnsaved} />
-          </Box>
-        )}
-        {!showLogin && ready && page === 'settings' && <SettingsPage />}
-        {!showLogin && ready && page === 'exams' && <ExamsPage staff={staff} />}
-        {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
-        {!showLogin && ready && page === 'timetables' && (
-          <TimetablesPage
-            runs={runs}
-            datasets={datasets}
-            datasetsLoaded={datasetsLoaded}
-            datasetsError={datasetsError}
-            runsLoaded={runsLoaded}
-            selectedRun={selectedRun}
-            onSelectRun={selectRun}
-            grid={grid}
-            canPublish={staff}
-            loadError={loadError}
-            onChanged={() => void refresh().catch(() => undefined)}
-            onReload={loadRuns}
-          />
-        )}
-      </Container>
+      <Box component="main">
+        {session.status === 'loading' && <LinearProgress aria-label="Зареждане" />}
+        <Container maxWidth={false} sx={{ py: 3 }}>
+          {showLogin && (
+            <LoginPage
+              expired={expired}
+              onLoggedIn={() => setLoginWanted(false)}
+              onCancel={() =>
+                leave(() => {
+                  if (expired) continueAsVisitor();
+                  setLoginWanted(false);
+                  replacePage('timetables');
+                })
+              }
+            />
+          )}
+          {!showLogin && ready && page === 'import' && (
+            <ImportPage
+              datasets={datasets}
+              loaded={datasetsLoaded}
+              loadError={loadError}
+              onImported={(dataset) => {
+                // At once, so its notes show and Generate chooses it even while (or if not) the list is read again.
+                setDatasets((current) => [dataset, ...current.filter((d) => d.id !== dataset.id)]);
+                void refresh().catch(() => undefined);
+              }}
+              onGenerate={() => openPage('generate')}
+            />
+          )}
+          {!showLogin && ready && page === 'generate' && (
+            <GeneratePage
+              datasets={datasets}
+              loaded={datasetsLoaded}
+              loadError={loadError}
+              datasetsError={datasetsError}
+              runs={runs}
+              selectedRun={selectedRun}
+              onSelectRun={selectRun}
+              onChanged={() => void refresh().catch(() => undefined)}
+            />
+          )}
+          {/* Unsaved hours wait behind the login when the session expires, also when a save is refused for it. */}
+          {page === 'teachers' && (showLogin ? expired && askFirst : ready) && (
+            <Box hidden={showLogin}>
+              <AvailabilityPage grid={grid} onUnsaved={onUnsaved} />
+            </Box>
+          )}
+          {!showLogin && ready && page === 'settings' && <SettingsPage />}
+          {!showLogin && ready && page === 'exams' && <ExamsPage staff={staff} />}
+          {!showLogin && ready && page === 'search' && <SearchPage runs={runs} runsLoaded={runsLoaded} grid={grid} loadError={loadError} />}
+          {!showLogin && ready && page === 'timetables' && (
+            <TimetablesPage
+              runs={runs}
+              datasets={datasets}
+              datasetsLoaded={datasetsLoaded}
+              datasetsError={datasetsError}
+              runsLoaded={runsLoaded}
+              selectedRun={selectedRun}
+              onSelectRun={selectRun}
+              grid={grid}
+              canPublish={staff}
+              loadError={loadError}
+              onChanged={() => void refresh().catch(() => undefined)}
+              onReload={loadRuns}
+            />
+          )}
+        </Container>
+      </Box>
     </Box>
   );
 }

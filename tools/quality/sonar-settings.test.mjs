@@ -64,10 +64,19 @@ test('different: shows each difference without changing anything', async () => {
   assert.ok(lines.includes('add condition: Timetable way new_coverage (none -> LT 85)'));
   assert.ok(lines.includes('select gate: Timetable way (Sonar way -> Timetable way)'));
   assert.ok(lines.includes('activate rule: Timetable way java java:S104 (off -> Max=750)'));
-  assert.ok(!lines.some((l) => l.includes('typescript:S7764')), 'a rule that stays off is not switched on');
+  assert.ok(lines.includes('activate rule: Timetable way ts typescript:S7764 (off -> on)'));
   assert.match(lines.at(-1), /nothing changed/);
   assert.ok(lines.some((l) => /note, --apply would stop: the organization is on the FREE plan/.test(l)));
   assert.deepEqual(posts, []);
+});
+
+test('a rule that stays off is not switched on, and is switched off where it is on', () => {
+  const off = structuredClone(settings);
+  off.profiles[1].rules.find((r) => r.rule === 'typescript:S7764').on = false;
+  const actual = (rules) => ({ gates: {}, projectGate: '', profiles: { ts: { parent: 'Sonar way core', rules } }, projectProfiles: {} });
+  const changes = (rules) => compare(off, actual(rules)).filter((c) => c.rule === 'typescript:S7764').map((c) => c.action);
+  assert.deepEqual(changes({}), []);
+  assert.deepEqual(changes({ 'typescript:S7764': {} }), ['deactivate rule']);
 });
 
 test('different: applies the changes only when asked', async () => {
@@ -116,8 +125,9 @@ test('no limit is lower than the built-in one', () => {
 test(`a rule with more than ${MAX_FINDINGS_WITHOUT_TICKET} findings is switched on only with its ticket`, () => {
   const many = structuredClone(settings);
   const rule = many.profiles[1].rules.find((r) => r.rule === 'typescript:S7764');
-  assert.equal(rule.on, false);
-  rule.on = true;
+  assert.equal(rule.on, true);
+  rule.findings = 37;
+  delete rule.ticket;
   assert.deepEqual(validate(many), ['typescript:S7764: 37 findings today; switch it on only with the ticket that repairs them']);
   rule.ticket = 999;
   assert.deepEqual(validate(many), []);

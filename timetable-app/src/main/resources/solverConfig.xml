@@ -27,5 +27,40 @@
       </changeMoveSelector>
     </queuedEntityPlacer>
   </constructionHeuristic>
-  <localSearch/>
+  <!--
+    Measured for the whole university in docs/quality/Q001-solver-quality.md (#597).
+    Moves, by weight: 2 of the two general kinds Timefold takes by default (change, swap), which reach
+    every timetable. Another 2 put a class directly beside another class of the same subgroup or
+    teacher, together with a free room: that closes a gap in one step, and a random change rarely does.
+    Late acceptance compares with the score 10 steps ago, not 400 (the default): with 2,400 classes and
+    a few minutes the longer memory keeps accepting worse timetables until the time is over.
+    With part-time classes this short memory lost about one hard point (#852): to give a teacher one more
+    free block, a weekly class has to leave it first, and that step alone only costs. FreeBlockMoveFactory
+    does both in one step. Weight 0.2 was as good as 1 there and costs less speed. Without part-time
+    classes it has no moves, and the search is the one of #597.
+  -->
+  <localSearch>
+    <unionMoveSelector>
+      <changeMoveSelector>
+        <fixedProbabilityWeight>1</fixedProbabilityWeight>
+      </changeMoveSelector>
+      <swapMoveSelector>
+        <fixedProbabilityWeight>1</fixedProbabilityWeight>
+      </swapMoveSelector>
+      <moveIteratorFactory>
+        <fixedProbabilityWeight>2</fixedProbabilityWeight>
+        <moveIteratorFactoryClass>bg.tuvarna.timetable.planning.control.moves.NextToMoveFactory</moveIteratorFactoryClass>
+      </moveIteratorFactory>
+      <moveIteratorFactory>
+        <fixedProbabilityWeight>0.2</fixedProbabilityWeight>
+        <moveIteratorFactoryClass>bg.tuvarna.timetable.planning.control.moves.FreeBlockMoveFactory</moveIteratorFactoryClass>
+      </moveIteratorFactory>
+    </unionMoveSelector>
+    <acceptor>
+      <lateAcceptanceSize>10</lateAcceptanceSize>
+    </acceptor>
+    <forager>
+      <acceptedCountLimit>1</acceptedCountLimit>
+    </forager>
+  </localSearch>
 </solver>

@@ -115,6 +115,13 @@ test('a build is finished only with the same criteria and a proof for each', () 
   assert.equal(judgeBuild({ result: { done: true }, before: [], after: [] }).finished, true);
 });
 
+test('a run without a ticket is finished whatever it lists as criteria; one with a ticket is not', () => {
+  const result = { done: true, criteria: [proof('One focused change with the table')] };
+  assert.deepEqual(judgeBuild({ result, before: [], after: [], ticket: false }), { finished: true, report: null });
+  assert.equal(judgeBuild({ result: { done: false }, before: [], after: [], ticket: false }).finished, false);
+  assert.equal(judgeBuild({ result, before: [], after: [] }).finished, false);
+});
+
 test('an approval counts only when the code reviewer confirmed every criterion', () => {
   const confirmed = criteria.map((c) => ({ criterion: c, verdict: 'confirmed', how: 'read the test' }));
   assert.equal(judgeReview({ result: { approve: true, criteria: confirmed }, criteria, required: true }).approve, true);

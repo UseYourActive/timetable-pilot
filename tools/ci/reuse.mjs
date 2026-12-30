@@ -1,7 +1,7 @@
 // Some checks of CI take many machine minutes, and their result depends only on the files they read. A run whose files
 // are exactly those of a run that passed does not repeat them (docs/agents/README.md). The fingerprint of these files
 // is the name of an artifact that the check uploads after its last step. Whatever is unknown (another file, no answer
-// from GitHub) runs the check. Called by changes.mjs for the mutation tests, and by a workflow of its own for others:
+// from GitHub) runs the check. Called by changes.mjs for the checks of ci.yml (REUSED), and by a workflow of its own for others:
 //   node tools/ci/reuse.mjs server-install    writes `inputs` (the fingerprint) and `passed` to GITHUB_OUTPUT
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -14,6 +14,7 @@ import { UNRELATED } from './paths.mjs';
  * @property {string} title for the log
  * @property {string} workflow the file whose text decides what is checked and what counts as passed
  * @property {string[]} [jobs] the jobs of the workflow that count, with everything before the first job; without it all of it
+ * @property {boolean} [always] a manual run, and with it the nightly, runs the check whatever its marker says
  * @property {RegExp[]} notRead files the check never reads; any other file counts, one that nobody thought of included
  */
 
@@ -29,6 +30,17 @@ export const MUTATION = {
     /^tools\/ci\/(?!(changes|paths|reuse|mutation-score)\.mjs$|maven-plugins\.sh$)/,
   ],
 };
+
+/** @returns {Check} a job of ci.yml that starts the whole stack; what changes.mjs leaves it out for is what it never reads */
+const stackJob = (name, title) => ({
+  name, title, workflow: '.github/workflows/ci.yml', jobs: ['changes', name], always: true, notRead: UNRELATED[name],
+});
+export const CONTAINER = stackJob('container', 'The checks of the container images');
+export const MONITORING = stackJob('monitoring', 'The monitoring checks');
+export const E2E = stackJob('e2e', 'The browser tests');
+
+/** The checks of ci.yml that changes.mjs leaves out when they have passed; each has the name of its output. */
+export const REUSED = [CONTAINER, MONITORING, E2E, MUTATION];
 
 /**
  * @type {Check} The job builds the images from the source code, so the server modules and the client count. A manual
@@ -93,6 +105,25 @@ export async function passedBefore(check, print, { repository, token, get = fetc
   } catch {
     return false;
   }
+}
+
+/**
+ * Leaves out the chosen checks of ci.yml that have passed with the same files.
+ * @param {string} event name of the event that started the run
+ * @param {Record<string, boolean>} chosen per job: must it run (changes.mjs)
+ * @param {{printOf?: (check: Check) => string, hasPassed: (check: Check, print: string) => Promise<boolean>}} ask
+ * @returns {Promise<{chosen: Record<string, boolean>, prints: Record<string, string>}>} the fingerprint of a check that
+ *   was not chosen is empty
+ */
+export async function leaveOut(event, chosen, { printOf = fingerprintOfHead, hasPassed }) {
+  const result = { ...chosen };
+  const prints = {};
+  await Promise.all(REUSED.map(async (check) => {
+    prints[check.name] = chosen[check.name] ? printOf(check) : '';
+    if (!chosen[check.name] || (check.always && event === 'workflow_dispatch')) return;
+    if (await hasPassed(check, prints[check.name])) result[check.name] = false;
+  }));
+  return { chosen: result, prints };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

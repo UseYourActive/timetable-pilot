@@ -13,7 +13,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   api,
   ApiError,
@@ -29,6 +29,7 @@ import {
 } from '../api/client';
 import { CalendarLinkPanel } from '../components/CalendarLinkPanel';
 import { CardProgress } from '../components/CardProgress';
+import { CoverageNote } from '../components/CoverageNote';
 import { FilterSelect } from '../components/FilterSelect';
 import { DayView } from '../components/DayView';
 import { SheetView } from '../components/SheetView';
@@ -37,8 +38,12 @@ import { TeacherWeek } from '../components/TeacherWeek';
 import { WeekSwitcher } from '../components/WeekSwitcher';
 import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
+import { movedCount, publishedLine } from '../lib/earlierPlace';
 import { describeError } from '../lib/errors';
+import { pushEntry } from '../lib/historyEntry';
 import { localDate, startWeek, teachingWeek } from '../lib/teachingWeek';
+import { narrowedHint, WRAPPED_HINT } from '../lib/narrowedHint';
+import { useFilterOptions } from '../lib/useFilterOptions';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
@@ -51,7 +56,11 @@ const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'редовно', PART_
 export const NOT_FOUND_NUMBER =
   'Няма публикуван разпис за този факултетен номер. Проверете номера или потърсете по специалност, курс и група.';
 export const NOT_FOUND_FILTERS = 'Няма разписи с тези филтри. Махнете някой филтър или изберете друга стойност.';
+/** Stands in the field for a teacher of whom only the id in the address is known. */
+const UNNAMED_TEACHER = 'Избран преподавател';
 const TOO_MANY = { 429: 'Твърде много опити за кратко време. Опитайте отново след минута.' };
+
+type Teacher = FilterOptions['teachers'][number];
 
 interface Props {
   runs: TimetableStatus[];
@@ -97,16 +106,22 @@ function newestPublished(runs: TimetableStatus[]): TimetableStatus | undefined {
     .sort((a, b) => (b.publishedAt ?? b.createdAt ?? '').localeCompare(a.publishedAt ?? a.createdAt ?? ''))[0];
 }
 
-function writeAddress(query: SheetQuery) {
-  const { pathname, hash } = window.location;
-  // The state holds the number App gave the entry.
-  window.history.replaceState(window.history.state, '', `${pathname}${addressFromQuery(query)}${hash || '#search'}`);
+function pageAddress(query: SheetQuery): string {
+  const { pathname, hash } = globalThis.location;
+  return `${pathname}${addressFromQuery(query)}${hash || '#search'}`;
+}
+
+/** Tidies the address of the present entry; a new entry would delete the way "forward". */
+function tidyAddress(query: SheetQuery) {
+  // The state holds the number of the entry (historyEntry.ts).
+  globalThis.history.replaceState(globalThis.history.state, '', pageAddress(query));
 }
 
 /**
  * Public start page (F10–F12): a visitor finds the own timetable by faculty number or by filters,
  * reads it as a grid or, on a phone, by day, and subscribes to its calendar. The filters live in
- * the address so a link can be shared; the faculty number does not, so it stays out of the history.
+ * the address so a link can be shared, and each change of them is a new entry in the history, so "back" undoes it
+ * (#699); the faculty number is in neither.
  * The sheets show one teaching week, at first the one of today, or the whole term (F4, F6).
  */
 export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) {
@@ -116,13 +131,21 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const runId = run?.id;
   const hasRun = run !== undefined;
 
-  const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(window.location.search));
-  const [options, setOptions] = useState<FilterOptions>();
-  const [sheets, setSheets] = useState<Sheet[]>();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
-  const [filtersError, setFiltersError] = useState<string>();
+  const [query, setQuery] = useState<SheetQuery>(() => queryFromAddress(globalThis.location.search));
+  const { options, whole, error: filtersError } = useFilterOptions(runId, query);
+  /** The chosen teacher as an answer named them last, so the name stays when a later answer leaves them out (#555). */
+  const [knownTeacher, setKnownTeacher] = useState<Teacher>();
   const [visible, setVisible] = useState(PAGE);
+  // What the sheets are asked with, a new object for every change: also a return to a former filter is a new request.
+  const [request, setRequest] = useState({ runId, query });
+  if (request.runId !== runId || request.query !== query) {
+    setRequest({ runId, query });
+    setVisible(PAGE);
+  }
+  /** The last answer with its request: it is shown only while that is the present one (#519). */
+  const [answer, setAnswer] = useState<{ request: typeof request; sheets?: Sheet[]; error?: string }>();
+  const { sheets, error } = answer?.request === request ? answer : {};
+  const loading = !!runId && hasFilter(query) && answer?.request !== request;
 
   const [number, setNumber] = useState('');
   const [student, setStudent] = useState<{ timetableId: string; sheets: Sheet[] }>();
@@ -136,8 +159,8 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const pageRef = useRef<HTMLDivElement>(null);
   const [minHeight, setMinHeight] = useState<number>();
 
-  const [calendars, setCalendars] = useState<CalendarLink[]>();
-  const [calendarsError, setCalendarsError] = useState<string>();
+  /** The calendars, or why they could not be loaded, with the timetable they belong to. */
+  const [calendarAnswer, setCalendarAnswer] = useState<{ runId: string; links?: CalendarLink[]; error?: string }>();
   const [examples, setExamples] = useState<string[]>([]);
   /** Undefined while it loads, null when it cannot be had. */
   const [term, setTerm] = useState<Term | null>();
@@ -145,8 +168,10 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   const [chosenWeek, setChosenWeek] = useState<number>();
   const [wholeTerm, setWholeTerm] = useState(false);
   const calendarRun = student?.timetableId ?? runId;
+  const { links: calendars, error: calendarsError } =
+    calendarRun && calendarAnswer?.runId === calendarRun ? calendarAnswer : {};
 
-  useEffect(() => writeAddress(query), [query]);
+  useEffect(() => tidyAddress(query), [query]);
 
   useEffect(() => {
     if (!runId) return;
@@ -179,56 +204,62 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     };
   }, [hasRun]);
 
+  // Without the old result or message the page can be too short for its scroll position, and the browser would move it
+  // (#552). So call this before either is removed: the page keeps the height down to the lower edge of the screen,
+  // until the next lookup brings its result into view.
+  const holdPage = useCallback(
+    () =>
+      setMinHeight(
+        pageRef.current && globalThis.scrollY > 0
+          ? Math.ceil(globalThis.innerHeight - pageRef.current.getBoundingClientRect().top)
+          : undefined,
+      ),
+    [],
+  );
+
+  /** Shows the sheets of these filters instead of what a lookup by number brought. */
+  const showQuery = useCallback(
+    (next: SheetQuery) => {
+      holdPage();
+      setStudent(undefined);
+      setExams(undefined);
+      setNumberError(undefined);
+      setQuery(next);
+    },
+    [holdPage],
+  );
+
   useEffect(() => {
     const onPop = () => {
-      const { hash, search } = window.location;
+      const { hash, search } = globalThis.location;
       // On the way to another tab this page closes; it must not search once more before.
-      if (!hash || hash === '#search') setQuery(queryFromAddress(search));
+      if (!hash || hash === '#search') showQuery(queryFromAddress(search));
     };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+    globalThis.addEventListener('popstate', onPop);
+    return () => globalThis.removeEventListener('popstate', onPop);
+  }, [showQuery]);
 
   useEffect(() => {
-    if (!runId) return;
-    let current = true;
-    setFiltersError(undefined);
-    api
-      .GET('/api/timetables/{timetableId}/filters', { params: { path: { timetableId: runId }, query } })
-      .then((r) => current && setOptions(unwrap(r)))
-      .catch((e: unknown) => current && setFiltersError(describeError(e)));
-    return () => {
-      current = false;
-    };
-  }, [runId, query]);
-
-  useEffect(() => {
-    setVisible(PAGE);
-    setSheets(undefined);
-    setError(undefined);
+    const { runId, query } = request;
     if (!runId || !hasFilter(query)) return;
     let current = true;
-    setLoading(true);
     api
       .GET('/api/timetables/{timetableId}/sheets', { params: { path: { timetableId: runId }, query } })
-      .then((r) => current && setSheets(unwrap(r)))
-      .catch((e: unknown) => current && setError(describeError(e)))
-      .finally(() => current && setLoading(false));
+      .then((r) => current && setAnswer({ request, sheets: unwrap(r) }))
+      .catch((e: unknown) => current && setAnswer({ request, error: describeError(e) }));
     return () => {
       current = false;
     };
-  }, [runId, query]);
+  }, [request]);
 
   useEffect(() => {
-    setCalendars(undefined);
-    setCalendarsError(undefined);
     if (!calendarRun) return;
     let current = true;
     api
       .GET('/api/timetables/{timetableId}/calendars', { params: { path: { timetableId: calendarRun } } })
-      .then((r) => current && setCalendars(unwrap(r)))
+      .then((r) => current && setCalendarAnswer({ runId: calendarRun, links: unwrap(r) }))
       // Without calendars the timetable is still readable; a message takes the place of the links.
-      .catch((e: unknown) => current && setCalendarsError(describeError(e)));
+      .catch((e: unknown) => current && setCalendarAnswer({ runId: calendarRun, error: describeError(e) }));
     return () => {
       current = false;
     };
@@ -252,30 +283,32 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
     void examsRef.current?.scrollIntoView?.({ block: 'start' });
   }, [student, exams]);
 
+  const named = useMemo(() => {
+    const chosen = (t: Teacher) => t.id === query.teacher;
+    return options?.teachers.find(chosen) ?? whole?.teachers.find(chosen);
+  }, [options, whole, query.teacher]);
+  if (named && (named.id !== knownTeacher?.id || named.name !== knownTeacher.name)) setKnownTeacher(named);
+  const teacherId = query.teacher;
+  const teacherName = named?.name ?? (knownTeacher?.id === teacherId ? knownTeacher?.name : undefined) ?? UNNAMED_TEACHER;
+  // The same object until the teacher or the name changes: a new value takes away what the visitor types in the field.
   const teacher = useMemo(
-    () => options?.teachers.find((t) => t.id === query.teacher) ?? null,
-    [options, query.teacher],
+    () => (teacherId ? { id: teacherId, name: teacherName } : null),
+    [teacherId, teacherName],
   );
+  // A chosen teacher missing from the newest answer is still offered, so the field shows it and can be cleared (F11).
+  const teachers = useMemo(() => {
+    const offered = options?.teachers ?? [];
+    return teacher && !offered.some((t) => t.id === teacher.id) ? [...offered, teacher] : offered;
+  }, [options, teacher]);
   const teacherCalendar = query.teacher
     ? calendars?.find((c) => c.kind === 'TEACHER' && c.key === `teacher-${query.teacher}`)
     : undefined;
 
-  // Without the old result or message the page can be too short for its scroll position, and the browser would move it
-  // (#552). So call this before either is removed: the page keeps the height down to the lower edge of the screen,
-  // until the next lookup brings its result into view.
-  const holdPage = () =>
-    setMinHeight(
-      pageRef.current && window.scrollY > 0
-        ? Math.ceil(window.innerHeight - pageRef.current.getBoundingClientRect().top)
-        : undefined,
-    );
-
   const choose = (patch: SheetQuery) => {
-    holdPage();
-    setStudent(undefined);
-    setExams(undefined);
-    setNumberError(undefined);
-    setQuery((q) => ({ ...q, ...patch }));
+    const next = { ...query, ...patch };
+    // Here and not in the function given to `setQuery`: React may call that one twice, which would make two entries.
+    if (addressFromQuery(next) !== addressFromQuery(query)) pushEntry(pageAddress(next));
+    showQuery(next);
   };
 
   const lookUp = async (event: FormEvent) => {
@@ -328,6 +361,14 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   // The line of the count keeps its place while the sheets load, so the switcher below it does not move (D9.2).
   const countPending = hasRun && !student && !byTeacher && hasFilter(query) && !error && (!sheets || waitsForTerm);
 
+  // Once per answer, over all sheets found and not only those drawn or of the week (Q005).
+  const moved = useMemo(() => movedCount(found ?? []), [found]);
+  // A student can have another timetable than the newest one; without its status nothing is said about it.
+  const publishedText = publishedLine(student ? runs.find((r) => r.id === student.timetableId) : run, moved);
+  const published = publishedText && !!shown?.length && (
+    <Typography variant="body2">{publishedText}</Typography>
+  );
+
   // One message in the card that found the timetables, not one in the card of each of them.
   const calendarsMessage = calendarsError && !!shown?.length && (
     <Alert severity="error" sx={{ mt: 2 }}>
@@ -336,11 +377,12 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   );
   const listError = runs.length === 0 ? loadError : undefined;
 
-  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, names?: Record<string, string>, minWidth?: number) => (
+  const select = (label: string, key: keyof SheetQuery, values: (string | number)[] | undefined, all: (string | number)[] | undefined, names?: Record<string, string>, minWidth?: number) => (
     <FilterSelect
       label={label}
       value={query[key]}
       values={values}
+      total={all?.length}
       names={names}
       minWidth={minWidth}
       onChange={(v) => choose({ [key]: v === undefined ? undefined : key === 'course' ? Number(v) : v })}
@@ -454,28 +496,37 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
           <Typography variant="h6" component="h2" gutterBottom>
             Или по специалност, курс и група
           </Typography>
+          <CoverageNote departments={whole?.departments} />
           <Stack
             direction={{ xs: 'column', md: 'row' }}
             spacing={2}
             useFlexGap
-            sx={{ flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
+            sx={{ alignItems: { md: 'flex-start' }, flexWrap: 'wrap', '& > *': { maxWidth: '100%' } }}
           >
-            {select('Специалност', 'specialty', options?.specialties)}
-            {select('Курс', 'course', options?.courses)}
-            {select('Група', 'group', options?.groups)}
+            {select('Специалност', 'specialty', options?.specialties, whole?.specialties)}
+            {select('Курс', 'course', options?.courses, whole?.courses)}
+            {select('Група', 'group', options?.groups, whole?.groups)}
             <Autocomplete
               size="small"
               sx={{ minWidth: { md: 260 } }}
-              options={options?.teachers ?? []}
+              options={teachers}
               getOptionLabel={(t) => t.name}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
               value={teacher}
               onChange={(_, t) => choose({ teacher: t?.id })}
-              renderInput={(params) => <TextField {...params} label="Преподавател" />}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Преподавател"
+                  helperText={narrowedHint(options?.teachers.length, whole?.teachers.length, !!query.teacher)}
+                  sx={WRAPPED_HINT}
+                />
+              )}
             />
-            {select('Форма на обучение', 'studyForm', options?.studyForms, STUDY_FORMS, 190)}
-            {select('Учебна година', 'academicYear', options?.academicYears)}
-            {select('Факултет', 'faculty', options?.faculties)}
-            {select('Катедра', 'department', options?.departments)}
+            {select('Форма на обучение', 'studyForm', options?.studyForms, whole?.studyForms, STUDY_FORMS, 190)}
+            {select('Учебна година', 'academicYear', options?.academicYears, whole?.academicYears)}
+            {select('Факултет', 'faculty', options?.faculties, whole?.faculties)}
+            {select('Катедра', 'department', options?.departments, whole?.departments)}
             {hasFilter(query) && (
               <Button onClick={() => choose({ specialty: undefined, course: undefined, group: undefined, teacher: undefined, studyForm: undefined, academicYear: undefined, faculty: undefined, department: undefined })}>
                 Изчисти филтрите
@@ -508,6 +559,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       {/* Without a timetable of the student, the sheets below belong to the filters. */}
       {!student && examSection}
       {byTeacher && switcher}
+      {byTeacher && published}
       {teacherSheets && (
         <TeacherWeek sheets={teacherSheets} grid={grid} narrowed={hasFilter({ ...query, teacher: undefined })} week={week} />
       )}
@@ -525,23 +577,36 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
         </Typography>
       )}
       {countPending && (
-        <Typography variant="body2" aria-hidden>
-          <Skeleton width="12em" />
-        </Typography>
+        <Box aria-hidden>
+          <Typography variant="body2">
+            <Skeleton width="12em" />
+          </Typography>
+          {/* As high as the line to come, which takes two rows on a phone. */}
+          {publishedText && (
+            <Typography variant="body2">
+              <Skeleton sx={{ transform: 'none' }}>
+                <span>{publishedText}</span>
+              </Skeleton>
+            </Typography>
+          )}
+        </Box>
       )}
       {shown && shown.length > 0 && (
-        <Typography
-          ref={countRef}
-          role="status"
-          tabIndex={-1}
-          variant="body2"
-          color="text.secondary"
-          sx={{ scrollMarginTop: (t) => t.spacing(2) }}
-        >
-          {shown.length === 1 ? 'Намерен е 1 разпис' : `Намерени са ${shown.length} разписа`}
-          {shown.length > visible ? `, показани ${visible}` : ''}
-          {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}
-        </Typography>
+        <Box>
+          <Typography
+            ref={countRef}
+            role="status"
+            tabIndex={-1}
+            variant="body2"
+            color="text.secondary"
+            sx={{ scrollMarginTop: (t) => t.spacing(2) }}
+          >
+            {shown.length === 1 ? 'Намерен е 1 разпис' : `Намерени са ${shown.length} разписа`}
+            {shown.length > visible ? `, показани ${visible}` : ''}
+            {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}
+          </Typography>
+          {!byTeacher && published}
+        </Box>
       )}
       {/* Below the count, which a lookup by number brings to the top of the screen (#552). */}
       {!byTeacher && switcher}

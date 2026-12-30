@@ -1,4 +1,4 @@
-import type { DatasetSummary, SheetEntry, TimeGrid, TimetableStatus } from '../api/client';
+import type { DatasetSummary, Schemas, SheetEntry, TimeGrid, TimetableStatus } from '../api/client';
 
 /** "7¹⁵" style hour label parts, as on the official sheet. */
 export function hourParts(time: string): { hour: string; minutes: string } {
@@ -6,9 +6,45 @@ export function hourParts(time: string): { hour: string; minutes: string } {
   return { hour: String(Number(hour)), minutes };
 }
 
-/** Text of one class in a cell, following the official sheet. */
+/** The hours of the weekly or of the part-time grid (R9). */
+export function hoursOf(grid: TimeGrid, partTime: boolean): TimeGrid['hours'] {
+  return partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+}
+
+/** "1 занятие", "2 занятия": a count with the singular or the plural form. */
+export function counted(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** The days as the user reads them; the time grid of the server names only the teaching ones. */
+export const WEEKDAYS: Record<Schemas['Weekday'], string> = {
+  MONDAY: 'понеделник',
+  TUESDAY: 'вторник',
+  WEDNESDAY: 'сряда',
+  THURSDAY: 'четвъртък',
+  FRIDAY: 'петък',
+  SATURDAY: 'събота',
+  SUNDAY: 'неделя',
+};
+
+/** The room types as the user reads them. */
+export const ROOM_TYPES: Record<Schemas['RoomType'], string> = {
+  LECTURE_HALL: 'лекционна зала',
+  SEMINAR_ROOM: 'семинарна зала',
+  COMPUTER_LAB: 'компютърна лаборатория',
+  SPORTS_HALL: 'спортна зала',
+};
+
+/** "3,1 %": a percentage with one decimal, as written in Bulgarian. */
+export function formatPercent(value: number): string {
+  return `${value.toFixed(1).replace('.', ',')} %`;
+}
+
+/** Text of one class in a cell, following the official sheet; on a room sheet (with `groups`) who is in the room. */
 export function entryLines(entry: SheetEntry): string[] {
   const weeks = entry.weeks ? `(${entry.weeks}) ` : '';
+  // The room is in the header of its own sheet, so the cell names the groups instead.
+  if (entry.groups) return [`${weeks}${entry.typeLabel} ${entry.subjectShort}`, entry.teacher, entry.groups];
   if (entry.type === 'LECTURE') {
     return [`${weeks}${entry.typeLabel} ${entry.subjectShort}`, entry.teacher, entry.room];
   }
@@ -72,9 +108,16 @@ export function formatDate(iso: string): string {
   return `${d}.${m}.${y} г.`;
 }
 
-/** A sentence of the server with its ISO dates written as "25.01.2027 г." (design D7.4). */
+/** "20.12.2026 г.": the day of a moment in the time zone of the user. */
+export function formatDay(moment: string): string {
+  const date = new Date(moment);
+  const iso = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  return formatDate(iso);
+}
+
+/** A sentence of the server with its dates, ISO or "25.01.2027", written as "25.01.2027 г." (design D7.4). */
 export function withReadableDates(text: string): string {
-  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, formatDate);
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, formatDate).replace(/\b\d{2}\.\d{2}\.\d{4}\b(?!\s*г\.)/g, '$& г.');
 }
 
 /** The ISO date of one typed date (25.01.2027, 25.01.2027 г. or 2027-01-25), or undefined. */

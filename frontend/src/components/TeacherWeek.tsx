@@ -1,9 +1,12 @@
 import { Box, List, ListItem, ListItemText, Paper, Typography } from '@mui/material';
 import { memo, useMemo } from 'react';
 import type { Sheet, TimeGrid } from '../api/client';
+import { earlierText } from '../lib/earlierPlace';
+import { hoursOf } from '../lib/format';
 import { teacherDays } from '../lib/teacherWeek';
-import type { TeachingWeek } from '../lib/teachingWeek';
-import { classTime, hoursOf } from './DayView';
+import { cancelledText, type TeachingWeek } from '../lib/teachingWeek';
+import { ClassDetails } from './ClassDetails';
+import { classTime } from './DayView';
 
 interface Props {
   /** The sheets found for one teacher; each holds only the classes of this teacher. */
@@ -52,7 +55,13 @@ export const TeacherWeek = memo(function TeacherWeek({ sheets, grid, narrowed = 
                 <ListItem key={entry.lessonId} disableGutters divider>
                   <ListItemText
                     primary={`${classTime(entry, hoursOf(grid, !!day.date))} · ${entry.subject} (${entry.typeLabel})`}
-                    secondary={[entry.room && `зала ${entry.room}`, entry.weeks, groups.join('; ')].filter(Boolean).join(' · ')}
+                    secondary={
+                      <ClassDetails
+                        cancelled={cancelledText(entry, day.date ? undefined : week)}
+                        earlier={earlierText(entry, grid)}
+                        details={[entry.room && `зала ${entry.room}`, entry.weeks, groups.join('; ')].filter(Boolean).join(' · ')}
+                      />
+                    }
                     sx={{ overflowWrap: 'anywhere' }}
                   />
                 </ListItem>

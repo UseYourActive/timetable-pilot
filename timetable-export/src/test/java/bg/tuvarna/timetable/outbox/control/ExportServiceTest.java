@@ -13,6 +13,7 @@ import bg.tuvarna.timetable.api.model.ExamSessionSummary;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.Settings;
 import bg.tuvarna.timetable.api.model.Sheet;
+import bg.tuvarna.timetable.api.model.SheetEntry;
 import bg.tuvarna.timetable.api.model.TimeGrid;
 import bg.tuvarna.timetable.export.control.CountingExporter;
 import bg.tuvarna.timetable.export.control.ExamCalendarExporter;
@@ -33,6 +34,7 @@ import jakarta.transaction.UserTransaction;
 import jakarta.ws.rs.ProcessingException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -112,6 +114,22 @@ class ExportServiceTest {
             new String(resource("export-before-move.html").readAllBytes(), StandardCharsets.UTF_8));
     assertThat(state(eventId)).isEqualTo("HANDLED");
     assertThat(poller.poll()).isZero();
+  }
+
+  /** Q003: CountingExporter is only in src/test, and no class of src/main names it. */
+  @Test
+  void a_new_format_is_called_and_stored_without_changing_another_class() throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    UUID eventId = pendingEvent(timetableId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(counting.calls()).containsExactly(timetableId);
+    assertThat(storedContent(timetableId, counting.format())).contains("call 1");
+    assertThat(storedContent(timetableId, "html"))
+        .contains(
+            new String(resource("export-before-move.html").readAllBytes(), StandardCharsets.UTF_8));
+    assertThat(state(eventId)).isEqualTo("HANDLED");
   }
 
   @Test
@@ -288,6 +306,43 @@ class ExportServiceTest {
   }
 
   @Test
+  void the_event_of_a_marked_class_replaces_the_calendars_with_a_cancelled_event()
+      throws Exception {
+    UUID timetableId = UUID.randomUUID();
+    pendingEvent(timetableId);
+    assertThat(poller.poll()).isEqualTo(1);
+    assertThat(calendars(timetableId))
+        .isNotEmpty()
+        .noneMatch(file -> ((String) file[1]).contains("STATUS:CANCELLED"));
+
+    List<Sheet> marked = json.readValue(resource("sheets.json"), new TypeReference<>() {});
+    SheetEntry entry =
+        marked.stream()
+            .flatMap(sheet -> sheet.getEntries().stream())
+            .filter(e -> e.getDate() == null)
+            .findFirst()
+            .orElseThrow();
+    // The term of this test starts on Monday 28 September 2026.
+    LocalDate date =
+        LocalDate.of(2026, 9, 28)
+            .plusWeeks(firstWeek(entry) - 1L)
+            .with(DayOfWeek.valueOf(entry.getDay()));
+    marked.stream()
+        .flatMap(sheet -> sheet.getEntries().stream())
+        .filter(e -> e.getLessonId().equals(entry.getLessonId()))
+        .forEach(e -> e.setCancelledDates(List.of(date)));
+    when(server.sheets(timetableId)).thenReturn(marked);
+    pendingEvent(timetableId);
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(calendars(timetableId))
+        .filteredOn(file -> file[0].equals("teacher-" + entry.getTeacherId()))
+        .singleElement()
+        .satisfies(
+            file -> assertThat((String) file[1]).contains("STATUS:CANCELLED", "SUMMARY:ОТПАДА: "));
+  }
+
+  @Test
   void a_failing_calendar_export_leaves_the_html_file() throws Exception {
     when(server.settings()).thenReturn(new Settings());
     UUID timetableId = UUID.randomUUID();
@@ -460,6 +515,63 @@ class ExportServiceTest {
     poller.poll();
     assertWaitsAfter(older, 1);
     UUID move = pendingEvent(timetableId);
+
+    assertThat(poller.poll()).isEqualTo(1);
+
+    assertThat(state(move)).isEqualTo("HANDLED");
+    assertWaitsAfter(older, 1);
+  }
+
+  @Test
+  void the_event_of_an_exam_move_waits_for_the_export_of_its_schedule_that_is_running()
+      throws Exception {
+    UUID sessionId = UUID.randomUUID();
+    UUID scheduleId = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    UUID otherId = examServer(UUID.randomUUID(), sessionId, ExamKind.REGULAR);
+    List<ScheduledExam> exams = server.scheduledExams(scheduleId);
+    CountDownLatch running = new CountDownLatch(1);
+    CountDownLatch moved = new CountDownLatch(1);
+    when(server.scheduledExams(scheduleId))
+        .thenAnswer(call -> {
+          running.countDown();
+          assertThat(moved.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+          return exams;
+        });
+    UUID first = pendingExamEvent(scheduleId);
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      Future<Optional<Record>> export = pool.submit(() -> claimer.handleNext());
+      assertThat(running.await(30, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+      UUID move = pendingExamEvent(scheduleId);
+      UUID other = pendingExamEvent(otherId);
+
+      assertThat(poller.poll()).as("only the other schedule").isEqualTo(1);
+      assertThat(state(other)).isEqualTo("HANDLED");
+      assertThat(state(move)).isEqualTo("PENDING");
+
+      moved.countDown();
+      assertThat(export.get()).isPresent();
+      assertThat(state(first)).isEqualTo("HANDLED");
+      assertThat(poller.poll()).isEqualTo(1);
+      assertThat(state(move)).isEqualTo("HANDLED");
+    } finally {
+      moved.countDown();
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  void the_event_of_an_exam_move_does_not_wait_for_an_older_one_between_two_tries()
+      throws Exception {
+    UUID scheduleId = examServer(UUID.randomUUID(), UUID.randomUUID(), ExamKind.REGULAR);
+    List<ScheduledExam> exams = server.scheduledExams(scheduleId);
+    when(server.scheduledExams(scheduleId))
+        .thenThrow(new IllegalStateException("server down"))
+        .thenReturn(exams);
+    UUID older = pendingExamEvent(scheduleId);
+    poller.poll();
+    assertWaitsAfter(older, 1);
+    UUID move = pendingExamEvent(scheduleId);
 
     assertThat(poller.poll()).isEqualTo(1);
 
@@ -898,6 +1010,12 @@ class ExportServiceTest {
         .getResultStream()
         .findFirst()
         .map(String.class::cast);
+  }
+
+  private static int firstWeek(SheetEntry entry) {
+    return entry.getWeekNumbers() == null || entry.getWeekNumbers().isEmpty()
+        ? ("EVEN".equals(entry.getParity().name()) ? 2 : 1)
+        : entry.getWeekNumbers().getFirst();
   }
 
   @Transactional

@@ -38,8 +38,9 @@ proof of this repository for that digest). Whether a new hole concerns us: downl
 `grype sbom:sbom-server.spdx.json`.
 
 Both jobs of `release.yml` start with Harden-Runner in audit mode (#334, [ADR 0019](../decisions/0019-harden-runner.md)).
-Its job summary links to the public record of every host the job talked to; after a release, compare it with the
-table of addresses in ADR 0019 and report any other host as a security finding.
+After a release, compare the hosts it recorded with the table of addresses in ADR 0019 and report any other host as a
+security finding. Read them from the log (`gh run view <id> --log`, lines `domain resolved` and `endpoint called`); the
+job summary may say that there were no connections although there were.
 
 ## When the images of a release are not public (#516)
 The servers and everybody who follows `README.md` pull the images without an account. So before `latest` moves,
@@ -64,21 +65,21 @@ many failed logins, little disk or memory. What each means and what to do is in 
 anywhere yet; turning them into tickets is #319.
 
 ## Monitoring on the server (#318)
-The installation starts Prometheus, Loki, Tempo, the collector, Grafana and node-exporter beside the application (the
+The installation starts Prometheus, Loki, Tempo, the collector, Grafana, node-exporter and the two database exporters beside the application (the
 profile `monitoring` of `compose.yaml`, with the settings of `deploy/compose.server.yaml`). `deploy/lib.sh` adds the
-profile to every `docker compose` call unless
+profile (as `COMPOSE_PROFILES`) to every `docker compose` call unless
 
 - `TIMETABLE_MONITORING=0` is in `/etc/timetable/timetable.env` (the switch; set it in the cloud-init file to start
   without monitoring), or
 - the machine has less memory than `TIMETABLE_MONITORING_MIN_MB` (written limit **3500 MB**, so a 4 GB machine keeps
-  it and a 2 GB one leaves it out: the application needs up to 1.5 GB, the monitoring at most its limits of 1.3 GB,
+  it and a 2 GB one leaves it out: the application needs up to 1.5 GB, the monitoring at most its limits of 1.4 GB,
   the system and Docker about 0.5 GB).
 
 The update log says which: `with monitoring` or `without monitoring: <reason>`. Switching it off takes effect with the
 next update, `sudo TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`, which
 removes all containers of the profile first (`remove_monitoring` in `deploy/lib.sh` reads the services from the Compose
 files, so a service added to the profile later is included) and keeps their volumes. Updates and returns to the old version keep it running. Settings added after a server
-was installed (`GRAFANA_ADMIN_PASSWORD`, `TIMETABLE_MONITORING`, `TIMETABLE_MONITORING_MIN_MB`) are written into
+was installed (`GRAFANA_ADMIN_PASSWORD`, `STATISTICS_PASSWORD`, `TIMETABLE_MONITORING`, `TIMETABLE_MONITORING_MIN_MB`) are written into
 `timetable.env` by the next update.
 
 **Nothing of it is public.** Caddy forwards only to the client, Grafana listens on `127.0.0.1:3000` of the server, and
@@ -96,6 +97,11 @@ sudo grep GRAFANA_ADMIN_PASSWORD /etc/timetable/timetable.env   # on the server:
 in Grafana's Explore gives the age in seconds. Prometheus scrapes it through `monitoring/prometheus/server/node.yml`,
 which only the server mounts.
 
+**The databases and Keycloak** (#316) are on the dashboard *Timetable: databases and login*. The exporters use the database user
+`statistics` with `STATISTICS_PASSWORD`, who can read no table. An update started by the scripts of a release before #316
+does not know this password yet: the panels then stay empty until the next update or
+`sudo TIMETABLE_FORCE=1 /opt/timetable/current/deploy/update.sh "$(cat /opt/timetable/version)"`.
+
 **Written storage limits**, checked by `server-install.yml`:
 
 | Volume | Limit | How it is kept |
@@ -109,8 +115,8 @@ The limit of Tempo was tried on 2026-12-28 with `telemetrygen` (40 s of spans, f
 is the burst and the rate, refused 128 996 spans as `rate_limited`, and its volume held 1.9 MB. The workflow fails for a
 volume of the monitoring that has no limit in this table.
 
-**Memory limits:** Grafana 384 MB, Prometheus 256 MB, Tempo 256 MB, Loki 192 MB, collector 128 MB, node-exporter 48 MB
-(1264 MB, 1.3 GB in all).
+**Memory limits:** Grafana 384 MB, Prometheus 256 MB, Tempo 256 MB, Loki 192 MB, collector 128 MB, node-exporter 48 MB,
+the two database exporters 48 MB each (1360 MB, 1.4 GB in all; `statistics-user` has 64 MB for its second of work).
 
 ## Server size
 Measured on the agent workspace (4 cores, x86) on the stack of `compose.server.yaml` installed by `deploy/install.sh`,
@@ -133,6 +139,14 @@ as the first administrator and planned for 60 s, with `docker stats --no-stream`
 to spare. Use **4 GB or more**, 1 to 2 CPU cores and 20 GB of disk (images about 2 GB, dumps a few MB each).
 On Oracle Cloud Always Free this is an Ampere A1 machine with 1 OCPU and 6 GB, well within its free limit
 (4 OCPU, 24 GB). The memory limits in `compose.server.yaml` (server 2 GB, Keycloak 768 MB) leave room for larger data.
+
+### Docker's own log files (#474)
+What a container writes to the console, Docker keeps in `/var/lib/docker/containers/<id>/<id>-json.log`. `deploy/install.sh`
+limits it in `/etc/docker/daemon.json` to 3 files of 10 MB (`max-size`, `max-file`), so 30 MB for each container and
+about 0.5 GB of the 20 GB of disk for all 17 containers, the monitoring included. Older lines are deleted.
+Other keys of an existing `daemon.json` stay; the driver has to stay `json-file`, because the collector reads these files.
+If the file is not valid JSON, the installation stops and leaves it as it is. A container gets the limits when it is created.
+To look at it on the server: `sudo du -sh /var/lib/docker/containers`.
 
 ### With and without monitoring (#318)
 The steps of `server-install.yml` run on the agent workspace (4 cores, 16 GB, x86), 2026-12-28, both stacks installed

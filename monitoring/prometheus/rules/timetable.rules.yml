@@ -66,12 +66,14 @@ groups:
         annotations:
           summary: A planning run ended with an error in the last 15 minutes.
           runbook_url: https://github.com/UseYourActive/timetable-pilot/blob/main/docs/operations/alerts.md#planningfails
-      # Runs end at their time limit (60 s by default; the whole university is measured with 300 s, Q001).
-      # Too long: the mean run of the last 30 minutes took over 600 s, or a run is open and none started for 20 minutes.
+      # Runs end at their time limit, at most 3600 s: the maximum of timeLimitSeconds in openapi.yaml. No metric tells
+      # the limit of a run, so both conditions use that maximum plus 10 minutes of reserve, 70 minutes (4200 s): the
+      # mean run of the last 30 minutes took longer, or a run is open and none started for that time.
+      # Whoever changes the maximum in openapi.yaml changes both numbers here.
       - alert: PlanningTooLong
         expr: |
           sum by (kind) (rate(timetable_planning_duration_seconds_sum[30m]))
-            / sum by (kind) (rate(timetable_planning_duration_seconds_count[30m])) > 600
+            / sum by (kind) (rate(timetable_planning_duration_seconds_count[30m])) > 4200
           or
           (
             sum by (kind) (timetable_planning_runs_total{event="started"})
@@ -79,7 +81,7 @@ groups:
                  or sum by (kind) (timetable_planning_runs_total{event="started"}) * 0)
           ) > 0
           and (sum by (kind) (timetable_planning_runs_total{event="started"})
-               - sum by (kind) (timetable_planning_runs_total{event="started"} offset 20m)) == 0
+               - sum by (kind) (timetable_planning_runs_total{event="started"} offset 70m)) == 0
         for: 5m
         labels: { severity: warning }
         annotations:

@@ -18,6 +18,7 @@ on:
     paths:
       - tools/load/**
       - timetable-api/src/main/openapi/openapi.yaml
+      - .nvmrc
       - .github/workflows/load.yml
 permissions:
   contents: read
@@ -40,7 +41,7 @@ jobs:
           key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Build the services
         run: |
           # Maven itself comes from Central into ~/.m2/wrapper, which no cache holds; Central answers HTTP 429 at times

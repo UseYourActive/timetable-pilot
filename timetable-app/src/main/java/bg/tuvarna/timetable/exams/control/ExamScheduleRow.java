@@ -1,9 +1,7 @@
 package bg.tuvarna.timetable.exams.control;
 
 import bg.tuvarna.timetable.exams.entity.ExamRun;
-import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
-import bg.tuvarna.timetable.planning.entity.RunStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -57,6 +55,11 @@ class ExamScheduleRow {
   @Column(name = "solution")
   @Nullable String solution;
 
+  /** The weekly timetable the run was planned around ({@link UsedTimetable}); null when older. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "weekly_timetable")
+  @Nullable String weeklyTimetable;
+
   @Column(name = "publication", length = 20)
   @Nullable String publication;
 
@@ -72,11 +75,21 @@ class ExamScheduleRow {
   @Column(name = "cancelled_by", length = 100)
   @Nullable String cancelledBy;
 
+  /** Grows by one with every exam moved by hand and saved (F2, F15). */
+  @Column(name = "version", nullable = false)
+  int version;
+
   /** For Hibernate. */
   protected ExamScheduleRow() {}
 
-  /** A new run, as it starts. */
+  /** A new run, as it starts, without a record of its weekly timetable. */
   ExamScheduleRow(ExamRun run) {
+    this(run, null);
+  }
+
+  /** A new run, as it starts, with the weekly timetable it is planned around as JSON. */
+  ExamScheduleRow(ExamRun run, @Nullable String weeklyTimetable) {
+    this.weeklyTimetable = weeklyTimetable;
     this.id = run.id();
     this.sessionId = run.sessionId();
     this.status = run.status().name();
@@ -87,6 +100,7 @@ class ExamScheduleRow {
     this.unassigned = run.unassigned();
     this.score = run.score();
     this.error = run.error();
+    this.version = run.version();
     setPublication(run.publication());
   }
 
@@ -101,23 +115,23 @@ class ExamScheduleRow {
 
   /** The domain record of this row. */
   ExamRun toRun() {
-    String stored = publication;
-    PublicationState state =
-        stored == null
-            ? null
-            : new PublicationState(
-                Publication.valueOf(stored), publishedAt, publishedBy, cancelledAt, cancelledBy);
-    return new ExamRun(
-        id,
-        sessionId,
-        RunStatus.valueOf(status),
-        createdAt,
-        finishedAt,
-        timeLimitSeconds,
-        examCount,
-        unassigned,
-        score,
-        error,
-        state);
+    return new ExamScheduleListing(
+            id,
+            sessionId,
+            status,
+            createdAt,
+            finishedAt,
+            timeLimitSeconds,
+            examCount,
+            unassigned,
+            score,
+            error,
+            publication,
+            publishedAt,
+            publishedBy,
+            cancelledAt,
+            cancelledBy,
+            version)
+        .toRun();
   }
 }

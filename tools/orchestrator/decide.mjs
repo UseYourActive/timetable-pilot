@@ -25,7 +25,7 @@ const HARD_PR_PAUSE_HOURS = 3;
 const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
 /** The jobs that ci-ok waits for (.github/workflows/ci.yml). */
-export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'monitoring', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed', 'e2e'];
+export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'monitoring', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed', 'e2e', 'design', 'sonar-github'];
 /** The job of codeql.yml that chooses the languages of a PR (#622). When it fails, nothing is analysed. */
 export const CODEQL_LANGUAGES = 'codeql (languages)';
 /** The ticket that unstick.mjs opens when CI fails on main. While main is red nothing lands, so everything waits for it. */
@@ -216,7 +216,7 @@ const workOf = ({ role, issue, pr }) => (issue || pr ? `${issue ?? '-'}/${pr ?? 
 /**
  * Work whose newest runs crashed, for example before the model started. Such a run cannot put its ticket to rest itself.
  * @param {object[]} runs finished agent runs as GitHub lists them, newest first
- * @returns {Map<string, { role, issue, pr, count: number, last: number }>} crashes in a row and the time of the newest
+ * @returns {Map<string, { role, issue, pr, count: number, started: number, last: number }>} crashes in a row, and when the newest began and ended
  */
 export function crashesOf(runs) {
   const crashes = new Map();
@@ -228,7 +228,7 @@ export function crashesOf(runs) {
     if (!work.role || recovered.has(key) || !CRASHED.includes(r.conclusion)) continue;
     const known = crashes.get(key);
     if (known) known.count++;
-    else crashes.set(key, { ...work, count: 1, last: Date.parse(r.updated_at) });
+    else crashes.set(key, { ...work, count: 1, started: Date.parse(r.created_at), last: Date.parse(r.updated_at) });
   }
   return crashes;
 }

@@ -4,7 +4,7 @@
 // Usage: GH_TOKEN=... GITHUB_REPOSITORY=owner/name node tools/orchestrator/fields.mjs [--dry-run]
 import { appendFileSync } from 'node:fs';
 import { api } from './gh.mjs';
-import { EPIC, EPICS, epicTitleOf } from './epics.mjs';
+import { EPIC, EPICS, epicTitleOf, partOf } from './epics.mjs';
 
 /** The milestone of a ticket that fits under no milestone of its epic: the agents and their tools. */
 export const DEFAULT_MILESTONE = 'M0 Foundation';
@@ -43,11 +43,11 @@ const majority = (titles) => {
 
 /**
  * The milestone a ticket gets: the one of its epic (on GitHub, else by the rules of epics.mjs), else the one most of the
- * epic's tickets have, else DEFAULT_MILESTONE. Only milestones that exist count; null when none does.
+ * epic's tickets have, else DEFAULT_MILESTONE. A later part of an epic follows the rule of the first. Only milestones that exist count; null when none does.
  */
 export function milestoneOf(issue, { byNumber, children, milestones }) {
   const epic = issue.labels.includes(EPIC) ? issue : byNumber.get(issue.parent);
-  const rule = (title) => EPICS.find((e) => e.title === title)?.milestone;
+  const rule = (title) => EPICS.find((e) => e.title === partOf(title ?? '').title)?.milestone;
   const own = epic ? (children.get(epic.number) ?? []).map((n) => byNumber.get(n)?.milestone) : [];
   const options = [epic && epic !== issue ? epic.milestone : null, rule(epic?.title ?? epicTitleOf(issue)), majority(own), DEFAULT_MILESTONE];
   return options.find((m) => m && milestones.has(m)) ?? null;

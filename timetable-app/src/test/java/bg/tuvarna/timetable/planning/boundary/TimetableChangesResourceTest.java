@@ -137,13 +137,10 @@ class TimetableChangesResourceTest {
   }
 
   @Test
-  void another_dataset_or_an_unsolved_run_is_400() {
+  void an_unsolved_run_is_400() {
     UUID dataset = importSample();
     List<Lesson> lessons = lessons(dataset);
     UUID run = solved(dataset, null, placed(lessons.get(0), 0));
-    UUID foreign = solved(importSample(), null);
-
-    changes(run, foreign).then().statusCode(400).body("detail", containsString("друг импорт"));
 
     UUID solving = UUID.randomUUID();
     store.create(run(solving, dataset));
@@ -152,6 +149,92 @@ class TimetableChangesResourceTest {
     store.finish(failed, RunStatus.FAILED, OffsetDateTime.now(ZoneOffset.UTC), null, null, "boom");
     changes(run, solving).then().statusCode(400).body("detail", containsString("завършени"));
     changes(run, failed).then().statusCode(400).body("detail", containsString("завършени"));
+  }
+
+  @Test
+  void a_run_from_another_import_is_compared_with_its_source_by_content() {
+    UUID older = importSample();
+    UUID corrected = importOf(Fixtures.correctedSampleJson());
+    List<Lesson> before = card(older);
+    List<Lesson> after = card(corrected);
+    // Row 4 is a twin of the removed row 0, and no place of the new run belongs to it. The others
+    // follow with the ids moved on.
+    Lesson partTime =
+        lessons(older).stream()
+            .filter(TimetableChangesResourceTest::dated)
+            .findFirst()
+            .orElseThrow();
+    UUID source =
+        solved(
+            older,
+            null,
+            placed(before.get(4), 0),
+            placed(before.get(1), 1),
+            placed(before.get(2), 2),
+            placed(partTime, 0));
+    UUID run = solved(corrected, source, placed(after.get(0), 1), placed(after.get(1), 3));
+
+    changes(run, null)
+        .then()
+        .statusCode(200)
+        .body("against", equalTo(source.toString()))
+        .body("lines", hasSize(2))
+        .body("lines.find { it.kind == 'REMOVED' }.lessonId", equalTo(before.get(4).getId()))
+        .body("lines.find { it.kind == 'MOVED' }.lessonId", equalTo(after.get(1).getId()));
+  }
+
+  @Test
+  void the_classes_recognised_in_another_import_are_counted() {
+    UUID older = importSample();
+    UUID corrected = importOf(Fixtures.correctedSampleJson());
+    UUID run = solved(older, null);
+
+    matches(run, corrected)
+        .then()
+        .statusCode(200)
+        .body("timetableId", equalTo(run.toString()))
+        .body("datasetId", equalTo(corrected.toString()))
+        .body("recognised", equalTo(250))
+        .body("added", equalTo(0))
+        .body("removed", equalTo(1));
+    matches(solved(corrected, null), older)
+        .then()
+        .statusCode(200)
+        .body("recognised", equalTo(250))
+        .body("added", equalTo(1))
+        .body("removed", equalTo(0));
+    matches(run, older)
+        .then()
+        .statusCode(200)
+        .body("recognised", equalTo(251))
+        .body("added", equalTo(0))
+        .body("removed", equalTo(0));
+  }
+
+  @Test
+  void the_count_names_in_bulgarian_what_is_missing_or_not_solved() {
+    UUID dataset = importSample();
+    UUID run = solved(dataset, null);
+    UUID solving = UUID.randomUUID();
+    store.create(run(solving, dataset));
+
+    matches(UUID.randomUUID(), dataset)
+        .then()
+        .statusCode(404)
+        .body("detail", containsString("Няма разпис"));
+    matches(run, UUID.randomUUID())
+        .then()
+        .statusCode(404)
+        .body("detail", containsString("или импорт"));
+    matches(solving, dataset)
+        .then()
+        .statusCode(409)
+        .body("detail", containsString("завършен разпис"));
+    given()
+        .get("/api/timetables/" + run + "/class-matches")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString("Посочете импорт"));
   }
 
   @Test
@@ -172,11 +255,32 @@ class TimetableChangesResourceTest {
     return request.get("/api/timetables/" + id + "/changes");
   }
 
+  private static Response matches(UUID id, UUID dataset) {
+    return given()
+        .queryParam("datasetId", dataset.toString())
+        .get("/api/timetables/" + id + "/class-matches");
+  }
+
+  /** The weekly classes of the perfokarta that is corrected, in the order of the import. */
+  private List<Lesson> card(UUID dataset) {
+    return lessons(dataset).stream()
+        .filter(lesson -> lesson.getId().startsWith(Fixtures.CORRECTED_CARD + "/r"))
+        .toList();
+  }
+
+  private static boolean dated(Lesson lesson) {
+    return slot(lesson, 0).date() != null;
+  }
+
   private static UUID importSample() {
+    return importOf(Fixtures.sampleJson());
+  }
+
+  private static UUID importOf(String export) {
     return UUID.fromString(
         given()
             .contentType(ContentType.JSON)
-            .body(Fixtures.sampleJson())
+            .body(export)
             .post("/api/datasets")
             .then()
             .statusCode(201)
@@ -203,7 +307,9 @@ class TimetableChangesResourceTest {
         lesson.getId(),
         timeslot.day(),
         timeslot.startHour(),
-        lesson.getCandidateRooms().get(0).id());
+        lesson.getCandidateRooms().get(0).id(),
+        false,
+        timeslot.date());
   }
 
   private UUID solved(UUID dataset, UUID source, Assignment... assignments) {

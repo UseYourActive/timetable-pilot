@@ -24,17 +24,56 @@ die() { log "ERROR: $*"; exit 1; }
 # Reads one setting from timetable.env without sourcing the whole file into the shell.
 setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
 
+# Docker's own log files (#474): at most DOCKER_LOG_MAX_FILE files of DOCKER_LOG_MAX_SIZE for each container. The driver
+# has to stay json-file: the collector reads /var/lib/docker/containers/*/*-json.log (monitoring/collector/collector.yaml).
+DOCKER_LOG_MAX_SIZE=10m
+DOCKER_LOG_MAX_FILE=3
+DOCKER_CONFIG_FILE="${TIMETABLE_DOCKER_CONFIG_FILE:-/etc/docker/daemon.json}"
+
+# Writes the log limits into the configuration of the Docker daemon, keeps every other key, and restarts Docker only
+# when a setting changed. Containers that exist already keep their old settings until they are created again.
+limit_docker_logs() {
+  local file="$DOCKER_CONFIG_FILE" old='{}' new
+  if [ -e "$file" ]; then
+    # An empty file is an empty configuration, as for Docker itself.
+    old="$(jq -es 'if length == 0 then {} elif length == 1 and (.[0] | type) == "object" then .[0]
+                   else error("not one JSON object") end' "$file")" ||
+      die "$file is not valid JSON; it was left as it is and Docker was not restarted. Correct it and install again"
+  fi
+  new="$(jq --arg size "$DOCKER_LOG_MAX_SIZE" --arg files "$DOCKER_LOG_MAX_FILE" \
+    '. * {"log-driver": "json-file", "log-opts": {"max-size": $size, "max-file": $files}}' <<<"$old")" ||
+    die "cannot add the log limits to $file"
+  if jq -en --argjson old "$old" --argjson new "$new" '$old == $new' >/dev/null; then return 0; fi
+
+  mkdir -p "$(dirname "$file")"
+  rm -f "$file.new" "$file.before"
+  # Copied first, so the new file keeps the owner and the rights of the old one.
+  if [ -e "$file" ]; then cp -p "$file" "$file.before"; cp -p "$file" "$file.new"; fi
+  printf '%s\n' "$new" > "$file.new"
+  mv "$file.new" "$file"
+  if ! systemctl restart docker; then
+    # Back to the old file: Docker runs again, and the next installation tries again instead of finding nothing to do.
+    if [ -e "$file.before" ]; then mv "$file.before" "$file"; else rm -f "$file"; fi
+    systemctl reset-failed docker || true
+    systemctl restart docker || true
+    die "Docker does not start with the log limits in $file; the file is as it was before (journalctl -u docker)"
+  fi
+  rm -f "$file.before"
+  log "Docker keeps at most $DOCKER_LOG_MAX_FILE log files of $DOCKER_LOG_MAX_SIZE for each container ($file)"
+}
+
 # Settings that came after a server was installed (#318); written once, with the default, so an update of an older
 # installation finds them as a new installation would.
 ensure_settings() {
   _add_setting() { grep -q "^$1=" "$ENV_FILE" || { printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; log "added $1 to $ENV_FILE"; }; }
   _add_setting GRAFANA_ADMIN_PASSWORD "$(openssl rand -hex 24)"
+  _add_setting STATISTICS_PASSWORD "$(openssl rand -hex 24)"
   _add_setting TIMETABLE_MONITORING 1
   _add_setting TIMETABLE_MONITORING_MIN_MB "$MONITORING_MIN_MB"
 }
 
 # The written limit (#318, docs/operations/server.md): the application needs up to 1.5 GB, the monitoring at most
-# its limits of 1.3 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
+# its limits of 1.4 GB, the system and Docker about 0.5 GB. A "4 GB" machine reports a little less than 4096 MB.
 MONITORING_MIN_MB=3500
 
 # Whether the monitoring runs (#318): TIMETABLE_MONITORING=1 and at least TIMETABLE_MONITORING_MIN_MB of memory.
@@ -49,11 +88,13 @@ monitoring_on() {
 }
 
 # docker compose for one release directory and one image version, with the profile monitoring when it is on.
+# The profile is given as COMPOSE_PROFILES, which compose.yaml also reads: only then db counts its queries and Keycloak
+# has metrics (#316).
 compose_in() {
-  local dir="$1" version="$2" profile=(); shift 2
-  if monitoring_on; then profile=(--profile monitoring); fi
-  TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
-    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "${profile[@]}" "$@"
+  local dir="$1" version="$2" profiles=""; shift 2
+  if monitoring_on; then profiles=monitoring; fi
+  COMPOSE_PROFILES="$profiles" TIMETABLE_VERSION="$version" docker compose --project-name timetable --env-file "$ENV_FILE" \
+    --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/deploy/compose.server.yaml" "$@"
 }
 
 # The services of the profile monitoring, one per line, read from the Compose files of the release, so a service that

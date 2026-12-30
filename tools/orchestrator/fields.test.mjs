@@ -33,6 +33,11 @@ test('an epic without a milestone gets the one of its rule, else the one most of
   assert.deepEqual(run(issues).milestone, [{ number: 100, title: 'Thesis document' }, { number: 101, title: 'M4 Exams' }, { number: 4, title: 'M4 Exams' }]);
 });
 
+test('a later part of an epic gets the milestone of the first, also without tickets (#864)', () => {
+  const issues = [epic(100, 'Epic: diploma thesis, part 2'), epic(101, 'Epic: exam schedules, part 3'), issue(1, { parent: 101 })];
+  assert.deepEqual(run(issues).milestone, [{ number: 100, title: 'Thesis document' }, { number: 101, title: 'M4 Exams' }, { number: 1, title: 'M4 Exams' }]);
+});
+
 test('no matching milestone: the default one, and when even that is missing the field stays empty with a reason', () => {
   const issues = [epic(100, 'Epic: online', { milestone: 'Gone' }), issue(1, { parent: 100 }), issue(2, { labels: ['idea'] })];
   assert.deepEqual(run(issues).milestone, [{ number: 1, title: 'M0 Foundation' }, { number: 2, title: 'M0 Foundation' }]);

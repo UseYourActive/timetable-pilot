@@ -6,12 +6,19 @@ import static bg.tuvarna.timetable.commons.boundary.Roles.STAFF;
 import bg.tuvarna.timetable.api.TeachersApi;
 import bg.tuvarna.timetable.api.model.AvailabilitySlot;
 import bg.tuvarna.timetable.api.model.TeacherAvailability;
+import bg.tuvarna.timetable.api.model.TeacherCommitmentDecision;
+import bg.tuvarna.timetable.api.model.TeacherWeeklyCommitments;
+import bg.tuvarna.timetable.api.model.Weekday;
+import bg.tuvarna.timetable.api.model.WeeklyCommitment;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.planning.control.AvailabilityStore;
+import bg.tuvarna.timetable.planning.control.TeacherCommitments;
 import bg.tuvarna.timetable.planning.entity.Availability;
+import bg.tuvarna.timetable.planning.entity.LiftedCommitment;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import jakarta.annotation.security.RolesAllowed;
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -22,19 +29,21 @@ public class TeachersResource implements TeachersApi {
 
   private final AvailabilityStore store;
   private final DatasetService datasets;
+  private final TeacherCommitments commitments;
 
-  public TeachersResource(AvailabilityStore store, DatasetService datasets) {
+  public TeachersResource(
+      AvailabilityStore store, DatasetService datasets, TeacherCommitments commitments) {
     this.store = store;
     this.datasets = datasets;
+    this.commitments = commitments;
   }
 
   @Override
   public List<TeacherAvailability> listTeacherAvailability() {
     Map<String, List<bg.tuvarna.timetable.planning.entity.AvailabilitySlot>> byName =
         new TreeMap<>();
-    datasets.list().stream()
-        .findFirst()
-        .flatMap(newest -> datasets.load(newest.id()))
+    datasets
+        .newest()
         .ifPresent(result ->
             result.teachers().stream()
                 .map(Teacher::name)
@@ -55,6 +64,39 @@ public class TeachersResource implements TeachersApi {
             .toList();
     String name = body.getTeacher().trim();
     return dto(name, store.replace(name, slots));
+  }
+
+  @Override
+  public List<TeacherWeeklyCommitments> listTeacherCommitments() {
+    return commitments.all().entrySet().stream()
+        .map(e ->
+            new TeacherWeeklyCommitments()
+                .teacher(e.getKey())
+                .commitments(e.getValue().stream().map(TeachersResource::dto).toList()))
+        .toList();
+  }
+
+  @Override
+  public WeeklyCommitment updateTeacherCommitment(TeacherCommitmentDecision body) {
+    LiftedCommitment wanted =
+        new LiftedCommitment(
+            body.getTeacher(),
+            DayOfWeek.valueOf(body.getDay().name()),
+            LocalTime.parse(body.getFrom()),
+            LocalTime.parse(body.getTo()));
+    return dto(commitments.decide(wanted, body.getLifted()));
+  }
+
+  private static WeeklyCommitment dto(TeacherCommitments.Decided decided) {
+    var commitment = decided.commitment();
+    return new WeeklyCommitment()
+        .day(Weekday.fromValue(commitment.day().name()))
+        .from(commitment.from().toString())
+        .to(commitment.to().toString())
+        .kind(commitment.kind())
+        .notes(commitment.notes())
+        .liftable(commitment.liftable())
+        .lifted(decided.lifted());
   }
 
   private static TeacherAvailability dto(

@@ -12,7 +12,7 @@ Each step that creates a token of the App names the rights its script needs with
 
 | Workflow | Step | Rights | Calls that need the write rights |
 | --- | --- | --- | --- |
-| `agent.yml` | `app` | contents: write, issues: read, pull-requests: read, workflows: write | contents: `git push` of the branch (`checkpoint.sh`); workflows: `git push` of commits that change workflow files |
+| `agent.yml` | `app` | contents: write, issues: read, pull-requests: read, workflows: write | contents: `git push` of the branch (`checkpoint.sh` with `push.sh`); workflows: `git push` of commits that change workflow files |
 | `agent.yml` | `reader` | actions: read, checks: read, contents: read, issues: write, pull-requests: read | issues: only for the role `ticket-writer`, which creates and links tickets (`gh issue create`, `POST /issues/{n}/sub_issues`); every other role gets `read` |
 | `agent.yml` | `last` | actions: write, contents: write, issues: write, pull-requests: write, statuses: write, workflows: write | actions: `POST /actions/workflows/orchestrator.yml/dispatches`; contents: `git push` of the branch, and for the run record `POST /git/trees`, `POST /git/commits`, `POST /git/refs`, `PUT /contents/{path}` on the data branch; issues: `POST /issues`, `PATCH /issues/{n}`, `POST /issues/{n}/comments`, `PATCH /issues/comments/{id}`, `POST` and `DELETE /issues/{n}/labels`; pull-requests: `POST /pulls`, `PATCH /pulls/{n}`, `POST /pulls/{n}/reviews`; statuses: `POST /statuses/{sha}` (the verdict of a reviewer); workflows: `git push` of commits that change workflow files |
 | `agent-eval.yml` | `app` | contents: write | contents: `PUT /contents/{path}` on the data branch |

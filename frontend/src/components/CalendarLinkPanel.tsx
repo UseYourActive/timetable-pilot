@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { CalendarLink } from '../api/client';
 
 /** The full address of a calendar; the server gives it relative to itself. */
-export function calendarAddress(link: CalendarLink, origin: string = window.location.origin): string {
+export function calendarAddress(link: CalendarLink, origin: string = globalThis.location.origin): string {
   return new URL(link.url, origin).toString();
 }
 

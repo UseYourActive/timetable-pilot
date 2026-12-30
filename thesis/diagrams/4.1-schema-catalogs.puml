@@ -1,7 +1,7 @@
 @startuml
 !include style.iuml
 ' Физическа схема: каталози и настройки без външни ключове. Генерирано от миграциите: node tools/thesis/schema.mjs --write
-' латиница: table PK FK room id room_type capacity has_projector has_pc department app_setting setting_key value student faculty_number group_key teacher_availability teacher_name day hour kind non_teaching_day name first_day last_day
+' латиница: table PK FK room id room_type capacity has_projector has_pc department confirmed closed closed_reason app_setting setting_key value student faculty_number group_key teacher_availability teacher_name day hour kind lifted_commitment start_time end_time non_teaching_day name first_day last_day
 hide circle
 hide methods
 class room <<table>> {
@@ -11,6 +11,9 @@ class room <<table>> {
   {field} has_projector : BOOLEAN
   {field} has_pc : BOOLEAN
   {field} department : VARCHAR(20) [0..1]
+  {field} confirmed : BOOLEAN
+  {field} closed : BOOLEAN
+  {field} closed_reason : VARCHAR(200) [0..1]
 }
 class app_setting <<table>> {
   {field} setting_key : VARCHAR(100) {PK}
@@ -26,6 +29,12 @@ class teacher_availability <<table>> {
   {field} hour : INTEGER {PK}
   {field} kind : VARCHAR(12)
 }
+class lifted_commitment <<table>> {
+  {field} teacher_name : VARCHAR(200) {PK}
+  {field} day : VARCHAR(10) {PK}
+  {field} start_time : VARCHAR(5) {PK}
+  {field} end_time : VARCHAR(5) {PK}
+}
 class non_teaching_day <<table>> {
   {field} id : BIGSERIAL {PK}
   {field} name : VARCHAR(200)
@@ -35,6 +44,7 @@ class non_teaching_day <<table>> {
 room -[hidden]-> teacher_availability
 app_setting -[hidden]-> student
 student -[hidden]-> non_teaching_day
+teacher_availability -[hidden]-> lifted_commitment
 legend bottom
 PK първичен ключ, FK външен ключ, [0..1] допуска NULL
 endlegend

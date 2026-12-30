@@ -15,10 +15,14 @@ import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.OutboxEvent;
+import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.settings.control.CalendarStore;
+import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
+import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -27,6 +31,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -53,6 +58,7 @@ class MoveResourceTest {
   @Inject TimetableService service;
   @Inject ObjectMapper mapper;
   @Inject ExportFileStore exportFiles;
+  @Inject CalendarStore calendar;
   @Inject EntityManager entityManager;
 
   private UUID datasetId;
@@ -241,6 +247,26 @@ class MoveResourceTest {
   }
 
   @Test
+  void after_a_new_non_teaching_day_the_old_export_file_is_not_served() {
+    UUID id = solved(solutionJson);
+    exportFiles.save(html(id, "<p>old file</p>"));
+    markEventsHandled(id);
+    assertThat(export(id)).isEqualTo("<p>old file</p>");
+    AcademicCalendar before = calendar.calendar();
+    try {
+      calendar.replace(List.of(NonTeachingDay.of("Ректорски ден", LocalDate.of(2026, 9, 9), null)));
+      assertThat(export(id)).startsWith("<!DOCTYPE html>");
+
+      // Once the export service has handled the event of the change, its file is served again.
+      exportFiles.save(html(id, "<p>new file</p>"));
+      markEventsHandled(id);
+      assertThat(export(id)).isEqualTo("<p>new file</p>");
+    } finally {
+      calendar.replace(before.days());
+    }
+  }
+
+  @Test
   void only_a_saved_move_writes_an_event() {
     UUID id = solved(solutionJson);
     assertThat(store.events(id)).hasSize(1);
@@ -394,6 +420,102 @@ class MoveResourceTest {
   @Test
   void an_unknown_timetable_is_404() {
     move(UUID.randomUUID(), body(first.getId(), "MONDAY", 1, null, 0, true)).then().statusCode(404);
+  }
+
+  @Test
+  void the_rooms_of_a_class_are_its_candidates_and_a_free_one_is_accepted_by_a_preview() {
+    UUID id = solved(solutionJson);
+    List<String> candidates =
+        second.getCandidateRooms().stream().map(room -> room.id()).sorted().toList();
+
+    JsonPath rooms = rooms(id, second.getId(), slotB).then().statusCode(200).extract().jsonPath();
+
+    // The only other class is on another day, so every room is free, the one of the class too.
+    assertThat(rooms.getList("id", String.class)).isEqualTo(candidates);
+    assertThat(rooms.getList("free", Boolean.class)).containsOnly(true);
+    assertThat(rooms.getList("type", String.class)).doesNotContainNull();
+    assertThat(rooms.getList("capacity", Integer.class)).allMatch(seats -> seats > 0);
+    move(id, body(second.getId(), null, null, otherRoomB, 0, true)).then().statusCode(200);
+    assertUnchanged(id);
+  }
+
+  @Test
+  void a_room_that_a_second_class_has_at_that_time_is_not_free_and_comes_last() throws Exception {
+    // Two classes that may use the same room, which is not shared, and may start at the same time.
+    Timetable timetable = service.solution(solved("[]")).orElseThrow();
+    for (Lesson a : timetable.getLessons()) {
+      for (Lesson b : timetable.getLessons()) {
+        Room common =
+            a.getCandidateRooms().stream()
+                .filter(room -> !room.isShared() && b.getCandidateRooms().contains(room))
+                .findFirst()
+                .orElse(null);
+        if (a == b
+            || common == null
+            || b.getCandidateRooms().size() < 2
+            || a.getHours() != b.getHours()
+            || !a.getWeeks().overlaps(b.getWeeks())
+            || a.getCandidateTimeslots().getFirst().isDated()
+            || b.getCandidateTimeslots().getFirst().isDated()) {
+          continue;
+        }
+        Timeslot slot = a.getCandidateTimeslots().getFirst();
+        UUID id = solved(mapper.writeValueAsString(List.of(assignment(a, slot, common.id()))));
+
+        JsonPath rooms = rooms(id, b.getId(), slot).then().statusCode(200).extract().jsonPath();
+
+        assertThat(rooms.getList("findAll { !it.free }.id", String.class))
+            .containsExactly(common.id());
+        assertThat(rooms.getString("[-1].id")).isEqualTo(common.id());
+        return;
+      }
+    }
+    throw new AssertionError("no two classes of the sample may use the same room");
+  }
+
+  @Test
+  void the_rooms_of_a_class_are_400_with_the_reason_for_a_wrong_question() {
+    UUID id = solved(solutionJson);
+    String lesson = first.getId();
+
+    assertRoomsRefused(
+        id, Map.of("lessonId", "no/such", "day", "MONDAY", "startHour", 1), "Няма занятие no/such");
+    assertRoomsRefused(
+        id, Map.of("lessonId", lesson, "day", "FUNDAY", "startHour", 1), "Няма ден FUNDAY");
+    assertRoomsRefused(
+        id, Map.of("lessonId", lesson, "day", "MONDAY", "startHour", 99), "Няма начален час 99");
+    assertRoomsRefused(id, Map.of("day", "MONDAY", "startHour", 1), "Посочете");
+    assertRoomsRefused(id, Map.of("lessonId", lesson, "startHour", 1), "Посочете");
+    assertRoomsRefused(id, Map.of("lessonId", lesson, "day", "MONDAY"), "Посочете");
+  }
+
+  @Test
+  void the_rooms_of_a_class_are_404_for_an_unknown_timetable_and_409_while_solving() {
+    rooms(UUID.randomUUID(), first.getId(), slotA).then().statusCode(404);
+
+    UUID solving = UUID.randomUUID();
+    store.create(run(solving));
+    rooms(solving, first.getId(), slotA)
+        .then()
+        .statusCode(409)
+        .body("detail", containsString("не е завършен успешно"));
+  }
+
+  private static io.restassured.response.Response rooms(UUID id, String lessonId, Timeslot slot) {
+    return given()
+        .queryParam("lessonId", lessonId)
+        .queryParam("day", day(slot))
+        .queryParam("startHour", slot.startHour())
+        .get(url(id) + "/lesson-rooms");
+  }
+
+  private static void assertRoomsRefused(UUID id, Map<String, ?> question, String reason) {
+    given()
+        .queryParams(question)
+        .get(url(id) + "/lesson-rooms")
+        .then()
+        .statusCode(400)
+        .body("detail", containsString(reason));
   }
 
   private static String export(UUID id) {

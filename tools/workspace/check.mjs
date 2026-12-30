@@ -7,11 +7,16 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readSections } from '../thesis/sections.mjs';
 
 const PLAYBOOK_TEST = 'tools/docs/playbooks.test.mjs';
 const ROLES_TEST = 'tools/docs/roles.test.mjs';
 const LESSONS_TEST = 'tools/docs/lessons.test.mjs';
 const WORKFLOWS_TEST = 'tools/github/workflows.test.mjs';
+const NODE_VERSION_TEST = 'tools/github/node-version.test.mjs';
+const LISTINGS_TEST = 'tools/thesis/thesis.test.mjs';
+const SCHEMA_TEST = 'tools/thesis/schema.test.mjs';
+const COUNTS_TEST = 'tools/thesis/counts.test.mjs';
 
 /** The server modules of pom.xml; api, render and requests are used by the modules after them. */
 export const SERVER_MODULES = ['timetable-api', 'timetable-render', 'timetable-requests', 'timetable-app', 'timetable-export', 'timetable-auth', 'timetable-it'];
@@ -145,11 +150,17 @@ export function toolTestsFor(file, exists = existsSync) {
   return [];
 }
 
+/** The files of which the listings of the thesis copy lines (`include=`), each once. */
+export function citedPaths(root = '.') {
+  const blocks = readSections(join(root, 'thesis', 'chapters')).flatMap((s) => s.blocks);
+  return [...new Set(blocks.filter((b) => b.include).map((b) => b.include.path))];
+}
+
 /**
- * Maps changed files to the checks that cover them. Pure apart from `exists`, so it is unit tested.
+ * Maps changed files to the checks that cover them. Pure apart from `exists`, `sources` and `cited`, so it is unit tested.
  * Each check is { name, cmd, args, cwd? }; the order is cheap first.
  */
-export function plan(files, exists = existsSync, sources = javaSources) {
+export function plan(files, exists = existsSync, sources = javaSources, cited = citedPaths) {
   const checks = [];
   const contract = files.some((f) => f.startsWith('timetable-api/'));
   const frontend = files.filter((f) => f.startsWith('frontend/') && !f.startsWith('frontend/src/api/schema.d.ts'));
@@ -165,9 +176,23 @@ export function plan(files, exists = existsSync, sources = javaSources) {
   // The roles must not repeat AGENTS.md or a playbook, and get only the tools and MCP servers the workflows give.
   const roles = playbooks || files.some((f) => /^agents\/(roles|mcp)\//.test(f)
     || ['.github/workflows/agent.yml', '.github/workflows/dependency-analysis.yml', 'tools/orchestrator/run-result.mjs'].includes(f));
+  // A listing of the thesis copies lines of a source file: a change of either can break it or make it far longer.
+  const citedFiles = new Set(files.length ? cited() : []);
+  const listings = files.some((f) => f.startsWith('thesis/chapters/') || f === 'tools/thesis/sections.mjs' || citedFiles.has(f));
+  // Section 4.1 of the thesis shows the schema and names the newest migration.
+  const schema = files.some((f) => /\/db\/migration\/[^/]+\.sql$/.test(f) || f.startsWith('thesis/chapters/'));
+  // The thesis counts the operations of the contract and the classes that depend on Timefold.
+  const counts = files.some((f) => f.endsWith('/openapi.yaml') || f.startsWith('thesis/chapters/')
+    || /^timetable-app\/src\/main\/java\/.*\/(planning|exams)\/(control|entity)\/.*\.java$/.test(f));
+  // CI and the client image must have the same major version of Node (#606).
+  const nodeVersion = workflows.length > 0 || files.some((f) => f === '.nvmrc' || f === 'frontend/Dockerfile');
   const toolTests = [...new Set([...tools.flatMap((f) => toolTestsFor(f, exists)), ...(playbooks ? [PLAYBOOK_TEST] : []), ...(roles ? [ROLES_TEST] : []),
     ...(files.some((f) => f === 'docs/lessons.md' || f.startsWith('docs/lessons/')) ? [LESSONS_TEST] : []),
-    ...(workflows.length ? [WORKFLOWS_TEST] : [])])]
+    ...(listings ? [LISTINGS_TEST] : []),
+    ...(schema ? [SCHEMA_TEST] : []),
+    ...(counts ? [COUNTS_TEST] : []),
+    ...(workflows.length ? [WORKFLOWS_TEST] : []),
+    ...(nodeVersion ? [NODE_VERSION_TEST] : [])])]
     .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });
   for (const file of shell) {
@@ -213,7 +238,7 @@ export function plan(files, exists = existsSync, sources = javaSources) {
 }
 
 const PROBLEM = [
-  /\.(java|tsx?|jsx?|mjs|js|ya?ml|sh|sql|xml)(:\[?\d+|\(\d+,\d+\)|:\d+)/, // file with line
+  /\.(java|tsx?|jsx?|mjs|js|ya?ml|sh|sql|xml|md)(:\[?\d+|\(\d+,\d+\)|:\d+)/, // file with line
   /^\[ERROR\]\s+(Tests run:|Failures:|\S+\.\S+:\d+)/, // surefire summary
   /format violations|spotless:apply/i,
   /^\[ERROR\]\s+\S+\.java\s*$/, // a file spotless would reformat
@@ -239,8 +264,35 @@ export function unableReason(output) {
   return line ? line.replace(/^\[ERROR\]\s*/, '').trim().slice(0, 200) : null;
 }
 
+/** How the Quarkus build words an artifact that is missing (`<extension>-deployment`), offline and online alike (#759). */
+const QUARKUS_MISSING = /either its POM could not be resolved/;
+
 /** Maven offline could not find an artifact that setup did not fetch: worth one try online. */
-export const missingOffline = (check, output) => check.cmd === './mvnw' && check.args.includes('-o') && /in offline mode/.test(output);
+export const missingOffline = (check, output) => check.cmd === './mvnw' && check.args.includes('-o')
+  && (/in offline mode/.test(output) || QUARKUS_MISSING.test(output));
+
+/** Why the online run after an offline one could not run either, or null when it found a problem. */
+function stillMissing(output) {
+  const line = output.split(/\r?\n/).find((l) => QUARKUS_MISSING.test(l));
+  // The goal and the phase before it would push the artifact out of the shortened reason.
+  return line ? line.replace(/^.*?(?=Failed to collect dependencies of )/, '').replace(/^\[ERROR\]\s*/, '').trim().slice(0, 200) : null;
+}
+
+/**
+ * Runs a check with `spawnOne`, once more online when Maven offline missed an artifact, and says what came out:
+ * { state: 'passed' }, { state: 'unable', reason } or { state: 'failed', out }.
+ */
+export async function runCheck(check, spawnOne) {
+  let run = await spawnOne(check);
+  // Setup does not build every module: the libraries of another one may still have to be fetched.
+  const again = run.status !== 0 && missingOffline(check, run.out);
+  if (again) run = await spawnOne({ ...check, args: check.args.filter((a) => a !== '-o') });
+  if (run.status === 0) return { state: 'passed' };
+  if (check.optional && run.error) return { state: 'passed', skipped: true };
+  // Only after a second run: one that was online from the start may miss an artifact because the changed pom is wrong.
+  const reason = unableReason(run.out) ?? (again ? stillMissing(run.out) : null);
+  return reason ? { state: 'unable', reason } : { state: 'failed', out: run.out };
+}
 
 /**
  * The result that finish.mjs reads: the state, and the tree of the checked files, so a commit of exactly
@@ -273,19 +325,22 @@ function save(result) {
   writeFileSync(RESULT_FILE, `${JSON.stringify(result, null, 2)}\n`);
 }
 
-function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf8' }).trim();
+function git(args, cwd = '.') {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
-/** Files changed against the merge base with main, plus uncommitted and untracked ones. */
-export function changedFiles(base) {
-  const ref = base ?? ['origin/main', 'main'].find((r) => spawnSync('git', ['rev-parse', '-q', '--verify', r]).status === 0);
-  const since = ref ? git('merge-base', ref, 'HEAD') : 'HEAD';
+/**
+ * Files changed against the merge base with main, plus uncommitted and untracked ones; a moved file with its old
+ * and its new name. `-z` gives the real names: without it git writes Cyrillic letters as codes in quotes.
+ */
+export function changedFiles(base, cwd = '.') {
+  const ref = base ?? ['origin/main', 'main'].find((r) => spawnSync('git', ['rev-parse', '-q', '--verify', r], { cwd }).status === 0);
+  const since = ref ? git(['merge-base', ref, 'HEAD'], cwd) : 'HEAD';
   const list = [
-    git('diff', '--name-only', since),
-    git('ls-files', '--others', '--exclude-standard'),
-  ].join('\n');
-  return [...new Set(list.split('\n').filter(Boolean))].filter((f) => !f.startsWith('.agent/'));
+    git(['diff', '--name-only', '--no-renames', '-z', since], cwd),
+    git(['ls-files', '--others', '--exclude-standard', '-z'], cwd),
+  ].join('\0');
+  return [...new Set(list.split('\0').filter(Boolean))].filter((f) => !f.startsWith('.agent/'));
 }
 
 function setupRunning() {
@@ -298,7 +353,7 @@ function setupRunning() {
 }
 
 async function main(argv) {
-  const root = git('rev-parse', '--show-toplevel');
+  const root = git(['rev-parse', '--show-toplevel']);
   process.chdir(root);
   const baseAt = argv.indexOf('--base');
   const files = changedFiles(baseAt >= 0 ? argv[baseAt + 1] : undefined);
@@ -313,7 +368,7 @@ async function main(argv) {
   const logFile = join('.run', 'check.log');
   const log = [`changed: ${files.join(' ') || '(none)'}`];
   const started = Date.now();
-  const stamp = { commit: git('rev-parse', 'HEAD'), tree: workingTree() };
+  const stamp = { commit: git(['rev-parse', 'HEAD']), tree: workingTree() };
   if (!checks.length) {
     console.log(`check ok: nothing to check for ${files.length} changed file(s)`);
     writeFileSync(logFile, log.join('\n'));
@@ -339,26 +394,12 @@ async function main(argv) {
       child.on('error', (error) => done(null, error));
       child.on('close', (status) => done(status));
     });
-  const runOne = async (original) => {
-    let check = original;
-    let run = await spawnOne(check);
-    // Setup builds only api, render and app: the libraries of another module may still have to be fetched.
-    if (run.status !== 0 && missingOffline(check, run.out)) {
-      check = { ...check, args: check.args.filter((a) => a !== '-o') };
-      run = await spawnOne(check);
-    }
-    if (run.status === 0) return true;
-    if (check.optional && run.error) {
-      log.push(`skipped: ${check.optional} is not available`);
-      return true;
-    }
-    const reason = unableReason(run.out);
-    if (reason) {
-      unable.push({ check, reason });
-      return false;
-    }
-    failed.push({ check, lines: problems(run.out.replaceAll(`${root}/`, '')) });
-    return false;
+  const runOne = async (check) => {
+    const { state, skipped, reason, out } = await runCheck(check, spawnOne);
+    if (skipped) log.push(`skipped: ${check.optional} is not available`);
+    if (state === 'unable') unable.push({ check, reason });
+    if (state === 'failed') failed.push({ check, lines: problems(out.replaceAll(`${root}/`, '')) });
+    return state === 'passed';
   };
   // The client checks run in order (the type check needs the generated client); the rest in parallel.
   const chain = async (list) => {

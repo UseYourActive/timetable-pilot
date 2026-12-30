@@ -2,7 +2,7 @@ name: Docs site
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'site/**', 'tools/docs/**', 'thesis/**', 'tools/thesis/**', '.github/actions/thesis/**', 'timetable-app/src/main/resources/db/migration/**', '.github/workflows/pages.yml']
+    paths: ['docs/**', 'site/**', 'tools/docs/**', 'thesis/**', 'tools/thesis/**', '.github/actions/thesis/**', 'timetable-app/src/main/resources/db/migration/**', '.nvmrc', '.github/workflows/pages.yml']
   # Also started every day by the pulse (tools/orchestrator/pulse.mjs), so the status page is fresh without a commit to main
   workflow_dispatch:
 permissions:
@@ -17,12 +17,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.again.outputs.page_url || steps.deploy.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: site/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
       # The newest thesis.pdf and thesis.docx of main for the thesis page (tools/docs/thesis.mjs). When they cannot be
       # built, the rest of the site is still published, and the page says which file is missing.
       - name: Build the thesis
@@ -39,6 +39,16 @@ jobs:
       # artifact of the first attempt, and deploy-pages refuses a run with two artifacts of the same name.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with: { path: site/.vitepress/dist, name: 'github-pages-${{ github.run_attempt }}' }
+      # deploy-pages looks for the artifact once, half a second after the upload, and GitHub sometimes does not list it yet
+      # (#917). So a failed first try waits a minute and deploys the same artifact again; that second try decides.
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }
+      - name: Wait before the second try
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with: { artifact_name: 'github-pages-${{ github.run_attempt }}' }

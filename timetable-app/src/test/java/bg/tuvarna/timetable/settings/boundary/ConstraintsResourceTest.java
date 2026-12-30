@@ -43,7 +43,11 @@ class ConstraintsResourceTest {
         .body("find { it.id == 'room-conflict' }.level", equalTo("HARD"))
         .body("find { it.id == 'room-conflict' }.weight", equalTo(1))
         .body("find { it.id == 'exam-spread' }.solver", equalTo("EXAM"))
-        .body("find { it.id == 'exam-spread' }.level", equalTo("SOFT"));
+        .body("find { it.id == 'exam-spread' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'exam-room-weekly-class' }.level", equalTo("HARD"))
+        .body("find { it.id == 'exam-room-weekly-class' }.weight", equalTo(1))
+        .body("find { it.id == 'exam-teacher-weekly-class' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'exam-teacher-weekly-class' }.weight", equalTo(20));
   }
 
   @Test
@@ -60,5 +64,50 @@ class ConstraintsResourceTest {
         .body("find { it.id == 'lectures-only-day' }.defaultLevel", equalTo("SOFT"))
         .body("find { it.id == 'exam-teacher-unwanted' }.weight", equalTo(10))
         .body("find { it.id == 'teacher-gaps' }.weight", equalTo(1));
+  }
+
+  @Test
+  void the_rule_against_single_class_days_has_its_number_level_weight_and_description() {
+    // application.properties: timetable.constraints.single-class-day.weight=5
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'single-class-day' }.specRule", equalTo("R17"))
+        .body("find { it.id == 'single-class-day' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'single-class-day' }.weight", equalTo(5))
+        .body(
+            "find { it.id == 'single-class-day' }.description",
+            equalTo("Ден само с едно занятие за група"));
+  }
+
+  @Test
+  void the_rule_against_short_nights_has_its_number_level_weight_and_description() {
+    // application.properties: timetable.constraints.short-night.weight=5
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'short-night' }.specRule", equalTo("R18"))
+        .body("find { it.id == 'short-night' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'short-night' }.weight", equalTo(5))
+        .body(
+            "find { it.id == 'short-night' }.description",
+            equalTo("Начало в 7:15 след ден, завършил в 19:00 или по-късно, за група"));
+  }
+
+  @Test
+  void the_rule_against_changes_of_building_has_its_number_level_weight_and_description() {
+    // application.properties: timetable.constraints.building-change.weight=1
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'building-change' }.specRule", equalTo("R19"))
+        .body("find { it.id == 'building-change' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'building-change' }.weight", equalTo(1))
+        .body(
+            "find { it.id == 'building-change' }.description",
+            equalTo("Смяна на сграда между две поредни занятия на група или преподавател"));
   }
 }

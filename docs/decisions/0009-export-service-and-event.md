@@ -71,26 +71,51 @@ An exporter reports its failure to the event (`ExportFailures`) instead of throw
 With the defaults the last try is about 85 minutes after the first. A try may take 10 minutes
 (transaction timeout), so a server that accepts calls but does not answer counts as a failed try too.
 
-One timetable can have several events, because a move by hand writes one too. An event is not claimed
-while an older one of the same timetable is due or in work: with two instances the slower one could
-otherwise store the classes from before the move over the newer files. An older event that waits for
-its next try blocks nothing, since that try reads the classes saved by then.
+One timetable or exam schedule can have several events, because a move by hand writes one too. An event
+is not claimed while an older one of the same timetable or exam schedule (#868) is due or in work: with
+two instances the slower one could otherwise store the classes or exams from before the move over the
+newer files. An older event that waits for its next try blocks nothing, since that try reads what is
+saved by then.
 
 ### A change by hand announces itself too (ticket #533)
 
 `TimetableStore.saveEdit` writes a `planning-finished` event in the transaction that saves a move, so
 the exporters write the HTML and calendar files again; keys and UIDs stay. A preview and a refused move
 save nothing and write no event; pins are saved with `savePins`, which writes none, because no file
-shows them.
+shows them. `ExamStore.saveEdit` does the same for a moved exam with an `exam-planning-finished` event
+(ticket #868).
+
+### Changed dates announce themselves too (ticket #543)
+
+The calendars hold fixed dates, and the part-time sheets shade the free days, so both are old once the
+first teaching day, the part-time period or the academic calendar changes. `SettingsStore` and
+`CalendarStore` then fire `SettingsChanged`; `ChangedDatesObserver` hears it inside the transaction of
+the change and writes one `planning-finished` event for every solved timetable that is a draft or
+published. The change and the events are stored together or not at all. Cancelled, failed and unfinished
+runs get none. Equal values fire no `SettingsChanged`, so pressing „Запази“ again exports nothing; one
+save that changes several dates writes one event per timetable. The UID of a weekly class names its
+teaching week, not its date, so a moved term start moves the events that subscribers already have.
+Exam calendars are not written again: an exam keeps its date.
+
+### A class that is not held on a date announces itself too (ticket #887)
+
+The calendars show such a class as a cancelled event. Recording or withdrawing it fires
+`CancellationsChanged` with the dataset; `ChangedDatesObserver` hears it inside the transaction and
+writes one `planning-finished` event for every solved draft and the published timetable of that
+dataset, because the record belongs to the dataset and a draft's files are served once it is
+published. Record and events are stored together or not at all. A repeated request that changes
+nothing fires nothing, and timetables of other datasets get no event.
 
 ### Storage
 
 Each exporter stores its result in `export_file` (timetable id, format, media type, content, created
 at), unique per timetable and format. `GET /api/timetables/{id}/export` without a filter serves the
-stored HTML file when there is one, and renders it live otherwise or when a filter is set. For a
-timetable edited by hand the stored file counts only when all its events are `HANDLED`; until then the
-export is rendered from the saved classes. The old file is not deleted at the move, because an export
-that is running at that moment could store it once more.
+stored HTML file when there is one, and renders it live otherwise or when a filter is set. Every
+change after the end of the run (a move, other dates, a class recorded as not held on a date or that
+record withdrawn) writes an event, so for a timetable with more than one event the stored file counts
+only when all of them are `HANDLED`; until then the export is rendered from the saved classes and
+dates. The old file is not deleted at the change, because an export that is running at that moment
+could store it once more.
 
 The calendar exporter (ticket #40) writes several files per run, so it observes `PlanningFinished`
 itself instead of implementing `Exporter`: one iCalendar file per group and per teacher in

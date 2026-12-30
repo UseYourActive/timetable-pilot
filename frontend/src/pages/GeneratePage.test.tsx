@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type DatasetSummary, type TimetableStatus } from '../api/client';
+import { timetableLabel } from '../lib/format';
 import { GeneratePage } from './GeneratePage';
 
 const dataset = { id: 'd1', name: 'АИ СИТ', lessons: 251 } as DatasetSummary;
@@ -50,6 +51,69 @@ describe('GeneratePage', () => {
     expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd1', timeLimitSeconds: 60 } });
   });
 
+  const university = { id: 'd2', name: 'Целият университет', lessons: 2437 } as DatasetSummary;
+  const timeField = () => screen.getByRole('spinbutton', { name: 'Време (секунди)' });
+  function choose(name: RegExp) {
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Данни' }));
+    fireEvent.click(screen.getByRole('option', { name }));
+  }
+
+  it('suggests a time for the chosen data, follows a change of the data and sends the suggestion (#600)', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show({ datasets: [dataset, university] });
+    expect(timeField()).toHaveValue(60);
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 251 занятия: 1 мин');
+    choose(/Целият университет/);
+    expect(timeField()).toHaveValue(600);
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 10 мин');
+    choose(/АИ СИТ/);
+    expect(timeField()).toHaveValue(60);
+    choose(/Целият университет/);
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd2', timeLimitSeconds: 600 } });
+  });
+
+  it('keeps the typed time when other data is chosen, and sends it (#600)', () => {
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    show({ datasets: [dataset, university] });
+    fireEvent.change(timeField(), { target: { value: '30' } });
+    choose(/Целият университет/);
+    expect(timeField()).toHaveValue(30);
+    expect(timeField()).toHaveAccessibleDescription('Предложено за 2437 занятия: 10 мин');
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', { body: { datasetId: 'd2', timeLimitSeconds: 30 } });
+  });
+
+  it('leaves an emptied time empty when other data is chosen, and the error replaces the hint (#600)', () => {
+    show({ datasets: [dataset, university] });
+    fireEvent.change(timeField(), { target: { value: '' } });
+    choose(/Целият университет/);
+    expect(timeField()).toHaveValue(null);
+    expect(timeField()).toHaveAccessibleDescription('Въведете цяло число от 1 до 3600.');
+    expect(screen.queryByText(/^Предложено/)).not.toBeInTheDocument();
+  });
+
+  it('suggests nothing while the data loads, then takes the suggestion of the data that came (#600)', () => {
+    const page = (datasets: DatasetSummary[], loaded: boolean) => (
+      <GeneratePage
+        datasets={datasets}
+        loaded={loaded}
+        runs={[]}
+        onSelectRun={() => undefined}
+        onChanged={() => undefined}
+      />
+    );
+    const { rerender } = render(page([], false));
+    expect(timeField()).toHaveValue(60);
+    expect(timeField()).toBeDisabled();
+    expect(screen.queryByText(/Предложено/)).not.toBeInTheDocument();
+    rerender(page([university], true));
+    expect(timeField()).toHaveValue(600);
+    rerender(page([], true));
+    expect(screen.getByText('Първо импортирайте перфокарти.')).toBeInTheDocument();
+    expect(screen.queryByText(/Предложено/)).not.toBeInTheDocument();
+  });
+
   it('sends the time typed after the field was emptied', () => {
     const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
     show();
@@ -83,6 +147,18 @@ describe('GeneratePage', () => {
       'Разписът не беше стартиран. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.',
     );
     expect(screen.queryByText(/HTTP 500|Internal Server Error/)).not.toBeInTheDocument();
+  });
+
+  it('shows the request number of a start that failed (#383)', async () => {
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: {},
+      response: new Response(null, { status: 500, headers: { 'X-Request-Id': '3f2b8c1e-0000-4000-8000-000000000001' } }),
+    });
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^Разписът не беше стартиран\. .* Номер на заявката: 3f2b8c1e-0000-4000-8000-000000000001\.$/,
+    );
   });
 
   it('says in Bulgarian that there is no connection when starting a run cannot reach the server', async () => {
@@ -140,6 +216,33 @@ describe('GeneratePage', () => {
   it('keeps the form when a later refresh fails but the datasets are known', () => {
     show({ loadError: 'Няма връзка със сървъра.' });
     expect(screen.getByRole('button', { name: 'Генерирай' })).toBeInTheDocument();
+  });
+
+  it('warns above the table that a running timetable is no longer followed, and keeps the table (#570)', () => {
+    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+    const solving = { ...NEW, status: 'SOLVING' } as TimetableStatus;
+    show({ runs: [solving], loadError: 'Няма връзка със сървъра.' });
+    const warning = screen.getByRole('alert');
+    expect(warning).toHaveTextContent(
+      'Състоянието не може да бъде обновено; показано е последното известно. Няма връзка със сървъра.',
+    );
+    expect(warning).toHaveClass('MuiAlert-colorWarning');
+    expect(warning.compareDocumentPosition(screen.getByRole('table'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole('button', { name: 'Спри' })).toBeEnabled();
+  });
+
+  it('says at the form that only the datasets are old, not that the runs are (#570)', () => {
+    show({ runs: [NEW], loadError: 'Няма връзка.', datasetsError: 'Няма връзка.' });
+    const warning = screen.getByRole('alert');
+    expect(warning).toHaveTextContent(
+      'Списъкът с данни не може да бъде обновен; показан е последният известен. Няма връзка.',
+    );
+    expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled();
+  });
+
+  it('shows only the present error when there are runs but no datasets (#570)', () => {
+    show({ datasets: [], loaded: false, runs: [NEW], loadError: 'Няма връзка със сървъра.' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Данните не могат да бъдат заредени. Няма връзка със сървъра.');
   });
 
   it('offers every run as a radio that the keyboard reaches and that chooses the run once', () => {
@@ -300,5 +403,220 @@ describe('GeneratePage', () => {
     rerender(page(OLD));
     expect(screen.queryByRole('button', { name: /Заета зала/ })).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Зареждане на обяснението' })).toBeInTheDocument();
+  });
+
+  it('never shows the late answers of one run under another', async () => {
+    const release: Record<string, () => void> = {};
+    const rule = { rule: 'H1', hard: true, matches: 1, score: '-1hard', examples: [] };
+    const need = {
+      date: '2026-09-15', dayLabel: 'вторник', week: 1, teacherId: 't', reason: 'ДЗ', from: '09:00', to: '17:00',
+      status: 'NEEDED', subject: 'ИКТ', typeLabel: 'л.', start: '09:15', end: '11:00', room: '212 Е', groups: [],
+    };
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: { timetableId: string } } }) => {
+      const id = init.params.path.timetableId;
+      const name = id === OLD.id ? 'първия' : 'втория';
+      const substitutions = path.endsWith('/substitutions');
+      const data = substitutions
+        ? [{ ...need, teacherName: `Преподавател на ${name}` }]
+        : [{ ...rule, constraint: `Правило на ${name}` }];
+      return new Promise((resolve) => {
+        release[`${id} ${substitutions ? 'substitutions' : 'violations'}`] = () =>
+          resolve({ data, error: undefined, response: new Response() });
+      });
+    }) as never);
+    const page = (run: TimetableStatus) => (
+      <GeneratePage
+        datasets={[dataset]}
+        runs={[NEW, OLD]}
+        selectedRun={run.id}
+        onSelectRun={() => undefined}
+        onChanged={() => undefined}
+      />
+    );
+    const answerFor = (run: TimetableStatus) =>
+      act(async () => {
+        release[`${run.id} violations`]();
+        release[`${run.id} substitutions`]();
+        await new Promise((r) => setTimeout(r));
+      });
+    const { rerender } = render(page(OLD));
+    rerender(page(NEW));
+    await answerFor(NEW);
+    await answerFor(OLD);
+
+    expect(screen.getByText(/Правило на втория — /)).toBeInTheDocument();
+    expect(screen.getByText('Преподавател на втория')).toBeInTheDocument();
+    expect(screen.queryByText(/на първия/)).not.toBeInTheDocument();
+  });
+});
+
+/** „Започни от“ (F2, #897): continue from the timetable of an older import. */
+describe('GeneratePage, the field „Започни от“', () => {
+  const data = (id: string, name: string, day: number, partTimeRows = 0) =>
+    ({ id, name, lessons: 250, partTimeRows, importedAt: `2026-12-0${day}T10:00:00Z` }) as DatasetSummary;
+  const corrected = data('d3', 'Поправени', 3, 40);
+  const older = data('d2', 'Есенни', 2);
+  const oldest = data('d1', 'Първи', 1);
+  const datasets = [corrected, older, oldest];
+  const run = (id: string, datasetId: string, more: Partial<TimetableStatus> = {}) =>
+    ({ ...solved(id, '2026-12-05T10:00:00Z'), datasetId, publication: 'DRAFT', ...more }) as TimetableStatus;
+  const published = run('r-published', 'd2', { publication: 'PUBLISHED' });
+  const draft = run('r-draft', 'd1');
+  const runs = [
+    run('r-own', 'd3'),
+    run('r-solving', 'd2', { status: 'SOLVING', publication: undefined }),
+    run('r-failed', 'd1', { status: 'FAILED', publication: undefined }),
+    run('r-newer-draft', 'd2', { createdAt: '2026-12-06T10:00:00Z' }),
+    published,
+    draft,
+  ];
+  const SENTENCE = '249 занятия са разпознати, 1 е ново, 2 отпадат.';
+  const LOADING = 'Преброяване на разпознатите занятия';
+  const FAILED = 'Разпознатите занятия не можаха да бъдат преброени. Генерирането остава възможно.';
+
+  const field = () => screen.getByRole('combobox', { name: 'Започни от' });
+  const nameOf = (r: TimetableStatus) => timetableLabel(r, true, datasets);
+  function pick(label: string, option: string | RegExp) {
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
+    fireEvent.click(screen.getByRole('option', { name: option }));
+  }
+  const page = (props: Partial<Parameters<typeof GeneratePage>[0]> = {}) => (
+    <GeneratePage datasets={datasets} runs={runs} onSelectRun={() => undefined} onChanged={() => undefined} {...props} />
+  );
+  const ok = (matches: object) => ({ data: matches, error: undefined, response: new Response() });
+  const COUNTS = { recognised: 249, added: 1, removed: 2 };
+  /** Answers every count at once. */
+  const answer = (matches: object = COUNTS) => vi.spyOn(api, 'GET').mockResolvedValue(ok(matches));
+  /** Keeps every count open until the test releases it, by the id of the timetable. */
+  function hold() {
+    const release: Record<string, (recognised: number) => void> = {};
+    vi.spyOn(api, 'GET').mockImplementation(((_: string, init: { params: { path: { timetableId: string } } }) =>
+      new Promise((resolve) => {
+        release[init.params.path.timetableId] = (recognised) => resolve(ok({ ...COUNTS, recognised }));
+      })) as never);
+    return release;
+  }
+
+  it('offers „Празен разпис“, chosen at first, and one timetable for each older import by its name', () => {
+    render(page());
+    expect(field()).toHaveTextContent('Празен разпис');
+    fireEvent.mouseDown(field());
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Празен разпис',
+      nameOf(published),
+      nameOf(draft),
+    ]);
+  });
+
+  it('is disabled with „Празен разпис“ when nothing is offered and while the data loads', () => {
+    const { rerender } = render(page({ datasets: [], runs: [], loaded: false }));
+    const expectDisabled = () => {
+      expect(field()).toHaveAttribute('aria-disabled', 'true');
+      expect(field()).toHaveTextContent('Празен разпис');
+    };
+    expectDisabled();
+    rerender(page({ runs: [run('r-own', 'd3')] }));
+    expectDisabled();
+    rerender(page());
+    expect(field()).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('returns to „Празен разпис“ after other data is chosen, also when that data is left again', async () => {
+    answer();
+    render(page());
+    pick('Започни от', nameOf(draft));
+    await screen.findByText(/разпознати/);
+    pick('Данни', /^Есенни/);
+    expect(field()).toHaveTextContent('Празен разпис');
+    expect(screen.queryByText(/разпознати/)).not.toBeInTheDocument();
+    pick('Данни', /^Поправени/);
+    expect(field()).toHaveTextContent('Празен разпис');
+  });
+
+  it('drops a chosen timetable that a refresh no longer lists, for good', async () => {
+    answer();
+    const { rerender } = render(page());
+    pick('Започни от', nameOf(draft));
+    await screen.findByText(/разпознати/);
+    rerender(page({ runs: [published] }));
+    expect(field()).toHaveTextContent('Празен разпис');
+    expect(screen.queryByText(/разпознати/)).not.toBeInTheDocument();
+    rerender(page());
+    expect(field()).toHaveTextContent('Празен разпис');
+  });
+
+  it('counts the classes of the chosen timetable; for „Празен разпис“ there is no line and no call', async () => {
+    const get = answer();
+    render(page());
+    expect(get).not.toHaveBeenCalled();
+    pick('Започни от', nameOf(published));
+    expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+    expect(await screen.findByText(`${SENTENCE} Задочните занятия се планират отначало.`)).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: LOADING })).not.toBeInTheDocument();
+    expect(get).toHaveBeenCalledExactlyOnceWith('/api/timetables/{timetableId}/class-matches', {
+      params: { path: { timetableId: 'r-published' }, query: { datasetId: 'd3' } },
+    });
+    pick('Започни от', 'Празен разпис');
+    expect(screen.queryByText(/разпознати/)).not.toBeInTheDocument();
+    expect(get).toHaveBeenCalledOnce();
+  });
+
+  it('says nothing about part-time classes when the data has none', async () => {
+    answer();
+    render(page());
+    pick('Данни', /^Есенни/);
+    pick('Започни от', nameOf(draft));
+    expect(await screen.findByText(SENTENCE)).toBeInTheDocument();
+  });
+
+  it('never shows the late answer of a former choice', async () => {
+    const release = hold();
+    render(page());
+    pick('Започни от', nameOf(published));
+    pick('Започни от', nameOf(draft));
+    await act(() => Promise.resolve(release['r-published'](111)));
+    expect(screen.queryByText(/111/)).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+    await act(() => Promise.resolve(release['r-draft'](222)));
+    expect(screen.getByText(/^222 занятия са разпознати/)).toBeInTheDocument();
+  });
+
+  it('warns when the classes cannot be counted, and still starts from the timetable', async () => {
+    vi.spyOn(api, 'GET').mockRejectedValue(new TypeError('Failed to fetch'));
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    render(page());
+    pick('Започни от', nameOf(published));
+    expect(await screen.findByRole('alert')).toHaveTextContent(FAILED);
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post).toHaveBeenCalledWith('/api/timetables', {
+      body: { datasetId: 'd3', timeLimitSeconds: 60, fromTimetableId: 'r-published' },
+    });
+  });
+
+  it('sends no fromTimetableId with „Празен разпис“, also after another choice', async () => {
+    answer();
+    const post = vi.spyOn(api, 'POST').mockReturnValue(new Promise(() => undefined));
+    render(page());
+    pick('Започни от', nameOf(published));
+    await screen.findByText(/разпознати/);
+    pick('Започни от', 'Празен разпис');
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(post.mock.calls[0][1]).toStrictEqual({ body: { datasetId: 'd3', timeLimitSeconds: 60 } });
+  });
+
+  it('shows the reason of a refused start and keeps the choice', async () => {
+    answer();
+    vi.spyOn(api, 'POST').mockResolvedValue({
+      error: { detail: 'Повторно планиране е възможно само от успешно завършен разпис' },
+      response: new Response(null, { status: 409 }),
+    });
+    render(page());
+    pick('Започни от', nameOf(published));
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Разписът не беше стартиран. Повторно планиране е възможно само от успешно завършен разпис',
+    );
+    expect(field()).toHaveTextContent(nameOf(published));
+    expect(await screen.findByText(/разпознати/)).toBeInTheDocument();
   });
 });

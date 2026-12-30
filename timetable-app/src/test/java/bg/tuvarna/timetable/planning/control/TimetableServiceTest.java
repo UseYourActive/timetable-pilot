@@ -9,7 +9,6 @@ import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.SolverManagerConfig;
 import bg.tuvarna.timetable.Fixtures;
-import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Availability;
@@ -18,6 +17,8 @@ import bg.tuvarna.timetable.planning.entity.BlockedTime;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.LiftedCommitment;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Teacher;
@@ -40,13 +41,12 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -276,6 +276,38 @@ class TimetableServiceTest {
   }
 
   @Test
+  void the_newest_published_timetable_is_the_one_published_last_not_the_one_created_last() {
+    assertThat(service.newestPublished()).isEmpty();
+    OffsetDateTime at = OffsetDateTime.parse("2026-09-01T09:00:00Z");
+    TimetableRun lastPublished = withPublication(PublicationState.draft().publish("m", at));
+    withPublication(PublicationState.draft().publish("m", at.minusDays(1)));
+    withPublication(PublicationState.draft());
+    withPublication(
+        PublicationState.draft().publish("m", at.plusDays(1)).cancel("m", at.plusDays(2)));
+    stored(RunStatus.SOLVING);
+
+    assertThat(service.newestPublished()).contains(lastPublished);
+  }
+
+  private TimetableRun withPublication(PublicationState state) {
+    TimetableRun run =
+        new TimetableRun(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            RunStatus.SOLVED,
+            now(),
+            now(),
+            1,
+            1,
+            0,
+            "0hard/0soft",
+            null,
+            state);
+    store.create(run);
+    return run;
+  }
+
+  @Test
   void the_entered_availability_is_applied_by_teacher_name_to_every_import() {
     String name = SAMPLE.lessons().getFirst().teacher().name();
     var slots =
@@ -291,7 +323,7 @@ class TimetableServiceTest {
     TimetableService withEntries =
         new TimetableService(
             solverManager,
-            new OneDataset(SAMPLE),
+            new OneDataset(DATASET, SAMPLE),
             FixedRooms.of(Fixtures.rooms()),
             ConstraintWeights.defaults(),
             store,
@@ -299,6 +331,7 @@ class TimetableServiceTest {
             FixedSettings.startingOn(LocalDate.of(2026, 9, 14)),
             DailyHours.of(DailyHoursLimits.DEFAULT),
             FixedAvailability.of(Map.of(name, slots)),
+            FixedCommitments.none(),
             PlanningMetrics.unregistered(),
             30);
     TimetableRun run = stored(RunStatus.FAILED);
@@ -461,6 +494,55 @@ class TimetableServiceTest {
   }
 
   @Test
+  void a_lifted_commitment_does_not_block_weekly_and_part_time_classes() {
+    LocalTime two = LocalTime.of(14, 0);
+    LocalTime four = LocalTime.of(16, 0);
+    BlockedTime work = new BlockedTime(DayOfWeek.TUESDAY, two, four, "ДРУГА ЗАЕТОСТ (ДЗ)");
+    BlockedTime council = new BlockedTime(DayOfWeek.TUESDAY, two, four, "Съвет");
+    BlockedTime overlapping =
+        new BlockedTime(DayOfWeek.TUESDAY, two, four.plusHours(1), work.reason());
+    Teacher teacher =
+        new Teacher("e", "Зает Преподавател", "СИТ", List.of(work, council, overlapping));
+    Office office = new Office();
+    office.dataset =
+        new ImportResult(
+            List.of(lesson().teacher(teacher).spec()),
+            List.of(teacher),
+            List.of(),
+            SAMPLE.counts(),
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(lesson().teacher(teacher).hours(3).spec()));
+    assertThat(blocks(office.problem()))
+        .hasSize(3)
+        .containsOnly(List.of(work, council, overlapping));
+
+    office.commitments =
+        FixedCommitments.of(
+            Set.of(new LiftedCommitment(teacher.name(), DayOfWeek.TUESDAY, two, four)));
+
+    // Nobody painted hours; a council at the same hours and an overlapping entry still block.
+    assertThat(blocks(office.problem())).hasSize(3).containsOnly(List.of(council, overlapping));
+
+    AvailabilitySlot impossible =
+        new AvailabilitySlot(DayOfWeek.TUESDAY, 8, Availability.UNAVAILABLE);
+    office.availability = FixedAvailability.of(Map.of(teacher.name(), List.of(impossible)));
+
+    assertThat(blocks(office.problem()))
+        .hasSize(3)
+        .containsOnly(List.of(council, overlapping, impossible.asBlockedTime()));
+  }
+
+  /** The blocks of the teacher of every class, then of every teacher. */
+  private static List<List<BlockedTime>> blocks(Timetable problem) {
+    return Stream.concat(
+            problem.getLessons().stream().map(Lesson::getTeacher), problem.getTeachers().stream())
+        .map(Teacher::blocked)
+        .toList();
+  }
+
+  @Test
   void the_dates_of_part_time_classes_follow_the_term_start() {
     LocalDate termStart = LocalDate.of(2026, 9, 16);
     Office office = new Office();
@@ -552,11 +634,12 @@ class TimetableServiceTest {
     LocalDate termStart = LocalDate.of(2026, 9, 14);
     DailyHoursLimits dailyHours = DailyHoursLimits.DEFAULT;
     AvailabilityStore availability = FixedAvailability.none();
+    LiftedCommitmentStore commitments = FixedCommitments.none();
 
     TimetableService service(SolverManager<Timetable, UUID> solvers) {
       return new TimetableService(
           solvers,
-          new OneDataset(dataset),
+          new OneDataset(DATASET, dataset),
           FixedRooms.of(Fixtures.rooms()),
           weights,
           store,
@@ -564,6 +647,7 @@ class TimetableServiceTest {
           FixedSettings.startingOn(termStart),
           DailyHours.of(dailyHours),
           availability,
+          commitments,
           PlanningMetrics.unregistered(),
           30);
     }
@@ -615,101 +699,5 @@ class TimetableServiceTest {
         full.warnings(),
         full.specialties(),
         full.absences());
-  }
-
-  /** Only one dataset exists. */
-  private static final class OneDataset extends DatasetService {
-    private final ImportResult dataset;
-
-    OneDataset(ImportResult dataset) {
-      super(null, null, null, null, null, null);
-      this.dataset = dataset;
-    }
-
-    @Override
-    public Optional<ImportResult> load(UUID id) {
-      return DATASET.equals(id) ? Optional.of(dataset) : Optional.empty();
-    }
-  }
-
-  /** Runs and solutions in memory, newest first. */
-  private static final class MemoryRuns extends TimetableStore {
-    final Map<UUID, TimetableRun> runs = new LinkedHashMap<>();
-    final Map<UUID, String> solutions = new LinkedHashMap<>();
-    Consumer<UUID> onFinish = id -> {};
-
-    MemoryRuns() {
-      super(null, null);
-    }
-
-    @Override
-    public synchronized void create(TimetableRun run) {
-      runs.put(run.id(), run);
-    }
-
-    @Override
-    public synchronized void finish(
-        UUID id,
-        RunStatus status,
-        OffsetDateTime finishedAt,
-        @Nullable String score,
-        @Nullable String solutionJson,
-        @Nullable String error,
-        @Nullable Integer moved,
-        int unassigned) {
-      TimetableRun run = runs.get(id);
-      if (run == null) {
-        return;
-      }
-      runs.put(
-          id,
-          new TimetableRun(
-              id,
-              run.datasetId(),
-              status,
-              run.createdAt(),
-              finishedAt,
-              run.timeLimitSeconds(),
-              run.lessonCount(),
-              unassigned,
-              score,
-              error,
-              run.publication(),
-              run.version(),
-              run.sourceTimetableId(),
-              moved));
-      if (solutionJson != null) {
-        solutions.put(id, solutionJson);
-      }
-      onFinish.accept(id);
-    }
-
-    @Override
-    public synchronized int failUnfinished(OffsetDateTime now, String reason) {
-      List<UUID> solving = new ArrayList<>();
-      runs.forEach((id, run) -> {
-        if (run.status() == RunStatus.SOLVING) {
-          solving.add(id);
-        }
-      });
-      solving.forEach(id ->
-          finish(id, RunStatus.FAILED, now, null, null, reason, null, runs.get(id).lessonCount()));
-      return solving.size();
-    }
-
-    @Override
-    public synchronized Optional<TimetableRun> find(UUID id) {
-      return Optional.ofNullable(runs.get(id));
-    }
-
-    @Override
-    public synchronized List<TimetableRun> list() {
-      return List.copyOf(runs.values()).reversed();
-    }
-
-    @Override
-    public synchronized Optional<String> solutionJson(UUID id) {
-      return Optional.ofNullable(solutions.get(id));
-    }
   }
 }

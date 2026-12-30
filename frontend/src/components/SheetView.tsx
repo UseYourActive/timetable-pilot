@@ -1,8 +1,12 @@
-import { Box } from '@mui/material';
+import PushPinIcon from '@mui/icons-material/PushPin';
 import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
-import { entryLines, hourParts } from '../lib/format';
-import { datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
+import { earlierText } from '../lib/earlierPlace';
+import { entryLines, formatPercent, hourParts, hoursOf, ROOM_TYPES } from '../lib/format';
+import { sheetName } from '../lib/sheetName';
+import { colors } from '../theme';
+import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
+import { ScrollArea } from './ScrollArea';
 
 /**
  * One stylesheet for every sheet: plain table elements render fast even for the whole university
@@ -12,6 +16,8 @@ const STYLES = {
   fontFamily: '"Times New Roman", Times, serif',
   overflowX: 'auto',
   mb: 4,
+  // The section takes the focus while it scrolls; the gap keeps the ring apart from the black lines (#935).
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' },
   '& table': { borderCollapse: 'collapse', width: '100%', minWidth: 1000, tableLayout: 'fixed' },
   '& td, & th': {
     border: '1px solid #000',
@@ -31,6 +37,10 @@ const STYLES = {
   '& .exercise': { fontStyle: 'italic' },
   '& .entry + .entry': { borderTop: '1px dotted #555', marginTop: '2px', paddingTop: '2px' },
   '& .line + .line': { marginTop: '4px' },
+  // Black, because red on the grey of an even week does not reach 4.5:1 (#888).
+  '& .cancelled': { border: '1px solid #000', fontWeight: 700, fontStyle: 'normal' },
+  // Black for the same reason; a long name of a room must not widen the cell (#895).
+  '& .earlier': { border: '1px dashed #000', fontWeight: 700, fontStyle: 'normal', overflowWrap: 'anywhere' },
   '& .below': { mt: 1, fontSize: 13 },
   '& ol': { margin: 0 },
 } as const;
@@ -40,12 +50,14 @@ const EDIT_STYLES = {
   '& .entry[data-lesson]': { cursor: 'grab' },
   '& .entry[data-lesson]:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
   '& .entry.selected': { backgroundColor: 'action.selected' },
-  '& td.target-good': { backgroundColor: 'success.light' },
-  '& td.target-bad': { backgroundColor: 'error.light' },
+  // Not success.light and error.light: the text on them does not reach 4.5:1 (#295).
+  '& td.target-good': { backgroundColor: colors.availability.PREFERRED },
+  '& td.target-bad': { backgroundColor: colors.availability.UNAVAILABLE },
   '& td.target-checking': { backgroundColor: 'action.hover' },
-  '& td.target-refused': { backgroundColor: 'error.light' },
+  '& td.target-refused': { backgroundColor: colors.availability.UNAVAILABLE },
   '& td.target-failed': { backgroundColor: 'action.hover' },
   '& .target-label': { fontWeight: 'bold' },
+  '& .pin': { fontSize: 14, float: 'right' },
 } as const;
 
 /**
@@ -207,7 +219,8 @@ function gridDays(sheet: Sheet, week?: TeachingWeek): GridDay[] {
 /**
  * One timetable sheet in the official layout (docs/reference/example-timetable.png): the same
  * grid the HTML export renders, from the layout the API computes. With `week`, a weekly sheet shows
- * only the classes of that teaching week under dated days, and nothing can be moved.
+ * only the classes of that teaching week under dated days, and nothing can be moved. The sheet of a room
+ * (`sheet.room`, #185) has the room, its type, seats and occupancy in the header instead of the group.
  */
 export function SheetView({
   sheet,
@@ -227,18 +240,15 @@ export function SheetView({
   // A part-time sheet (R9) has dated rows, the part-time column labels (break 13:15–14:00) and,
   // as on the official part-time sheets, no stream cell.
   const partTime = isPartTime(sheet);
-  const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+  const hours = hoursOf(grid, partTime);
+  const room = sheet.room;
   const labels = partTime ? ['курс', 'спец.', 'група'] : ['курс', 'поток', 'спец.', 'група'];
   // The place a held class goes to is marked only on the sheets that hold the class; a sheet of
   // another group shares the grid but not the class. Once per sheet, not per cell (Q005).
   const held = editing?.selected;
   const target = held && sheet.entries.some((e) => e.lessonId === held) ? editing?.target : undefined;
   return (
-    <Box
-      component="section"
-      aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language}`}
-      sx={editing ? [STYLES, EDIT_STYLES] : STYLES}
-    >
+    <ScrollArea label={sheetName(sheet)} sx={editing ? [STYLES, EDIT_STYLES] : STYLES}>
       <table {...(editing ? handlers(sheet, editing) : {})}>
         <colgroup>
           <col style={{ width: 80 }} />
@@ -257,12 +267,18 @@ export function SheetView({
             <td colSpan={6} rowSpan={2} className="title">
               РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ
             </td>
-            <td className="big">{sheet.courseRoman ?? String(sheet.course)}</td>
-            {!partTime && <td className="big">{sheet.stream || '—'}</td>}
-            <td className="big" colSpan={partTime ? 2 : undefined} title={sheet.specialty}>
-              {`${sheet.specialtyShort}${language}`}
-            </td>
-            <td className="big">{sheet.group}</td>
+            {room ? (
+              <RoomCells values={[room.id, ROOM_TYPES[room.type], String(room.capacity), formatPercent(room.occupancy)]} className="big" />
+            ) : (
+              <>
+                <td className="big">{sheet.courseRoman ?? String(sheet.course)}</td>
+                {!partTime && <td className="big">{sheet.stream || '—'}</td>}
+                <td className="big" colSpan={partTime ? 2 : undefined} title={sheet.specialty}>
+                  {`${sheet.specialtyShort}${language}`}
+                </td>
+                <td className="big">{sheet.group}</td>
+              </>
+            )}
           </tr>
           <tr>
             <td colSpan={2} className="label">
@@ -271,7 +287,8 @@ export function SheetView({
             <td colSpan={2} className="label">
               семестър
             </td>
-            {labels.map((label) => (
+            {room && <RoomCells values={ROOM_LABELS} className="label" />}
+            {!room && labels.map((label) => (
               <td
                 key={label}
                 className="label"
@@ -314,7 +331,7 @@ export function SheetView({
                     </td>
                   )}
                   {row.cells.map((cell) => (
-                    <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} editing={editing} target={target} />
+                    <Cell key={cell.startHour} cell={cell} sheet={sheet} grid={grid} day={day.day} week={partTime ? undefined : week} editing={editing} target={target} />
                   ))}
                 </tr>
               ))
@@ -337,20 +354,45 @@ export function SheetView({
           </ol>
         </div>
       )}
-    </Box>
+    </ScrollArea>
   );
+}
+
+const ROOM_LABELS = ['зала', 'вид', 'места', 'заетост'];
+
+/** The four header cells of a room sheet, in the place of course, stream, specialty and group. */
+function RoomCells({ values, className }: { values: string[]; className: string }) {
+  return values.map((value, i) => (
+    // The name of the type is long, so it is written small.
+    <td key={ROOM_LABELS[i]} className={i === 1 ? 'label' : className}>
+      {value}
+    </td>
+  ));
+}
+
+/**
+ * The name of a class that can be moved: what its cell shows, as WCAG 2.5.3 asks, then the full subject and the
+ * teacher when the cell leaves them out.
+ */
+function entryName(entry: SheetEntry, ...marks: (string | undefined)[]): string {
+  const shown = [...entryLines(entry), ...marks.filter(Boolean)].join(' ');
+  return [shown, ...[entry.subject, entry.teacher].filter((text) => !shown.includes(text))].join(', ');
 }
 
 function Cell({
   cell,
   sheet,
+  grid,
   day,
+  week,
   editing,
   target,
 }: {
   cell: SheetCell;
   sheet: Sheet;
+  grid: TimeGrid;
   day: string;
+  week?: TeachingWeek;
   editing?: SheetEditing;
   target?: MoveTarget;
 }) {
@@ -378,11 +420,15 @@ function Cell({
       )}
       {cell.entries.map((index, i) => {
         const entry = sheet.entries[index];
+        const cancelled = cancelledText(entry, week);
+        const earlier = earlierText(entry, grid);
         const selected = editing?.selected === entry.lessonId;
+        // Pins matter only while editing (F2); the read-only sheet stays the official one.
+        const pinned = editing && entry.pinned ? ', закрепено' : '';
         return (
           <div
             key={`${entry.lessonId}-${i}`}
-            title={`${entry.subject} – ${entry.teacher}`}
+            title={`${entry.subject} – ${entry.teacher}${pinned}`}
             className={`entry ${entry.type === 'LECTURE' ? 'lecture' : 'exercise'}${selected ? ' selected' : ''}`}
             {...(editing && {
               'data-entry': index,
@@ -391,14 +437,18 @@ function Cell({
               tabIndex: 0,
               role: 'button',
               'aria-pressed': selected,
-              'aria-label': `${entry.typeLabel} ${entry.subject}, ${entry.teacher}, ${entry.room}`,
+              'aria-label': `${entryName(entry, cancelled, earlier)}${pinned}`,
             })}
           >
+            {pinned && <PushPinIcon className="pin" />}
             {entryLines(entry).map((line, j) => (
               <div key={j} className="line">
-                {line}
+                {/* The space keeps the words of two lines apart where the text is read as one (#295). */}
+                {`${line} `}
               </div>
             ))}
+            {cancelled && <div className="line cancelled">{earlier ? `${cancelled} ` : cancelled}</div>}
+            {earlier && <div className="line earlier">{earlier}</div>}
           </div>
         );
       })}

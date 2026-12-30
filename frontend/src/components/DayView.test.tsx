@@ -67,7 +67,26 @@ describe('DayView', () => {
   it('names the language of a group that is not taught in Bulgarian, as the grid does', () => {
     render(<DayView sheet={{ ...partTime, language: 'ENGLISH' }} grid={DEFAULT_GRID} />);
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('СИТ (ENGLISH), 1 курс, група 1');
-    expect(screen.getByRole('region', { name: /група 1 \(ENGLISH\) по дни/ })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /група 1 \(ENGLISH\), .+ по дни$/ })).toBeInTheDocument();
+  });
+
+  it('gives each week of a part-time group its own name (#935)', () => {
+    const [first, last] = partTime.days;
+    render(
+      <>
+        <DayView sheet={partTime} grid={DEFAULT_GRID} />
+        <DayView sheet={{ ...partTime, days: [{ ...first, date: '2026-10-12' }, { ...last, date: '2026-10-17' }] }} grid={DEFAULT_GRID} />
+      </>,
+    );
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Разпис СИТ 1 курс група 1, 03.10.2026 г. – 10.10.2026 г. по дни',
+      'Разпис СИТ 1 курс група 1, 12.10.2026 г. – 17.10.2026 г. по дни',
+    ]);
+  });
+
+  it('keeps the name of a weekly sheet without dates', () => {
+    render(<DayView sheet={{ ...partTime, days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }] }} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('region', { name: 'Разпис СИТ 1 курс група 1 по дни' })).toBeInTheDocument();
   });
 });
 
@@ -129,5 +148,72 @@ describe('DayView in one teaching week', () => {
     const plain = render(<DayView sheet={partTime} grid={DEFAULT_GRID} />).container.innerHTML;
     const w = { number: 4, dates: { SATURDAY: '2026-10-17' }, holidays: { SATURDAY: 'Празник' } };
     expect(render(<DayView sheet={partTime} grid={DEFAULT_GRID} week={w} />).container.innerHTML).toBe(plain);
+  });
+});
+
+describe('DayView with a class that is not held on a date (#888)', () => {
+  const weekly = {
+    ...partTime,
+    entries: [
+      entry({ lessonId: 'odd', subject: 'Логика', weekNumbers: [1, 3], cancelledDates: ['2026-09-14', '2026-09-28'] }),
+      entry({ lessonId: 'even', subject: 'Статистика', weekNumbers: [2, 4] }),
+      entry({ lessonId: 'every', subject: 'Химия', startHour: 3, weekNumbers: [1, 2, 3, 4] }),
+    ],
+    days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }],
+  } as unknown as Sheet;
+  const week = (number: number, date: string, holidays: Record<string, string> = {}): TeachingWeek => ({
+    number, dates: { MONDAY: date }, holidays,
+  });
+  const item = (subject: RegExp) => screen.getByText(subject).closest('li')!;
+
+  it('says so in the class in the week of the date, which keeps its hour, subject and room', () => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week(1, '2026-09-14')} />);
+    expect(item(/Логика/)).toHaveTextContent('07:15 – 09:00 · Логика (л.у.)Отпада на 14.09 зала 301 Е · гл. ас. Петров');
+    expect(item(/Химия/)).not.toHaveTextContent('Отпада');
+  });
+
+  it.each([[2, '2026-09-21'], [4, '2026-10-05']])('says nothing in week %i', (number, date) => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week(number, date)} />);
+    expect(screen.getByText(/Химия/)).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+
+  it('lists all dates in the whole term, only on the marked class', () => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} />);
+    expect(item(/Логика/)).toHaveTextContent('Отпада на 14.09, 28.09');
+    expect(screen.getAllByText(/Отпада/)).toHaveLength(1);
+  });
+
+  it('shows only the name of a non-teaching day', () => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week(1, '2026-09-14', { MONDAY: 'Празник' })} />);
+    expect(screen.getByText('Неучебен ден: Празник')).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+});
+
+describe('DayView with a moved class (#895)', () => {
+  const weekly = {
+    ...partTime,
+    entries: [
+      entry({ lessonId: 'moved', subject: 'Логика', weekNumbers: [1], cancelledDates: ['2026-09-14'], earlier: { day: 'TUESDAY', startHour: 3, room: '202 ТВ' } }),
+      entry({ lessonId: 'same', subject: 'Химия', startHour: 3, weekNumbers: [1] }),
+    ],
+    days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }],
+  } as unknown as Sheet;
+  const item = (subject: RegExp) => screen.getByText(subject).closest('li')!;
+
+  it.each([
+    ['one week', { number: 1, dates: { MONDAY: '2026-09-14' }, holidays: {} }],
+    ['the whole term', undefined],
+  ])('says in %s where it was, below the text of a date on which it is not held', (_, week) => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week} />);
+    expect(item(/Логика/)).toHaveTextContent('(л.у.)Отпада на 14.09 променено: беше вторник, 9:15, зала 202 ТВ зала 301 Е');
+    expect(item(/Химия/)).not.toHaveTextContent('променено');
+  });
+
+  it('gives a part-time class its earlier date and the hour of the part-time grid', () => {
+    const earlier = { day: 'MONDAY', date: '2026-08-31', startHour: 7, room: '202 ТВ' };
+    render(<DayView sheet={{ ...partTime, entries: [{ ...partTime.entries[0], earlier }] }} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('променено: беше 31.08.2026 г., 13:15, зала 202 ТВ');
   });
 });

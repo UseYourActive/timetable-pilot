@@ -1,8 +1,11 @@
 package bg.tuvarna.timetable.planning.control;
 
 import static bg.tuvarna.timetable.planning.control.LessonMother.A;
+import static bg.tuvarna.timetable.planning.control.LessonMother.B;
 import static bg.tuvarna.timetable.planning.control.LessonMother.HALL;
+import static bg.tuvarna.timetable.planning.control.LessonMother.OTHER;
 import static bg.tuvarna.timetable.planning.control.LessonMother.T1;
+import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,14 +17,18 @@ import ai.timefold.solver.core.config.solver.SolverConfig;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Move;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RuleChange;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ViolationExplainerTest {
@@ -101,7 +108,16 @@ class ViolationExplainerTest {
     assertThat(changes.getFirst().worse()).isTrue();
 
     List<RuleChange> back = ViolationExplainer.changes(after, before);
-    assertThat(back).allMatch(change -> !change.worse());
+    // Moving the class back leaves one class on Monday and one on Tuesday: R17 twice, weight 1
+    // here, so -2soft. Every other rule gets better.
+    assertThat(back)
+        .filteredOn(RuleChange::worse)
+        .singleElement()
+        .satisfies(change -> {
+          assertThat(change.rule()).isEqualTo(Rule.SINGLE_CLASS_DAY);
+          assertThat(change.scoreBefore()).isEqualTo("0");
+          assertThat(change.score()).isEqualTo("-2soft");
+        });
     assertThat(back)
         .filteredOn(change -> change.rule() == Rule.TEACHER_CONFLICT)
         .singleElement()
@@ -136,6 +152,164 @@ class ViolationExplainerTest {
     assertThat(own.score()).isEqualTo("-1hard");
     assertThat(own.examples())
         .containsExactly(A + " – вторник: 9 ч., граница 8 ч. (на специалността)");
+  }
+
+  @Test
+  void a_day_with_a_single_class_names_subgroup_and_day() {
+    Lesson only = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.WEDNESDAY, 5).build();
+
+    ViolationSummary summary =
+        ViolationExplainer.explain(SOLUTIONS.analyze(single(only, ConstraintWeights.defaults())))
+            .stream()
+            .filter(v -> v.rule() == Rule.SINGLE_CLASS_DAY)
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(summary.hard()).isFalse();
+    assertThat(summary.matches()).isEqualTo(1);
+    assertThat(summary.examples()).containsExactly(A + " – сряда: само едно занятие");
+  }
+
+  @Test
+  void single_class_days_cost_the_weight_and_nothing_when_the_rule_is_off() {
+    Lesson only = lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.WEDNESDAY, 5).build();
+
+    assertThat(SOLUTIONS.analyze(single(only, singleClassDay(Rule.Level.SOFT))).score())
+        .isEqualTo(HardSoftScore.ofSoft(-7));
+    assertThat(SOLUTIONS.analyze(single(only, singleClassDay(Rule.Level.OFF))).score())
+        .isEqualTo(HardSoftScore.ZERO);
+  }
+
+  @Test
+  void a_short_night_names_subgroup_and_both_days() {
+    ViolationSummary summary =
+        ViolationExplainer.explain(
+                SOLUTIONS.analyze(timetable(ConstraintWeights.defaults(), shortNight())))
+            .stream()
+            .filter(v -> v.rule() == Rule.SHORT_NIGHT)
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(summary.hard()).isFalse();
+    assertThat(summary.matches()).isEqualTo(1);
+    assertThat(summary.examples())
+        .containsExactly(A + " – понеделник: край в 19:00 или по-късно, вторник: начало в 7:15");
+  }
+
+  @Test
+  void short_nights_cost_the_weight_and_nothing_when_the_rule_is_off() {
+    // R7 and R17 are off here, because each of the two days has a single lecture
+    assertThat(SOLUTIONS.analyze(timetable(onlyShortNight(Rule.Level.SOFT), shortNight())).score())
+        .isEqualTo(HardSoftScore.ofSoft(-7));
+    assertThat(SOLUTIONS.analyze(timetable(onlyShortNight(Rule.Level.OFF), shortNight())).score())
+        .isEqualTo(HardSoftScore.ZERO);
+  }
+
+  private static ConstraintWeights onlyShortNight(Rule.Level level) {
+    var off = new ConstraintWeights.Setting(Rule.Level.OFF, 1);
+    return new ConstraintWeights(
+        Map.of(
+            Rule.SHORT_NIGHT.id(),
+            new ConstraintWeights.Setting(level, 7),
+            Rule.SINGLE_CLASS_DAY.id(),
+            off,
+            Rule.LECTURES_ONLY_DAY.id(),
+            off));
+  }
+
+  /** Monday 17:15–19:00 and Tuesday 7:15. */
+  private static Lesson[] shortNight() {
+    return new Lesson[] {
+      lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 11).build(),
+      lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.TUESDAY, 1).build()
+    };
+  }
+
+  private static List<String> buildingChange(Lesson first, Lesson second) {
+    ViolationSummary summary =
+        ViolationExplainer.explain(
+                SOLUTIONS.analyze(timetable(ConstraintWeights.defaults(), first, second)))
+            .stream()
+            .filter(v -> v.rule() == Rule.BUILDING_CHANGE)
+            .findFirst()
+            .orElseThrow();
+    assertThat(summary.hard()).isFalse();
+    assertThat(summary.matches()).isEqualTo(1);
+    return summary.examples();
+  }
+
+  /** Tuesday 7:15 in 608 Е. */
+  private static LessonMother inE() {
+    return lesson().teacher(T1).in(HALL).at(DayOfWeek.TUESDAY, 1);
+  }
+
+  /** Tuesday 9:15 in 305 ТВ with another teacher. */
+  private static LessonMother inTv() {
+    Room room = new Room("305 ТВ", RoomType.SEMINAR_ROOM, 60, true, true, null);
+    return lesson().teacher(T2).in(room).at(DayOfWeek.TUESDAY, 3);
+  }
+
+  @Test
+  void a_change_of_building_names_the_subgroup_the_day_and_both_rooms() {
+    assertThat(buildingChange(inE().build(), inTv().build()))
+        .containsExactly(A + " – вторник: 305 ТВ, след 608 Е");
+  }
+
+  @Test
+  void a_change_of_building_names_three_subgroups_and_counts_the_others() {
+    StudentGroup third = LessonMother.group("2", "б");
+    StudentGroup[] three = {A, B, OTHER};
+    StudentGroup[] five = {A, B, OTHER, third, LessonMother.group("3", "а")};
+
+    assertThat(buildingChange(inE().groups(three).build(), inTv().groups(three).build()))
+        .containsExactly(A + ", " + B + ", " + OTHER + " – вторник: 305 ТВ, след 608 Е");
+    assertThat(buildingChange(inE().groups(five).build(), inTv().groups(five).build()))
+        .containsExactly(A + ", " + B + ", " + OTHER + " и още 2 – вторник: 305 ТВ, след 608 Е");
+  }
+
+  @Test
+  void a_change_of_building_names_the_teacher_of_both_classes() {
+    assertThat(buildingChange(inE().build(), inTv().teacher(T1).build()))
+        .containsExactly(A + ", " + T1.name() + " – вторник: 305 ТВ, след 608 Е");
+    assertThat(buildingChange(inE().build(), inTv().teacher(T1).groups(B).build()))
+        .containsExactly(T1.name() + " – вторник: 305 ТВ, след 608 Е");
+  }
+
+  @Test
+  void changes_of_building_cost_the_weight_and_nothing_when_the_rule_is_off() {
+    // R7 is off here, because the day has lectures only
+    assertThat(changeOfBuilding(Rule.Level.SOFT)).isEqualTo(HardSoftScore.ofSoft(-7));
+    assertThat(changeOfBuilding(Rule.Level.OFF)).isEqualTo(HardSoftScore.ZERO);
+  }
+
+  private static HardSoftScore changeOfBuilding(Rule.Level level) {
+    ConstraintWeights weights =
+        new ConstraintWeights(
+            Map.of(
+                Rule.BUILDING_CHANGE.id(),
+                new ConstraintWeights.Setting(level, 7),
+                Rule.LECTURES_ONLY_DAY.id(),
+                new ConstraintWeights.Setting(Rule.Level.OFF, 1)));
+    return SOLUTIONS.analyze(timetable(weights, inE().build(), inTv().build())).score();
+  }
+
+  private static ConstraintWeights singleClassDay(Rule.Level level) {
+    return new ConstraintWeights(
+        Map.of(Rule.SINGLE_CLASS_DAY.id(), new ConstraintWeights.Setting(level, 7)));
+  }
+
+  private static Timetable single(Lesson lesson, ConstraintWeights weights) {
+    return timetable(weights, lesson);
+  }
+
+  private static Timetable timetable(ConstraintWeights weights, Lesson... lessons) {
+    return new Timetable(
+        bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+        List.of(HALL),
+        List.of(A),
+        List.of(T1),
+        new ArrayList<>(List.of(lessons)),
+        weights.overrides());
   }
 
   private static ViolationSummary maxDailyHours(Timetable timetable) {
@@ -181,6 +355,63 @@ class ViolationExplainerTest {
     ViolationSummary gaps =
         violations.stream().filter(v -> v.rule() == Rule.TEACHER_GAPS).findFirst().orElseThrow();
     assertThat(gaps.examples().getFirst()).contains("понеделник", "[л. Тест 07:15");
+  }
+
+  @Test
+  void the_contributions_of_the_listed_rules_add_up_to_the_score_of_the_timetable() {
+    List<Lesson> lessons = new ArrayList<>();
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build());
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 1).build());
+    lessons.add(lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 9).build());
+    ConstraintWeights weights =
+        new ConstraintWeights(
+            Map.of(
+                Rule.TEACHER_CONFLICT.id(),
+                new ConstraintWeights.Setting(Rule.Level.HARD, 5),
+                Rule.TEACHER_GAPS.id(),
+                new ConstraintWeights.Setting(Rule.Level.SOFT, 3)));
+    Timetable timetable =
+        new Timetable(
+            bg.tuvarna.timetable.planning.entity.TimeGrid.timeslots(),
+            List.of(HALL),
+            List.of(A),
+            List.of(T1),
+            lessons,
+            weights.overrides());
+    var analysis = SOLUTIONS.analyze(timetable);
+
+    List<ViolationSummary> violations = ViolationExplainer.explain(analysis);
+
+    HardSoftScore sum =
+        violations.stream()
+            .map(ViolationExplainerTest::contribution)
+            .reduce(HardSoftScore.ZERO, HardSoftScore::add);
+    assertThat(sum).isEqualTo(analysis.score());
+    assertThat(violations)
+        .filteredOn(ViolationSummary::hard)
+        .extracting(ViolationSummary::rule)
+        .contains(Rule.ROOM_CONFLICT, Rule.TEACHER_CONFLICT, Rule.STUDENT_GROUP_CONFLICT);
+    assertThat(violations)
+        .filteredOn(violation -> !violation.hard())
+        .extracting(ViolationSummary::rule)
+        .contains(Rule.TEACHER_GAPS, Rule.STUDENT_GAPS);
+    // Every contribution is negative, so a rule missing from the list changes the sum.
+    assertThat(violations)
+        .allSatisfy(v -> assertThat(contribution(v)).isLessThan(HardSoftScore.ZERO));
+  }
+
+  /** The score as the list shows it, such as "-5hard" or "-3soft"; a level of zero is left out. */
+  private static HardSoftScore contribution(ViolationSummary violation) {
+    int hard = 0;
+    int soft = 0;
+    for (String part : violation.score().split("/")) {
+      if (part.endsWith("hard")) {
+        hard = Integer.parseInt(part.substring(0, part.length() - "hard".length()));
+      } else {
+        soft = Integer.parseInt(part.substring(0, part.length() - "soft".length()));
+      }
+    }
+    return HardSoftScore.of(hard, soft);
   }
 
   @Test

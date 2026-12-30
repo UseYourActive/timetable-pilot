@@ -82,8 +82,19 @@ public class TimetableStore {
   }
 
   /**
+   * Locks the dataset of a run until the current transaction ends, as publishing does, so what is
+   * stored for the published timetable is not checked while another one takes its place. Call it
+   * before the run is read.
+   */
+  @Transactional(Transactional.TxType.MANDATORY)
+  public void lockDataset(UUID id) {
+    timetables.lockDataset(id);
+  }
+
+  /**
    * Publishes or cancels a run, recording who and when. Publishing also cancels the timetable of
-   * the same dataset that was published before, so a dataset has at most one published timetable.
+   * the same dataset that was published before, so a dataset has at most one published timetable,
+   * and the run remembers which one it replaced (#894).
    *
    * @return the run after the step, or empty when it does not exist
    * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the step is not
@@ -92,6 +103,9 @@ public class TimetableStore {
   @Transactional
   public Optional<TimetableRun> transition(
       UUID id, Publication.Action action, String by, OffsetDateTime at) {
+    if (action == Publication.Action.PUBLISH) {
+      timetables.lockDataset(id);
+    }
     Optional<TimetableRow> found = timetables.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     if (found.isEmpty()) {
       return Optional.empty();
@@ -99,19 +113,24 @@ public class TimetableStore {
     TimetableRow row = found.get();
     TimetableRun next = row.toRun().with(action, by, at);
     if (action == Publication.Action.PUBLISH) {
-      timetables
-          .find(
-              "datasetId = ?1 and publication = ?2 and id <> ?3",
-              row.datasetId,
-              Publication.PUBLISHED.name(),
-              id)
-          .withLock(LockModeType.PESSIMISTIC_WRITE)
-          .list()
-          .forEach(older ->
-              older.setPublication(
-                  older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+      Optional<TimetableRow> replaced =
+          timetables
+              .find(
+                  "datasetId = ?1 and publication = ?2 and id <> ?3",
+                  row.datasetId,
+                  Publication.PUBLISHED.name(),
+                  id)
+              .withLock(LockModeType.PESSIMISTIC_WRITE)
+              .singleResultOptional();
+      replaced.ifPresent(older ->
+          older.setPublication(
+              older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+      next = next.replacing(replaced.map(older -> older.id).orElse(null));
+      // The unique index allows no second published row, not even until the commit.
+      timetables.flush();
     }
     row.setPublication(next.publication());
+    row.replacedTimetableId = next.replacedTimetableId();
     return Optional.of(next);
   }
 
@@ -182,16 +201,42 @@ public class TimetableStore {
   }
 
   /**
-   * Whether the stored export files can show the saved classes: always for a run nobody edited, and
-   * for an edited one only when the export service has handled all its events. Until then a file
-   * may be older than the last move.
+   * The dates of the term, the part-time period or the academic calendar changed, so the files of
+   * every solved draft or published timetable are old (#543): writes one event for each. Called
+   * inside the transaction of the change ({@link ChangedDatesObserver}).
    */
   @Transactional
-  public boolean exportIsCurrent(TimetableRun run) {
-    return run.version() == 0
-        || events.count(
-                "timetableId = ?1 and state <> ?2", run.id(), OutboxEvent.State.HANDLED.name())
-            == 0;
+  public void announceChangedDates() {
+    OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+    timetables
+        .solvedIn(List.of(Publication.DRAFT, Publication.PUBLISHED))
+        .forEach(id -> announce(id, now));
+  }
+
+  /**
+   * A class of the dataset is not held on a date, or is held again, so the calendars of its solved
+   * drafts and its published timetable are old (#887): writes one event for each. Called inside the
+   * transaction of the change ({@link ChangedDatesObserver}).
+   */
+  @Transactional
+  public void announceCancellations(UUID datasetId) {
+    OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+    timetables
+        .solvedIn(datasetId, List.of(Publication.DRAFT, Publication.PUBLISHED))
+        .forEach(id -> announce(id, now));
+  }
+
+  /**
+   * Whether the stored export files can show the saved classes and dates. Every change after the
+   * end of the run (a move, other dates, a class not held) writes an event of its own, so the files
+   * are right when there is only the event of the end, and otherwise once the export service has
+   * handled all of them. Until then a file may be older than the last change.
+   */
+  @Transactional
+  public boolean exportIsCurrent(UUID timetableId) {
+    List<OutboxEvent> all = events(timetableId);
+    return all.size() <= 1
+        || all.stream().allMatch(event -> event.state() == OutboxEvent.State.HANDLED);
   }
 
   /** The outbox events about one run, oldest first. */
@@ -219,15 +264,13 @@ public class TimetableStore {
 
   @Transactional
   public Optional<TimetableRun> find(UUID id) {
-    return timetables.findByIdOptional(id).map(TimetableRow::toRun);
+    return timetables.listing(id).map(TimetableListing::toRun);
   }
 
   /** Newest first. */
   @Transactional
   public List<TimetableRun> list() {
-    return timetables.findAll(Sort.descending("createdAt")).stream()
-        .map(TimetableRow::toRun)
-        .toList();
+    return timetables.listings().stream().map(TimetableListing::toRun).toList();
   }
 
   /** The stored assignments as JSON, when the run has finished with a solution. */

@@ -12,8 +12,11 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.T1;
 import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static bg.tuvarna.timetable.planning.control.RuleConstraint.rule;
+import static java.time.DayOfWeek.FRIDAY;
 import static java.time.DayOfWeek.MONDAY;
+import static java.time.DayOfWeek.THURSDAY;
 import static java.time.DayOfWeek.TUESDAY;
+import static java.time.DayOfWeek.WEDNESDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
@@ -32,6 +35,8 @@ import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
@@ -42,6 +47,7 @@ import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -713,6 +719,35 @@ class PlanningRulesTest {
       Lesson c = lesson().groups(A).at(MONDAY, 11).build();
       verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(a, b, c).penalizesBy(6);
     }
+
+    @Test
+    void gap_of_even_weeks_only_penalizes_group_and_teacher() {
+      Lesson first = lesson().teacher(T1).groups(A).at(MONDAY, 1).build();
+      Lesson odd =
+          lesson().teacher(T1).groups(A).weeks(WeekSet.fullTerm().oddWeeks()).at(MONDAY, 3).build();
+      Lesson last = lesson().teacher(T1).groups(A).at(MONDAY, 5).build();
+      verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(first, odd, last).penalizesBy(2);
+      verifier.verifyThat(rule(Rule.TEACHER_GAPS)).given(first, odd, last).penalizesBy(2);
+    }
+
+    @Test
+    void classes_that_never_meet_in_a_week_are_no_gap_for_group_and_teacher() {
+      WeekSet term = WeekSet.fullTerm();
+      Lesson odd = lesson().teacher(T1).groups(A).weeks(term.oddWeeks()).at(MONDAY, 1).build();
+      Lesson even = lesson().teacher(T1).groups(A).weeks(term.evenWeeks()).at(MONDAY, 5).build();
+      verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(odd, even).penalizesBy(0);
+      verifier.verifyThat(rule(Rule.TEACHER_GAPS)).given(odd, even).penalizesBy(0);
+    }
+
+    @Test
+    void group_has_no_gap_after_the_end_of_its_own_term() {
+      Map<StudentGroup, Integer> shorter = Map.of(A, 10);
+      Lesson first = lesson().groups(A, B).shorterTerms(shorter).at(MONDAY, 1).build();
+      Lesson middle = lesson().groups(A, B).weeks(WeekSet.range(1, 10)).at(MONDAY, 3).build();
+      Lesson last = lesson().groups(A, B).shorterTerms(shorter).at(MONDAY, 5).build();
+      // A leaves after week 10; B waits in weeks 11-15.
+      verifier.verifyThat(rule(Rule.STUDENT_GAPS)).given(first, middle, last).penalizesBy(2);
+    }
   }
 
   @Test
@@ -720,10 +755,11 @@ class PlanningRulesTest {
     Lesson lecture = lesson().groups(A, B).at(MONDAY, 1).in(HALL).build();
     Lesson labA = lesson().type(LessonType.LAB).teacher(T2).groups(A).at(MONDAY, 3).in(LAB).build();
     Lesson labB = lesson().type(LessonType.LAB).teacher(T2).groups(B).at(MONDAY, 5).in(LAB).build();
+    // 1б waits in hours 3 and 4 (R13): -2; 1а goes from 608 Е straight to 408 ТВ (R19): -1
     verifier
         .verifyThat()
         .given(lecture, labA, labB)
-        .scores(ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore.ofSoft(-2));
+        .scores(ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore.ofSoft(-3));
   }
 
   @Nested
@@ -1004,6 +1040,353 @@ class PlanningRulesTest {
           .verifyThat(rule(Rule.MAX_DAILY_HOURS))
           .given(DailyHoursLimits.DEFAULT, first, second, nextWeek)
           .penalizesBy(0);
+    }
+  }
+
+  @Nested
+  class R17_SingleClassDay {
+    private final WeekSet odd = WeekSet.fullTerm().oddWeeks();
+    private final WeekSet even = WeekSet.fullTerm().evenWeeks();
+
+    private void penalizes(int times, Lesson... lessons) {
+      verifier.verifyThat(rule(Rule.SINGLE_CLASS_DAY)).given((Object[]) lessons).penalizesBy(times);
+    }
+
+    @Test
+    void a_day_with_one_class_penalizes_once_whatever_its_length() {
+      penalizes(1, lesson().hours(3).at(MONDAY, 2).build());
+    }
+
+    @Test
+    void a_day_with_two_classes_in_the_same_week_is_fine() {
+      penalizes(0, lesson().at(MONDAY, 1).build(), lesson().at(MONDAY, 3).build());
+    }
+
+    @Test
+    void a_day_without_classes_is_fine() {
+      penalizes(0);
+      // Monday is full; the empty Tuesday to Friday cost nothing
+      penalizes(
+          0,
+          lesson().at(MONDAY, 1).build(),
+          lesson().at(MONDAY, 3).build(),
+          lesson().at(MONDAY, 5).build());
+    }
+
+    @Test
+    void two_days_with_one_class_each_are_two_matches() {
+      penalizes(2, lesson().at(MONDAY, 1).build(), lesson().at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void one_class_in_odd_and_another_in_even_weeks_is_one_match() {
+      penalizes(
+          1, lesson().weeks(odd).at(MONDAY, 1).build(), lesson().weeks(even).at(MONDAY, 3).build());
+    }
+
+    @Test
+    void two_classes_every_week_and_a_third_in_odd_weeks_is_fine() {
+      penalizes(
+          0,
+          lesson().at(MONDAY, 1).build(),
+          lesson().at(MONDAY, 3).build(),
+          lesson().weeks(odd).at(MONDAY, 5).build());
+    }
+
+    @Test
+    void a_joined_class_after_the_own_term_does_not_count_for_the_subgroup() {
+      Lesson joined =
+          lesson()
+              .groups(A, B)
+              .weeks(WeekSet.range(11, 15))
+              .shorterTerms(Map.of(A, 10))
+              .at(MONDAY, 1)
+              .build();
+      // only 1б still has a class on that day
+      penalizes(1, joined);
+    }
+
+    @Test
+    void a_part_time_date_with_one_class_is_fine() {
+      penalizes(0, lesson().hours(3).on(LocalDate.of(2026, 9, 1), 2).build());
+    }
+
+    @Test
+    void a_joined_lecture_as_the_only_class_of_two_subgroups_is_two_matches() {
+      penalizes(2, lesson().groups(A, B).at(MONDAY, 1).build());
+    }
+
+    @Test
+    void sport_counts_as_a_class() {
+      Lesson sport = lesson().type(LessonType.SPORT).at(MONDAY, 3).in(GYM).build();
+      penalizes(0, lesson().at(MONDAY, 1).build(), sport);
+      penalizes(1, sport);
+    }
+
+    @Test
+    void a_class_with_a_time_but_no_room_counts() {
+      Lesson noRoom = lesson().at(MONDAY, 1).build();
+      noRoom.setRoom(null);
+      penalizes(1, noRoom);
+      penalizes(0, noRoom, lesson().at(MONDAY, 3).build());
+    }
+  }
+
+  @Nested
+  class R18_ShortNight {
+    private final WeekSet odd = WeekSet.fullTerm().oddWeeks();
+    private final WeekSet even = WeekSet.fullTerm().evenWeeks();
+    private final Lesson evening = lesson().at(MONDAY, 11).build(); // 17:15–19:00
+    private final Lesson morning = lesson().at(TUESDAY, 1).build();
+
+    private void penalizes(int times, Lesson... lessons) {
+      verifier.verifyThat(rule(Rule.SHORT_NIGHT)).given((Object[]) lessons).penalizesBy(times);
+    }
+
+    @Test
+    void an_evening_until_19_00_or_later_before_a_start_at_7_15_penalizes_once() {
+      penalizes(1, evening, morning);
+      // 17:15–20:00 ends in hour 13
+      penalizes(1, lesson().hours(3).at(MONDAY, 11).build(), morning);
+    }
+
+    @Test
+    void an_evening_that_ends_before_19_00_is_fine() {
+      penalizes(0, lesson().at(MONDAY, 9).build(), morning); // ends in hour 10, 17:00
+      penalizes(0, lesson().hours(1).at(MONDAY, 11).build(), morning); // ends in hour 11, 18:00
+    }
+
+    @Test
+    void a_start_at_8_15_or_later_is_fine() {
+      penalizes(0, evening, lesson().hours(3).at(TUESDAY, 2).build());
+      penalizes(0, evening, lesson().at(TUESDAY, 3).build());
+    }
+
+    @Test
+    void one_end_of_the_night_alone_is_fine() {
+      penalizes(0);
+      penalizes(0, evening);
+      penalizes(0, morning);
+    }
+
+    @Test
+    void classes_that_never_meet_in_the_same_week_are_fine() {
+      penalizes(
+          0,
+          lesson().weeks(odd).at(MONDAY, 11).build(),
+          lesson().weeks(even).at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void classes_that_share_one_week_penalize() {
+      penalizes(
+          1,
+          lesson().weeks(WeekSet.range(1, 7)).at(MONDAY, 11).build(),
+          lesson().weeks(WeekSet.range(7, 15)).at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void several_classes_of_the_same_evening_and_morning_are_one_match() {
+      penalizes(
+          1,
+          lesson().weeks(odd).at(MONDAY, 11).build(),
+          lesson().weeks(even).at(MONDAY, 11).build(),
+          lesson().weeks(odd).at(TUESDAY, 1).build(),
+          lesson().weeks(even).at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void two_evenings_of_a_week_are_two_matches() {
+      penalizes(
+          2,
+          evening,
+          morning,
+          lesson().at(WEDNESDAY, 11).build(),
+          lesson().at(THURSDAY, 1).build());
+    }
+
+    @Test
+    void only_days_that_follow_each_other_within_the_week_count() {
+      penalizes(0, lesson().at(FRIDAY, 11).build(), lesson().at(MONDAY, 1).build());
+      penalizes(0, evening, lesson().at(WEDNESDAY, 1).build());
+      penalizes(0, evening, lesson().at(MONDAY, 1).build());
+      penalizes(1, lesson().at(THURSDAY, 11).build(), lesson().at(FRIDAY, 1).build());
+    }
+
+    @Test
+    void each_subgroup_with_both_classes_is_a_match() {
+      penalizes(
+          2,
+          lesson().groups(A, B).at(MONDAY, 11).build(),
+          lesson().groups(A, B).at(TUESDAY, 1).build());
+      // only 1б has both
+      penalizes(
+          1,
+          lesson().groups(A, B).at(MONDAY, 11).build(),
+          lesson().groups(B).at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void an_evening_of_one_subgroup_and_a_morning_of_another_are_fine() {
+      penalizes(
+          0, lesson().groups(A).at(MONDAY, 11).build(), lesson().groups(B).at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void a_joined_class_after_the_own_term_does_not_count_for_the_subgroup() {
+      Lesson joined =
+          lesson()
+              .groups(A, B)
+              .weeks(WeekSet.range(11, 15))
+              .shorterTerms(Map.of(A, 10))
+              .at(MONDAY, 11)
+              .build();
+      penalizes(0, joined, lesson().groups(A).at(TUESDAY, 1).build());
+      penalizes(1, joined, lesson().groups(B).at(TUESDAY, 1).build());
+    }
+
+    @Test
+    void part_time_dates_are_fine() {
+      LocalDate monday = LocalDate.of(2026, 8, 31);
+      Lesson datedEvening = lesson().on(monday, 11).build();
+      Lesson datedMorning = lesson().on(monday.plusDays(1), 1).build();
+      penalizes(0, datedEvening, datedMorning);
+      penalizes(0, datedEvening, morning);
+      penalizes(0, evening, datedMorning);
+    }
+
+    @Test
+    void sport_counts_in_the_evening_and_in_the_morning() {
+      penalizes(1, lesson().type(LessonType.SPORT).at(MONDAY, 11).in(GYM).build(), morning);
+      penalizes(1, evening, lesson().type(LessonType.SPORT).at(TUESDAY, 1).in(GYM).build());
+    }
+
+    @Test
+    void classes_with_a_time_but_no_room_count() {
+      evening.setRoom(null);
+      morning.setRoom(null);
+      penalizes(1, evening, morning);
+    }
+  }
+
+  @Nested
+  class R19_BuildingChange {
+    private final Room tv = LAB; // 408 ТВ
+    private final Lesson first = lesson().at(TUESDAY, 1).in(HALL).build(); // 608 Е, 7:15–9:00
+
+    private void penalizes(int times, Lesson... lessons) {
+      verifier.verifyThat(rule(Rule.BUILDING_CHANGE)).given((Object[]) lessons).penalizesBy(times);
+    }
+
+    /** A class of 1а at 9:15 in the other building with another teacher. */
+    private LessonMother next() {
+      return lesson().teacher(T2).at(TUESDAY, 3).in(tv);
+    }
+
+    @Test
+    void two_classes_of_a_subgroup_in_two_buildings_cost_one() {
+      Room room305 = new Room("305 ТВ", RoomType.SEMINAR_ROOM, 60, true, true, null);
+      penalizes(1, first, next().in(room305).build());
+      penalizes(1, next().build(), first);
+    }
+
+    @Test
+    void two_rooms_of_one_building_are_fine() {
+      penalizes(0, first, next().in(HALL_2).build());
+      penalizes(0, first, next().in(HALL).build());
+    }
+
+    @Test
+    void a_free_period_between_the_classes_is_fine() {
+      penalizes(0, first, next().at(TUESDAY, 5).build());
+    }
+
+    @Test
+    void lunch_between_the_classes_is_fine_and_other_starts_are_not() {
+      Lesson beforeLunch = lesson().at(TUESDAY, 5).build();
+      penalizes(0, beforeLunch, next().at(TUESDAY, 7).build());
+      penalizes(1, lesson().at(TUESDAY, 7).build(), next().at(TUESDAY, 9).build());
+      // 8:15–11:00 and then 11:15
+      penalizes(1, lesson().hours(3).at(TUESDAY, 2).build(), next().at(TUESDAY, 5).build());
+    }
+
+    @Test
+    void another_day_is_fine() {
+      penalizes(0, first, next().at(WEDNESDAY, 3).build());
+    }
+
+    @Test
+    void each_shared_subgroup_costs_one_and_the_same_teacher_one_more() {
+      Lesson joined = lesson().groups(A, B).at(TUESDAY, 1).build();
+      penalizes(2, joined, next().groups(A, B).build());
+      penalizes(3, joined, next().teacher(T1).groups(A, B).build());
+      // only 1б has both
+      penalizes(1, joined, next().groups(B, OTHER).build());
+    }
+
+    @Test
+    void a_teacher_with_classes_of_different_subgroups_costs_one() {
+      penalizes(1, first, next().teacher(T1).groups(OTHER).build());
+      penalizes(0, first, next().groups(OTHER).build());
+    }
+
+    @Test
+    void classes_that_never_meet_in_the_same_week_are_fine() {
+      WeekSet term = WeekSet.fullTerm();
+      Lesson odd = lesson().weeks(term.oddWeeks()).at(TUESDAY, 1).build();
+      penalizes(0, odd, next().teacher(T1).weeks(term.evenWeeks()).build());
+      penalizes(1, odd, next().build());
+    }
+
+    @Test
+    void a_pair_with_one_common_week_counts_once() {
+      penalizes(
+          1,
+          lesson().weeks(WeekSet.range(1, 7)).at(TUESDAY, 1).build(),
+          next().weeks(WeekSet.range(7, 15)).build());
+    }
+
+    @Test
+    void a_joined_class_after_the_own_term_costs_nothing_for_the_subgroup() {
+      Lesson joined =
+          lesson()
+              .groups(A, B)
+              .weeks(WeekSet.range(11, 15))
+              .shorterTerms(Map.of(A, 10))
+              .at(TUESDAY, 1)
+              .build();
+      penalizes(0, joined, next().groups(A).build());
+      penalizes(1, joined, next().groups(A, B).build());
+    }
+
+    @Test
+    void the_sports_hall_has_no_building() {
+      penalizes(0, first, next().type(LessonType.SPORT).in(GYM).build());
+      penalizes(0, lesson().type(LessonType.SPORT).at(TUESDAY, 1).in(GYM).build(), next().build());
+    }
+
+    @Test
+    void a_class_without_a_room_is_fine() {
+      Lesson noRoom = next().build();
+      noRoom.setRoom(null);
+      penalizes(0, first, noRoom);
+    }
+
+    @Test
+    void part_time_dates_are_fine() {
+      LocalDate tuesday = LocalDate.of(2026, 9, 1);
+      Lesson dated = lesson().on(tuesday, 1).build();
+      Lesson datedNext = next().on(tuesday, 3).build();
+      penalizes(0, dated, datedNext);
+      penalizes(0, dated, next().build());
+      penalizes(0, first, datedNext);
+    }
+
+    @Test
+    void pinned_classes_count_like_others() {
+      Lesson pinned = next().build();
+      pinned.setPinned(true);
+      penalizes(1, first, pinned);
     }
   }
 }

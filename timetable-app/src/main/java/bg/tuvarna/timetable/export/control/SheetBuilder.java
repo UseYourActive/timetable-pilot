@@ -47,6 +47,15 @@ public final class SheetBuilder {
   static final String PROJECTS_NOTE =
       "Курсовите проекти не се разпределят в седмичния разпис; изброени са отделно.";
 
+  /** The order of the classes on a sheet: by date, day, first hour and subgroup. */
+  static final Comparator<SheetEntry> ENTRY_ORDER =
+      Comparator.comparing(
+              (SheetEntry entry) -> entry.date(),
+              Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()))
+          .thenComparing(SheetEntry::day)
+          .thenComparingInt(SheetEntry::startHour)
+          .thenComparing(SheetEntry::subgroup);
+
   private SheetBuilder() {}
 
   /** Every sheet, with codes and streams guessed from the specialty names. */
@@ -354,13 +363,7 @@ public final class SheetBuilder {
         attending.forEach(sub -> entries.add(entry(lesson, weeks, sub, shortName)));
       }
     }
-    entries.sort(
-        Comparator.comparing(
-                (SheetEntry entry) -> entry.date(),
-                Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()))
-            .thenComparing(SheetEntry::day)
-            .thenComparingInt(SheetEntry::startHour)
-            .thenComparing(SheetEntry::subgroup));
+    entries.sort(ENTRY_ORDER);
     List<String> electives = electives(first, projects);
     return new Sheet(
         key,
@@ -380,7 +383,7 @@ public final class SheetBuilder {
         notes(entries, abbreviations, !electives.isEmpty()));
   }
 
-  private static SheetEntry entry(Lesson lesson, WeekSet weeks, String subgroup, String shortName) {
+  static SheetEntry entry(Lesson lesson, WeekSet weeks, String subgroup, String shortName) {
     LessonSpec spec = lesson.getSpec();
     return new SheetEntry(
         lesson.getId(),
@@ -397,7 +400,8 @@ public final class SheetBuilder {
         weeks.label(),
         weeks.parity(),
         lesson.slot().date(),
-        weeks.weeks());
+        weeks.weeks(),
+        lesson.isPinned());
   }
 
   /** Course projects of the group: "к.пр. Web програмиране - 408ТВ". */
@@ -426,7 +430,7 @@ public final class SheetBuilder {
     return new ArrayList<>(new TreeSet<>(lines));
   }
 
-  private static List<String> notes(
+  static List<String> notes(
       List<SheetEntry> entries, Map<String, String> abbreviations, boolean hasProjects) {
     List<String> notes = new ArrayList<>();
     if (entries.stream().anyMatch(entry -> entry.parity() == WeekParity.EVEN)) {

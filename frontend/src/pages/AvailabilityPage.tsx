@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, unwrap, type AvailabilitySlot, type TeacherAvailability, type TimeGrid } from '../api/client';
 import { AvailabilityGrid } from '../components/AvailabilityGrid';
 import { CardProgress } from '../components/CardProgress';
+import { TeacherCommitments } from '../components/TeacherCommitments';
 import { UnsavedDialog } from '../components/UnsavedDialog';
+import { failure } from '../lib/errors';
 
 /** Asks the user about unsaved changes and calls `go` once they are saved or given up; never when the user stays. */
 export type AskFirst = (go: () => void) => void;
@@ -14,18 +16,11 @@ function sameSlots(a: AvailabilitySlot[], b: AvailabilitySlot[]): boolean {
   return a.length === b.length && b.every((s) => entries.has(`${s.day}/${s.hour}/${s.kind}`));
 }
 
-/** A Bulgarian message for a failed request; a Bulgarian reason of the server is added, any other text is not (D8.2). */
-export function failure(action: string, e: unknown): string {
-  const detail = e instanceof Error ? e.message : String(e);
-  return /[а-я]/i.test(detail)
-    ? `${action} ${detail}`
-    : `${action} Сървърът не отговаря или върна грешка; опитайте отново.`;
-}
-
 /**
  * When teachers cannot teach (a hard rule, with their imported commitments) and when they would
- * rather not or would like to (a soft rule), entered by staff per teacher (F6). While hours are
- * unsaved, `onUnsaved` holds the question to ask before the page is left; otherwise it gets undefined.
+ * rather not or would like to (a soft rule), entered by staff per teacher (F6). The commitments of the
+ * perfokarta stand above the week and are decided apart from it. While hours are unsaved, `onUnsaved`
+ * holds the question to ask before the page is left; otherwise it gets undefined.
  */
 export function AvailabilityPage({
   grid,
@@ -51,19 +46,18 @@ export function AvailabilityPage({
 
   useEffect(() => {
     if (!unsaved) return;
-    // The browser asks with its own words when the window is closed or reloaded.
+    // The browser asks with its own words when the tab is closed or reloaded.
     const onClose = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', onClose);
+    globalThis.addEventListener('beforeunload', onClose);
     onUnsaved?.(ask);
     return () => {
-      window.removeEventListener('beforeunload', onClose);
+      globalThis.removeEventListener('beforeunload', onClose);
       onUnsaved?.(undefined);
     };
   }, [unsaved, ask, onUnsaved]);
 
   useEffect(() => {
     let live = true;
-    setState('loading');
     api
       .GET('/api/teacher-availability')
       .then((r) => {
@@ -76,6 +70,11 @@ export function AvailabilityPage({
       live = false;
     };
   }, [attempt]);
+
+  function retry() {
+    setState('loading');
+    setAttempt((n) => n + 1);
+  }
 
   function choose(name: string | null) {
     setTeacher(name);
@@ -134,7 +133,7 @@ export function AvailabilityPage({
           <Alert
             severity="error"
             action={
-              <Button color="inherit" size="small" onClick={() => setAttempt((n) => n + 1)}>
+              <Button color="inherit" size="small" onClick={retry}>
                 Опитай отново
               </Button>
             }
@@ -158,8 +157,8 @@ export function AvailabilityPage({
             renderInput={(params) => <TextField {...params} label="Преподавател" />}
           />
         )}
-        {teacher && (
-          <>
+        {state === 'ready' && teachers.length > 0 && (
+          <TeacherCommitments teacher={teacher}>
             <Typography variant="body2">
               „Невъзможно“ е задължително правило; „Нежелано“ и „Предпочитано“ са желания и неспазените се показват при
               резултата. Въведеното се пази по име и при нов импорт.
@@ -178,7 +177,7 @@ export function AvailabilityPage({
                 {unsaved && 'Има незаписани промени'}
               </Typography>
             </Stack>
-          </>
+          </TeacherCommitments>
         )}
         {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
       </Stack>

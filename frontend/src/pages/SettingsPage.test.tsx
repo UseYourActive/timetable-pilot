@@ -71,6 +71,25 @@ describe('SettingsPage', () => {
     expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
   });
 
+  it('shows the progress bar instead of the error while the settings are loaded again', async () => {
+    const BAR = { name: 'Зареждане на настройките' };
+    const get = vi.spyOn(api, 'GET').mockImplementation(((path: string) =>
+      path === '/api/settings' ? Promise.reject(new TypeError('Failed to fetch')) : answer([])) as never);
+    render(<SettingsPage />);
+    await screen.findByText(/Настройките не могат да бъдат заредени/);
+    expect(screen.queryByRole('progressbar', BAR)).not.toBeInTheDocument();
+
+    let reply: (v: unknown) => void = () => undefined;
+    get.mockImplementation(((path: string) =>
+      path === '/api/settings' ? new Promise((r) => (reply = r)) : answer([])) as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
+    expect(screen.getByRole('progressbar', BAR)).toBeInTheDocument();
+    expect(screen.queryByText(/Настройките не могат да бъдат заредени/)).not.toBeInTheDocument();
+    reply({ data: settings, error: undefined, response: new Response() });
+    await waitFor(() => expect(screen.getByLabelText('Първи учебен ден на семестъра')).toHaveValue('14.09.2026'));
+    expect(screen.queryByRole('progressbar', BAR)).not.toBeInTheDocument();
+  });
+
   it('shows the dates as ДД.ММ.ГГГГ and keeps Запази off while a date is wrong', async () => {
     mockGet();
     render(<SettingsPage />);
@@ -301,6 +320,7 @@ describe('SettingsPage', () => {
       saveDays();
 
       expect(await screen.findByRole('progressbar', { name: 'Обновяване на свободните дни' })).toBeInTheDocument();
+      expect(screen.queryByRole('progressbar', { name: 'Зареждане на настройките' })).not.toBeInTheDocument();
       for (const [label] of fields) expect(screen.getByLabelText(label)).toBeEnabled();
       reply({ data: { ...settings, partTimeHolidays: ['2026-09-08'] }, error: undefined, response: new Response() });
       expect(await screen.findByText(/в задочния период: 08\.09\.2026 г\./)).toBeInTheDocument();
@@ -391,6 +411,24 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Запази неучебните дни' }));
     const refused = await screen.findByText(/се застъпват/);
     expect(refused.closest('[role="alert"]')).not.toBeNull();
+  });
+
+  // The whole way from `fetch`: the client keeps the header of the answer, the page shows it.
+  it.each([
+    ['the dates, server error', 'Запази', 500, {}, 'Не е записано. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.'],
+    ['the free days, reason of the server', 'Запази неучебните дни', 400, { detail: 'Дните се застъпват' }, 'Не е записано. Дните се застъпват.'],
+  ])('shows the request number of a failed save: %s (#383)', async (_, button, status, body, text) => {
+    mockGet();
+    const put = api.PUT as unknown as (path: string, init: object) => Promise<unknown>;
+    const headers = { 'X-Request-Id': '3f2b8c1e-0000-4000-8000-000000000001' };
+    const fetch = () => Promise.resolve(new Response(JSON.stringify(body), { status, headers }));
+    vi.spyOn(api, 'PUT').mockImplementation(((path: string, init: object) =>
+      put(path, { ...init, baseUrl: 'http://localhost', fetch })) as never);
+    render(<SettingsPage />);
+    await screen.findByLabelText('Име 1');
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    const message = await screen.findByText(`${text} Номер на заявката: 3f2b8c1e-0000-4000-8000-000000000001.`);
+    expect(message.closest('[role="alert"]')).not.toBeNull();
   });
 
   it('adds only the suggested days that are not in the list yet', () => {

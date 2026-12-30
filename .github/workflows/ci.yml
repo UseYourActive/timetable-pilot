@@ -4,10 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # nightly.yml runs all of it as a manual run, without the SonarQube token: main has been analysed at its push.
+  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  # A manual run and the nightly wait in a group of their own, where they cannot replace a waiting run of main.
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-manual' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   changes:
@@ -16,7 +19,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # the markers of passed mutation tests (tools/ci/reuse.mjs)
+      actions: read # the markers of passed checks (tools/ci/reuse.mjs)
     outputs:
       backend: ${{ steps.choose.outputs.backend }}
       # The second half of the backend checks (#196): runs exactly when the backend job runs.
@@ -27,14 +30,22 @@ jobs:
       # The browser tests (#578): left out when only documents or tools of the agents changed.
       e2e: ${{ steps.choose.outputs.e2e }}
       mutation: ${{ steps.choose.outputs.mutation }}
+      # The fingerprints of the files that a job reads, for the marker it stores when it passed (tools/ci/reuse.mjs).
+      container-inputs: ${{ steps.choose.outputs.container-inputs }}
+      monitoring-inputs: ${{ steps.choose.outputs.monitoring-inputs }}
+      e2e-inputs: ${{ steps.choose.outputs.e2e-inputs }}
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
       # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
       alerts: ${{ steps.choose.outputs.alerts }}
+      # The design scan of the rendered pages (#446), only when frontend/, tools/design/, .nvmrc or this file changes.
+      design: ${{ steps.choose.outputs.design }}
+      # The SonarQube analysis of .github/ alone (#638), only in a pull request that leaves out the backend job.
+      sonar-github: ${{ steps.choose.outputs.sonar-github }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Jobs for the changed files
         id: choose
         env:
@@ -175,6 +186,35 @@ jobs:
             timetable-render/target/site/jacoco
             timetable-requests/target/site/jacoco
           if-no-files-found: ignore
+  sonar-github:
+    # The backend job analyses .github/ with the server and the client. A pull request that changes .github/ but leaves
+    # that job out gets this small analysis (#638), so a finding is seen there and not first on main (#601).
+    # Never next to backend and never on main: this analysis would replace the full one (tools/ci/changes.mjs).
+    needs: changes
+    if: needs.changes.outputs.sonar-github == 'true'
+    runs-on: ubuntu-latest
+    # The scanner waits at most 5 minutes for the quality gate.
+    timeout-minutes: 10
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21' }
+      # Restore only, as in backend-services (#314): this job builds nothing. The entry that backend saved holds the scanner.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: setup-java-${{ runner.os }}-x64-maven-
+      - name: SonarQube quality gate (.github only)
+        # The root project alone: its sources are pom.xml and .github/. Scanner, project and host as in the backend job.
+        if: env.SONAR_TOKEN != ''
+        run: >
+          ./mvnw -B -ntp -pl . org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
   container:
     needs: changes
     if: needs.changes.outputs.container == 'true'
@@ -246,6 +286,11 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > container-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'container-passed-${{ needs.changes.outputs.container-inputs }}', path: container-passed.txt, retention-days: 7, overwrite: true }
   monitoring:
     # The smoke checks of the Compose profile monitoring (#311, #313, #315), next to container instead of after it (#432).
     needs: changes
@@ -274,7 +319,7 @@ jobs:
         run: |
           tools/ci/background.sh start client docker compose build client
           tools/ci/background.sh start keycloak docker compose up -d --wait --wait-timeout 300 db keycloak-db keycloak
-          tools/ci/background.sh start images docker compose --profile monitoring pull prometheus grafana loki collector tempo
+          tools/ci/background.sh start images docker compose --profile monitoring pull prometheus grafana loki collector tempo db-exporter
           tools/ci/background.sh start base-image docker pull "$(sed -n 's/^FROM //p' timetable-app/src/main/docker/Dockerfile.jvm)"
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
@@ -288,12 +333,15 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Monitoring profile healthy, Prometheus scrapes the server, Grafana has its data source (#311)
         # With traces on (#315): the services start again with QUARKUS_OTEL_SDK_DISABLED=false.
+        # COMPOSE_PROFILES, not only the option: compose.yaml reads it for the queries of db and the metrics of Keycloak (#316).
         env:
+          COMPOSE_PROFILES: monitoring
           TRACING_OFF: 'false'
         run: docker compose --profile monitoring up -d --wait --wait-timeout 180
       - name: Smoke checks of the monitoring profile
         shell: pwsh
         env:
+          COMPOSE_PROFILES: monitoring
           TRACING_OFF: 'false'
         run: ./scripts/smoke.ps1 -Monitoring
       - name: Logs of the stack
@@ -302,12 +350,19 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose --profile monitoring down -v
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > monitoring-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'monitoring-passed-${{ needs.changes.outputs.monitoring-inputs }}', path: monitoring-passed.txt, retention-days: 7, overwrite: true }
   e2e:
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
-    # Browser tests of the main path and accessibility (WCAG 2.2 AA) against the Compose stack (#82).
+    # Browser tests of the main path and accessibility (WCAG 2.2 AA) against the Compose stack (#82), of the public search
+    # at phone and desktop width (#252), of an exam session from its file to the visitor (#270), and of a timetable
+    # changed by hand (#295).
     # Client, server, auth service, Keycloak and database together; left out of a pull request that changes
-    # nothing they use (#578, tools/ci/paths.mjs). It always runs on main and on manual runs.
+    # nothing they use (#578, tools/ci/paths.mjs), and when they have passed with the same files (#625, tools/ci/reuse.mjs).
     # Its run time (about 4 min, budget 6 min) is watched in tools/orchestrator/ci-budgets.json; the limit
     # leaves room for the plugin download's waits on HTTP 429 (#403).
     runs-on: ubuntu-latest
@@ -325,19 +380,37 @@ jobs:
             **/pom.xml
             tools/ci/maven-plugins.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
       - name: Build the modules of the images (verify, so the saved Maven cache holds its plugins)
         run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
-      - name: Client packages and the browser
+      - name: Client packages
         working-directory: frontend
-        run: npm ci --ignore-scripts && npm run e2e:browser
+        run: npm ci --ignore-scripts
+      - name: Chromium of the pinned Playwright version
+        # Without apt-get, and with a limit of its own (#836): see the job ui-speed
+        timeout-minutes: 5
+        working-directory: frontend
+        run: npm run e2e:browser
       - name: Start the stack with the development users and the secrets of its Keycloak clients
         run: node tools/e2e/stack.mjs
       - name: Main path from import to export, then accessibility of every page
         working-directory: frontend
         run: npm run e2e:stack
+      # The main path has just published a timetable, which the global setup reuses (#252).
+      # The exam session (#270) and the editing (#295) need a staff token that the server trusts: the development
+      # planner logs in for it. It lives for 5 minutes, so it is fetched right before the tests.
+      - name: Public search at phone and desktop width, an exam session from its file to the visitor, and editing by hand, with every axe rule
+        working-directory: frontend
+        env: { E2E_BASE_URL: 'http://localhost:8088' }
+        run: |
+          jq -c '.users[] | select(.username == "staff.dev") | {username, password: .credentials[0].value}' ../keycloak/dev/timetable-users-0.json > "$RUNNER_TEMP/login.json"
+          curl -fsS -H 'Content-Type: application/json' -d @"$RUNNER_TEMP/login.json" "$E2E_BASE_URL/auth/login" > "$RUNNER_TEMP/session.json"
+          E2E_STAFF_TOKEN=$(jq -er .accessToken "$RUNNER_TEMP/session.json")
+          echo "::add-mask::$E2E_STAFF_TOKEN"
+          export E2E_STAFF_TOKEN
+          npm run e2e
       - name: Traces and screenshots of failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -353,6 +426,11 @@ jobs:
       - name: Stop the stack
         if: always()
         run: node tools/e2e/stack.mjs --down
+      # Only after every check above: the same files need no second run (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > e2e-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'e2e-passed-${{ needs.changes.outputs.e2e-inputs }}', path: e2e-passed.txt, retention-days: 7, overwrite: true }
   frontend:
     # The short jobs wait for `changes` (#196): otherwise they take the first free runners and `changes`, which
     # starts the long jobs, waits behind them (3 min in 52058432357). They still run for every change.
@@ -365,7 +443,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - run: npm run typecheck
@@ -397,15 +475,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run gen
       - name: Chromium of the pinned Playwright version
         # The locally installed @playwright/test, not npx, so nothing is fetched outside the lock file.
+        # No system packages: the runner image has every library of Chromium, and a slow Ubuntu mirror cancelled the
+        # job (#836). A step that reaches its own limit fails with a message; a job that reaches its limit is cancelled.
+        timeout-minutes: 5
         run: npm run e2e:browser
       - name: First 10 of 182 sheets within the Q005 limit
         env: { CI: 'true' }
-        run: npm run e2e
+        run: npm run e2e:client
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -422,7 +503,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: PlantUML jar of the thesis tools, kept between runs (Maven Central limits downloads)
         id: plantuml
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -474,13 +555,14 @@ jobs:
         id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+        # Real names, also with Cyrillic letters, and both names of a moved file (#737).
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ] || git diff --name-only "$BASE" HEAD | grep -qE '^(thesis/|tools/thesis/)'; then
+          if [ "${{ github.event_name }}" != "pull_request" ] || git -c core.quotePath=false diff --name-only --no-renames "$BASE" HEAD | grep -qE '^(thesis/|tools/thesis/)'; then
             echo "thesis=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.changes.outputs.thesis == 'true'
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Build and check the thesis, the same steps as the site (pages.yml)
         if: steps.changes.outputs.thesis == 'true'
         uses: ./.github/actions/thesis
@@ -502,7 +584,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: site/package-lock.json }
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: site/package-lock.json }
       - run: npm ci --ignore-scripts
       - run: npm run validate
       - name: Generated pages are up to date
@@ -604,7 +686,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Every shard finished
         run: test '${{ needs.mutation-shard.result }}' = success
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -634,16 +716,125 @@ jobs:
         run: >-
           docker run --rm -v "$PWD/monitoring/prometheus/rules:/rules:ro" -w /rules --entrypoint promtool
           "$(sed -n 's/^ *image: \(prom\/prometheus:.*\)$/\1/p' compose.yaml)" test rules timetable.test.yml
+  design:
+    # The detector of Impeccable scans every rendered page, filled with the sample, at 1280 px and 390 px
+    # (docs/quality/Q009-design-detector.md). A finding of a rule with the verdict "block" (tools/design/rules.mjs), a
+    # detector that misses the planted faults and a scan that did not run fail the job (#446); other findings are a hint.
+    needs: changes
+    if: needs.changes.outputs.design == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write # the one design comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          # Same key as the other Maven jobs (#304): the pom files and the plugin pre-fetch.
+          cache-dependency-path: |
+            **/pom.xml
+            tools/ci/maven-plugins.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
+        run: tools/ci/maven-plugins.sh
+      - name: Build the modules of the images (verify, like the e2e job, so a saved Maven cache holds its plugins)
+        id: build
+        run: ./mvnw -B -ntp -T 1C -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth verify -DskipTests -Djacoco.skip=true
+      - name: Client packages (the detector is pinned in the lock file)
+        id: packages
+        working-directory: frontend
+        run: npm ci --ignore-scripts
+      - name: Chromium of the pinned Playwright version
+        id: browser
+        # Without apt-get, and with a limit of its own (#836): see the job ui-speed
+        timeout-minutes: 5
+        working-directory: frontend
+        run: npm run e2e:browser
+      - name: The detector reports a page with planted faults
+        id: planted
+        run: node --test --test-reporter=spec tools/design/planted.test.mjs
+      # The pages are scanned also after a failed planted-fault test: the job is red then, and the findings still help.
+      - name: Start the stack with the development users and the secrets of its Keycloak clients
+        id: stack
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' && steps.browser.outcome == 'success' }}
+        run: node tools/e2e/stack.mjs
+      - name: Fill the pages with the sample (main path of the browser tests)
+        id: sample
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run e2e:stack -- --project main-path
+      - name: Scan every page at desktop and phone width
+        if: ${{ !cancelled() && steps.sample.outcome == 'success' }}
+        working-directory: frontend
+        run: npm run design:scan
+      - name: A report also when the scan never started
+        if: always() && hashFiles('design-scan/report.md') == ''
+        env:
+          WHY: 'a step before the scan failed: build ${{ steps.build.outcome }}, packages ${{ steps.packages.outcome }}, browser ${{ steps.browser.outcome }}, planted ${{ steps.planted.outcome }}, stack ${{ steps.stack.outcome }}, sample ${{ steps.sample.outcome }}'
+        run: node tools/design/report.mjs --crash "$WHY"
+      - name: Report into the job summary
+        if: always()
+        env:
+          PLANTED: ${{ steps.planted.outcome }}
+        run: |
+          if [ "$PLANTED" != success ]; then
+            printf '\n> [!WARNING]\n> The test with planted faults did not pass (%s): the detector may miss faults, so the pull request cannot merge.\n' "$PLANTED" >> design-scan/report.md
+          fi
+          cat design-scan/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: One comment on the pull request, updated on every push
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        # The comment only informs: when GitHub refuses it, a warning says so and the gate below still decides.
+        run: |
+          keep_comment() {
+            local id
+            id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- design-scan -->"))) | .id') || return 1
+            id=${id%%$'\n'*}
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@design-scan/report.md" > /dev/null
+            else
+              gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@design-scan/report.md" > /dev/null
+            fi
+          }
+          if ! keep_comment; then echo "::warning title=Design scan::the comment could not be written; the report is in the job summary"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: design-scan, path: design-scan, if-no-files-found: ignore }
+      - name: Stop the stack
+        if: always()
+        run: node tools/e2e/stack.mjs --down
+      - name: Gate (no blocking finding, a detector that finds the planted faults, and a scan that ran)
+        if: always()
+        env:
+          PLANTED: ${{ steps.planted.outcome }}
+        run: |
+          failed=0
+          node tools/design/report.mjs --gate || failed=1
+          if [ "$PLANTED" != success ]; then
+            echo "Design gate: the test with planted faults did not pass ($PLANTED), so the detector cannot be trusted" >&2
+            failed=1
+          fi
+          exit "$failed"
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts]
+    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts, design, sonar-github]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Every job succeeded or was left out on purpose
         env:
           NEEDS: ${{ toJSON(needs) }}

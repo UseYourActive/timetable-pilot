@@ -7,7 +7,7 @@ import bg.tuvarna.timetable.planning.control.DayLoad;
 import bg.tuvarna.timetable.planning.control.PlanningConstraint;
 import bg.tuvarna.timetable.planning.entity.Rule;
 
-/** R13: few idle hours between a subgroup's classes, per academic hour. */
+/** R13: few idle hours between a subgroup's classes, per academic hour of its worst week. */
 public final class StudentGaps implements PlanningConstraint {
 
   @Override
@@ -18,8 +18,8 @@ public final class StudentGaps implements PlanningConstraint {
   @Override
   public Constraint define(ConstraintFactory factory) {
     return SharedStreams.groupDays(factory)
-        .filter((group, day, lessons) -> DayLoad.gapHours(lessons) > 0)
-        .penalize(HardSoftScore.ONE_SOFT, (group, day, lessons) -> DayLoad.gapHours(lessons))
+        .filter((group, day, lessons) -> DayLoad.gapHours(lessons, group) > 0)
+        .penalize(HardSoftScore.ONE_SOFT, (group, day, lessons) -> DayLoad.gapHours(lessons, group))
         .asConstraint(id());
   }
 }

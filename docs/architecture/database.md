@@ -11,6 +11,9 @@ erDiagram
     boolean has_projector
     boolean has_pc
     varchar department
+    boolean confirmed
+    boolean closed
+    varchar closed_reason
   }
   dataset {
     uuid id PK
@@ -39,6 +42,7 @@ erDiagram
     uuid source_timetable_id FK
     integer moved_count
     integer unassigned
+    uuid replaced_timetable_id FK
   }
   app_setting {
     varchar setting_key PK
@@ -89,6 +93,8 @@ erDiagram
     varchar published_by
     timestamp cancelled_at
     varchar cancelled_by
+    integer version
+    jsonb weekly_timetable
   }
   calendar_file {
     uuid id PK
@@ -122,12 +128,29 @@ erDiagram
     text content
     timestamp created_at
   }
+  lesson_cancellation {
+    uuid id PK
+    uuid dataset_id FK
+    text lesson_id
+    date cancelled_date
+    integer start_hour
+    timestamp created_at
+    varchar created_by
+  }
+  lifted_commitment {
+    varchar teacher_name
+    varchar day
+    varchar start_time
+    varchar end_time
+  }
   dataset ||--o{ timetable : has
   timetable ||--o{ outbox_event : has
   timetable ||--o{ export_file : has
   exam_session ||--o{ exam_schedule : has
   timetable ||--o{ calendar_file : has
   exam_schedule ||--o{ exam_calendar_file : has
+  dataset ||--o{ lesson_cancellation : has
   timetable ||--o{ timetable : has
   exam_schedule ||--o{ outbox_event : has
+  timetable ||--o{ timetable : has
 ```

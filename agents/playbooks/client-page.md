@@ -16,8 +16,9 @@ the design guide [`docs/design.md`](../../docs/design.md); its values are the th
    `unwrap(await api.GET('/api/...', { params: { path: { ... }, query: { ... } } }))`. Paths and
    bodies are typed from the contract; a typo fails the type check.
 4. A page lives in `frontend/src/pages/` and is a tab in `frontend/src/App.tsx` (the `Page` type, a
-   `Tab` and the branch that renders it). A part that is used twice or has its own behaviour goes into
-   `frontend/src/components/` with a test next to it.
+   `Tab` and the branch that renders it). It is rendered inside the `<main>` of `App.tsx` and never adds
+   its own: every page has exactly one main landmark (#813). A part that is used twice or has its own
+   behaviour goes into `frontend/src/components/` with a test next to it.
 5. Every state the user can meet: loading (`LinearProgress` or a disabled button), empty (a sentence
    that says what to do next), error (`Alert severity="error"` with the server's `detail`), success.
 6. All text is in Bulgarian and uses the terms of the official timetable (разпис, поток, група,
@@ -72,9 +73,25 @@ broken, nothing broken. The settings tab shows the smallest page with a call:
   every poll, put those fields into constants and list them (`runId`, `runStatus` in
   `frontend/src/pages/GeneratePage.tsx`). A rule is switched off only in
   `frontend/eslint.config.js`, with its reason; only generated files are left out.
+- An effect that begins by resetting state, such as `setSheets(undefined)` before the call (rule
+  set-state-in-effect of React hooks): React draws the page twice, and late answers and endless progress
+  bars hide there (#519). `npm run lint` fails. Use one of these instead:
+  - Keep the answer with its key: the effect stores `{ key, answer }`, and the page shows it only while its
+    key is the present one, else it is loading (`frontend/src/components/ChangeSummary.tsx`; with an object
+    per request `frontend/src/pages/SearchPage.tsx`; for the details of a run `frontend/src/lib/runDetail.ts`).
+  - Adjust during render for a plain reset, always with the comparison:
+    `if (shownKey !== resetKey) { setShownKey(resetKey); setVisible(ROWS); }` (`frontend/src/components/ShowMore.tsx`).
+  - Return the data and set it in `then`: a function in `useCallback` that an effect calls sets state only in
+    `.then(...)` and `.catch(...)`; in an async function the rule reports it even after an `await`
+    (`refresh` in `frontend/src/App.tsx` and `frontend/src/pages/ExamsPage.tsx`).
+  - Reset in the button, load in the effect: the state starts as `'loading'`, the button sets it again, and the
+    effect only reads (`frontend/src/pages/AvailabilityPage.tsx`, `frontend/src/components/NonTeachingDays.tsx`).
 
 ## Check
 Compare the page with the checks of [`docs/design.md`](../../docs/design.md); an exception names
 its rule in a comment. `node tools/workspace/check.mjs` runs the type check, the linter and `vitest related` for the changed files.
 For a visible change, open the page with `node tools/workspace/setup.mjs --frontend` and look at
 each state once. On the PR the comment of the design scan (Q009) lists what the detector measured.
+A red `design` check names the rule (`low-contrast`, `tiny-text`, `nested-cards` and
+`line-length` block): repair the page, or argue a new verdict or an excuse in
+[Q009](../../docs/quality/Q009-design-detector.md).

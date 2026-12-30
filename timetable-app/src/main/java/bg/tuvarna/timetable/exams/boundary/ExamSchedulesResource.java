@@ -4,35 +4,57 @@ import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.ExamsApi;
 import bg.tuvarna.timetable.api.model.CalendarLink;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
+import bg.tuvarna.timetable.api.model.ExamDay;
 import bg.tuvarna.timetable.api.model.ExamGenerateRequest;
+import bg.tuvarna.timetable.api.model.ExamInput;
 import bg.tuvarna.timetable.api.model.ExamKind;
+import bg.tuvarna.timetable.api.model.ExamMoveRequest;
+import bg.tuvarna.timetable.api.model.ExamPlaces;
+import bg.tuvarna.timetable.api.model.ExamProposal;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionInput;
 import bg.tuvarna.timetable.api.model.ExamSessionSummary;
+import bg.tuvarna.timetable.api.model.ExamWeeklyCheck;
 import bg.tuvarna.timetable.api.model.IgnoredWish;
+import bg.tuvarna.timetable.api.model.MoveResult;
 import bg.tuvarna.timetable.api.model.Publication;
+import bg.tuvarna.timetable.api.model.RoomOption;
+import bg.tuvarna.timetable.api.model.RoomType;
+import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.SolveStatus;
+import bg.tuvarna.timetable.api.model.UncheckedExaminer;
 import bg.tuvarna.timetable.commons.boundary.ExamMappers;
+import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.commons.boundary.Roles;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.exams.control.ExamPlacements;
+import bg.tuvarna.timetable.exams.control.ExamProposals;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamMove;
+import bg.tuvarna.timetable.exams.entity.ExamMoveResult;
+import bg.tuvarna.timetable.exams.entity.ExamRuleChange;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
+import bg.tuvarna.timetable.exams.entity.Semester;
+import bg.tuvarna.timetable.exams.entity.WeeklyCheck;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
+import bg.tuvarna.timetable.planning.entity.Room;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -56,19 +78,32 @@ public class ExamSchedulesResource implements ExamsApi {
   static final String ADMIN = Roles.ADMIN;
 
   private final ExamScheduleService schedules;
+  private final ExamProposals proposals;
   private final ExamCalendarFileStore calendarFiles;
   private final ObjectMapper mapper;
   private final SecurityIdentity identity;
 
   public ExamSchedulesResource(
       ExamScheduleService schedules,
+      ExamProposals proposals,
       ExamCalendarFileStore calendarFiles,
       ObjectMapper mapper,
       SecurityIdentity identity) {
     this.schedules = schedules;
+    this.proposals = proposals;
     this.calendarFiles = calendarFiles;
     this.mapper = mapper;
     this.identity = identity;
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamProposal proposeExams(UUID datasetId, String semester) {
+    Semester asked = Semester.byName(semester).orElseThrow(() -> unknownSemester(semester));
+    return proposals
+        .propose(datasetId, asked)
+        .map(this::proposal)
+        .orElseThrow(() -> new NotFoundException("Няма импортирани данни " + datasetId));
   }
 
   @Override
@@ -147,6 +182,15 @@ public class ExamSchedulesResource implements ExamsApi {
   }
 
   @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamWeeklyCheck getExamWeeklyCheck(UUID examScheduleId) {
+    return schedules
+        .weeklyCheck(examScheduleId)
+        .map(ExamSchedulesResource::weeklyCheck)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
+  @Override
   @PermitAll
   public List<CalendarLink> listExamCalendars(UUID examScheduleId) {
     visible(examScheduleId);
@@ -186,6 +230,28 @@ public class ExamSchedulesResource implements ExamsApi {
     return schedules
         .cancel(examScheduleId, user())
         .map(this::status)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public MoveResult moveExam(UUID examScheduleId, ExamMoveRequest request) {
+    return schedules
+        .move(examScheduleId, move(request), Boolean.TRUE.equals(request.getPreview()))
+        .map(ExamSchedulesResource::moveResult)
+        .orElseThrow(() -> notFound(examScheduleId));
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamPlaces listExamPlaces(UUID examScheduleId, @Nullable String examId) {
+    if (examId == null || examId.isBlank()) {
+      throw new BadRequestException(
+          ProblemMappers.problem(Response.Status.BAD_REQUEST, "Липсва examId: посочете изпит."));
+    }
+    return schedules
+        .places(examScheduleId, examId)
+        .map(ExamSchedulesResource::places)
         .orElseThrow(() -> notFound(examScheduleId));
   }
 
@@ -261,7 +327,8 @@ public class ExamSchedulesResource implements ExamsApi {
             .createdAt(run.createdAt())
             .finishedAt(run.finishedAt())
             .timeLimitSeconds(run.timeLimitSeconds())
-            .error(run.error());
+            .error(run.error())
+            .version(run.version());
     PublicationState publication = run.publication();
     if (publication != null) {
       status
@@ -301,6 +368,84 @@ public class ExamSchedulesResource implements ExamsApi {
         .examples(v.examples());
   }
 
+  private static ExamMove move(ExamMoveRequest request) {
+    String start = request.getStart();
+    return new ExamMove(
+        request.getExamId(),
+        request.getDate(),
+        start == null ? null : LocalTime.parse(start),
+        request.getRoomId(),
+        request.getVersion());
+  }
+
+  private static ExamPlaces places(bg.tuvarna.timetable.exams.entity.ExamPlaces places) {
+    return new ExamPlaces()
+        .times(
+            places.days().stream()
+                .map(day ->
+                    new ExamDay()
+                        .date(day.date())
+                        .starts(day.starts().stream().map(ExamMappers::time).toList()))
+                .toList())
+        .rooms(places.rooms().stream().map(ExamSchedulesResource::room).toList())
+        .timeRefusal(places.timeRefusal())
+        .roomRefusal(places.roomRefusal())
+        .movedTogether(places.movedTogether().stream().map(ExamSchedulesResource::exam).toList());
+  }
+
+  private static RoomOption room(Room room) {
+    return new RoomOption()
+        .id(room.id())
+        .type(RoomType.fromValue(room.type().name()))
+        .capacity(room.capacity());
+  }
+
+  private static MoveResult moveResult(ExamMoveResult result) {
+    HardSoftScore score = HardSoftScore.parseScore(result.score());
+    return new MoveResult()
+        .scoreBefore(result.scoreBefore())
+        .score(result.score())
+        .hardScore((int) score.hardScore())
+        .softScore((int) score.softScore())
+        .feasible(result.feasible())
+        .saved(result.saved())
+        .version(result.version())
+        .changes(result.changes().stream().map(ExamSchedulesResource::ruleChange).toList())
+        .violations(result.violations().stream().map(ExamSchedulesResource::violation).toList());
+  }
+
+  private static RuleChange ruleChange(ExamRuleChange change) {
+    return new RuleChange()
+        .constraint(change.rule().description())
+        .rule(change.rule().specRule())
+        .hard(change.hard())
+        .matchesBefore(change.matchesBefore())
+        .matches(change.matches())
+        .scoreBefore(change.scoreBefore())
+        .score(change.score())
+        .worse(change.worse())
+        .reward(change.reward())
+        .examples(change.examples());
+  }
+
+  /** A 400 that tells staff which semesters there are. */
+  private static BadRequestException unknownSemester(String name) {
+    String reason = name.isBlank() ? "Липсва semester" : "Непознат semester „" + name + "“";
+    return new BadRequestException(
+        ProblemMappers.problem(
+            Response.Status.BAD_REQUEST, reason + ": изберете ZIMEN или LETEN."));
+  }
+
+  private ExamProposal proposal(bg.tuvarna.timetable.exams.control.ExamProposal proposal) {
+    return new ExamProposal()
+        .semester(ExamProposal.SemesterEnum.fromValue(proposal.semester().name()))
+        .academicYear(proposal.academicYear())
+        .exams(
+            proposal.exams().stream()
+                .map(exam -> mapper.convertValue(exam, ExamInput.class))
+                .toList());
+  }
+
   static IgnoredWish ignoredWish(IgnoredPreference wish) {
     return new IgnoredWish()
         .teacher(wish.teacher())
@@ -308,6 +453,28 @@ public class ExamSchedulesResource implements ExamsApi {
         .wish(wish.wish())
         .exam(wish.exam())
         .reason(wish.reason());
+  }
+
+  private static ExamWeeklyCheck weeklyCheck(WeeklyCheck check) {
+    ExamWeeklyCheck out =
+        new ExamWeeklyCheck()
+            .state(ExamWeeklyCheck.StateEnum.fromValue(check.state().name()))
+            .classes(check.classes())
+            .uncheckedExaminers(
+                check.uncheckedExaminers().stream()
+                    .map(examiner ->
+                        new UncheckedExaminer()
+                            .name(examiner.name())
+                            .reason(
+                                UncheckedExaminer.ReasonEnum.fromValue(examiner.reason().name())))
+                    .toList());
+    WeeklyCheck.Source timetable = check.timetable();
+    if (timetable != null) {
+      out.timetableId(timetable.id())
+          .timetableName(timetable.name())
+          .publishedAt(timetable.publishedAt());
+    }
+    return out;
   }
 
   private static NotFoundException notFound(UUID id) {

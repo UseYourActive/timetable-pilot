@@ -15,7 +15,7 @@ const FILTERS: FilterOptions = {
   studyForms: ['FULL_TIME'],
   academicYears: ['2026/2027'],
   departments: [],
-  faculties: [],
+  faculties: [], rooms: [],
 };
 /** Two numbers with a timetable each; 429 is refused and every other number is unknown. */
 const STUDENTS: Record<string, number> = { '99210001': 0, '99210002': 1 };

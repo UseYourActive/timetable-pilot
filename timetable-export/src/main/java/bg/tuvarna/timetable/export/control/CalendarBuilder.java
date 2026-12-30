@@ -29,12 +29,15 @@ import net.fortuna.ical4j.model.property.ProdId;
 import net.fortuna.ical4j.model.property.Summary;
 import net.fortuna.ical4j.model.property.Uid;
 import net.fortuna.ical4j.model.property.XProperty;
+import net.fortuna.ical4j.model.property.immutable.ImmutableStatus;
 
 /**
  * Writes the classes of one group or teacher as an iCalendar file (RFC 5545, ticket #40), with
  * ical4j. Every date of a class is one event in local Europe/Sofia time with the zone's rules in a
  * VTIMEZONE, so a class keeps its hour across the daylight saving change. Its UID is the class and
- * its teaching week (or date), so publishing again updates the event instead of adding a copy.
+ * its teaching week (or date), so publishing again updates the event instead of adding a copy. A
+ * date on which the class is not held stays in the file as a cancelled event (F2), so a subscribed
+ * calendar shows it.
  */
 public final class CalendarBuilder {
 
@@ -42,6 +45,9 @@ public final class CalendarBuilder {
   public static final String ZONE = "Europe/Sofia";
 
   static final String PRODUCT_ID = "-//TU Varna//Timetable//BG";
+
+  /** Starts the title of a cancelled event, because some calendar programs ignore the status. */
+  static final String CANCELLED_PREFIX = "ОТПАДА: ";
 
   static final String UID_DOMAIN = "@timetable.tu-varna.bg";
 
@@ -158,10 +164,20 @@ public final class CalendarBuilder {
     event.replace(new DtStamp(stamp));
     event.add(local(new DtStart<>(occurrence.date().atTime(start))));
     event.add(local(new DtEnd<>(occurrence.date().atTime(end))));
-    event.add(new Summary(entry.getSubject() + " (" + entry.getTypeLabel() + ")"));
+    boolean cancelled = isCancelled(entry, occurrence.date());
+    String title = entry.getSubject() + " (" + entry.getTypeLabel() + ")";
+    event.add(new Summary(cancelled ? CANCELLED_PREFIX + title : title));
+    if (cancelled) {
+      event.add(ImmutableStatus.VEVENT_CANCELLED);
+    }
     event.add(new Location(entry.getRoom()));
     event.add(new Description(description(entry)));
     return event;
+  }
+
+  private static boolean isCancelled(SheetEntry entry, LocalDate date) {
+    List<LocalDate> cancelled = entry.getCancelledDates();
+    return cancelled != null && cancelled.contains(date);
   }
 
   static String uid(SheetEntry entry, Occurrence occurrence) {

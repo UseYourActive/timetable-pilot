@@ -66,6 +66,18 @@ model {
       technology 'Grafana Tempo 2'
       description 'Compose profile monitoring (ADR 0018): traces of server, export and auth, kept 3 days; a trace links to its log lines in Loki'
     }
+    statisticsUser = container 'Statistics user' {
+      technology 'psql script'
+      description 'Compose profile monitoring (ADR 0018): creates the database user of the exporters, who reads statistics and no table, and ends'
+    }
+    dbExporter = container 'Database exporter' {
+      technology 'postgres_exporter'
+      description 'Compose profile monitoring (ADR 0018): size, connections and slowest queries of the timetable database'
+    }
+    keycloakDbExporter = container 'Keycloak database exporter' {
+      technology 'postgres_exporter'
+      description 'Compose profile monitoring (ADR 0018): size and connections of the database of Keycloak'
+    }
   }
 
   staff -> timetable.client 'Plans'
@@ -84,7 +96,9 @@ model {
   timetable.server.planning -> timetable.server.datasets 'Loads classes'
   timetable.server.planning -> timetable.server.settings 'Reads term start'
   timetable.server.sheets -> timetable.server.planning 'Reads solution'
-  timetable.server.exams -> timetable.server.planning 'Reuses rooms, groups, rule config and explanation'
+  timetable.server.exams -> timetable.server.planning 'Reuses rooms, groups, rule config and explanation; reads the published timetable'
+  timetable.server.exams -> timetable.server.datasets 'Proposes exams from the lectures; reads the name of an import'
+  timetable.server.exams -> timetable.server.settings 'Reads term start and non-teaching days'
   timetable.server.exams -> timetable.db 'Stores sessions, exam assignments and finished events; reads stored exam calendar files'
   timetable.server.students -> timetable.server.planning 'Reads published solutions'
   timetable.server.students -> timetable.db 'Stores faculty numbers and subgroups'
@@ -94,6 +108,13 @@ model {
   timetable.export.exporters -> timetable.db 'Stores finished files'
   timetable.server.sheets -> timetable.db 'Reads stored export files'
   timetable.prometheus -> timetable.server 'Scrapes /q/metrics over the Docker network'
+  timetable.prometheus -> timetable.keycloak 'Scrapes /metrics on the management port 9000'
+  timetable.prometheus -> timetable.dbExporter 'Scrapes /metrics'
+  timetable.prometheus -> timetable.keycloakDbExporter 'Scrapes /metrics'
+  timetable.dbExporter -> timetable.db 'Reads statistics'
+  timetable.keycloakDbExporter -> timetable.keycloakDb 'Reads statistics'
+  timetable.statisticsUser -> timetable.db 'Creates the user statistics'
+  timetable.statisticsUser -> timetable.keycloakDb 'Creates the user statistics'
   timetable.grafana -> timetable.prometheus 'Queries numbers (PromQL)'
   timetable.grafana -> timetable.loki 'Queries log lines (LogQL)'
   timetable.collector -> timetable.loki 'Sends log lines (OTLP over HTTP)'
@@ -156,6 +177,18 @@ deployment {
     node tempoC 'tempo' {
       technology 'grafana/tempo, named volume tempo-data, 256 MiB limit'
       instanceOf timetable.tempo
+    }
+    node statisticsUserC 'statistics-user' {
+      technology 'postgres:17-alpine, runs once per start, 64 MiB limit'
+      instanceOf timetable.statisticsUser
+    }
+    node dbExporterC 'db-exporter' {
+      technology 'prometheuscommunity/postgres-exporter, 48 MiB limit'
+      instanceOf timetable.dbExporter
+    }
+    node keycloakDbExporterC 'keycloak-db-exporter' {
+      technology 'prometheuscommunity/postgres-exporter, 48 MiB limit'
+      instanceOf timetable.keycloakDbExporter
     }
   }
 }

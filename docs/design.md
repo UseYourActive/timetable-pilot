@@ -140,6 +140,7 @@ The theme makes every `Table` small (rows of 33 px) with a grey head row in bold
   that works but is not good, `info` for a state the user should know. *Example:*
   "Всички задължителни правила са спазени." *Check:* does each server call show success or error?
 - **D8.2** An error says what happened and what to do, in full sentences, without codes or stack traces.
+  The number of the request at the end („Номер на заявката: …“, #383) is the exception: the user reports the failure with it.
   *Example:* "Разписите не могат да бъдат заредени. …" *Check:* can a planner act on it?
 - **D8.3** No snackbar that disappears by itself for errors; the user must be able to read it.
 
@@ -163,6 +164,9 @@ The theme makes every `Table` small (rows of 33 px) with a grey head row in bold
 - **D10.2** Touch targets are at least 24 × 24 px (WCAG 2.5.8); the small fields and buttons of the
   theme are 36–40 px high. *Check:* measure the smallest control.
 - **D10.3** The timetable sheet keeps its official layout and scrolls sideways inside its card (D5.4).
+  While it is wider than the card, it can be reached with Tab, shows a focus ring of 2 px in the primary colour and
+  scrolls with the arrow keys; a sheet that fits is no Tab stop (`ScrollArea.tsx`, WCAG 2.1.1 and 2.4.7). *Check:*
+  at 390 px, do Tab and the right arrow key show the last hours of the day?
 
 ## Good examples for each kind of page
 
@@ -218,11 +222,12 @@ Repaired by #218:
 - An edit conflict on "Разписи" shows the server's reason and the button "Зареди отново" (#557), a failed
   run says what to do instead of the text of the exception, and no error shows an HTTP code (D8.2).
 - Every empty message names a next step, also "Изпити" for a visitor and a search or filter without a match (D9.1).
-- ISO dates inside the texts of the server (examples of a broken rule, refusals) are written as `ДД.ММ.ГГГГ г.`
+- Dates inside the texts of the server (examples of a broken rule, ignored wishes, refusals) are written as `ДД.ММ.ГГГГ г.`
   (`withReadableDates`, D7.4).
 - The button for the session file is a verb, "Избери файл на сесия" (D6.3), and the built-in texts of the selection
   lists ("Няма съвпадения", "Изчисти") are Bulgarian through `theme.ts`.
 - The week switcher of "Моят разпис" holds its place while the term loads, and the sheets wait for it (D9.2, #483).
+- The week on "Преподаватели" waits for the list "От перфокартата" above it, and stays when that list is loaded again after a failure (D9.2, #900).
 - A switch with the keyboard focus has a ring in `primary` (`theme.ts`); the built-in circle is white on white.
 
 Kept on purpose:
@@ -242,9 +247,12 @@ Kept on purpose:
   (`session.ts`) ends the session in the browser anyway.
 - An error shows the sentence of the client for its HTTP status (`describeError`), not every `detail` of the server
   (D8.1): some details are in English or name versions and ids, which D8.2 forbids. A `detail` is shown where the
-  server writes it for the user: a refused place of a class, an edit conflict (its version numbers
-  are accepted, #557), the non-teaching days and the wishes of a teacher.
-- "В тези данни няма курсови проекти.", "Няма отсъствия с дати.", "Няма предстоящи изпити." and "Няма нарушени правила." name no next step (D9.1):
+  server writes it for the user: a refused place of a class or an exam, an edit conflict (its version numbers
+  are accepted, #557), the non-teaching days and the wishes of a teacher. A refused session from the imported data
+  (`ExamSessionForm.tsx`, #884) shows only a `detail` that is Bulgarian throughout (`isBulgarian`), such as a period
+  that is too long; an English one gets a sentence of the client.
+- "В тези данни няма курсови проекти.", "Няма отсъствия с дати.", "Няма предстоящи изпити.", "Няма седмични заетости от перфокартата."
+  and "Няма нарушени правила." name no next step (D9.1):
   they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
 - "Вход", "Изход", "HTML експорт", "Отказ" and "Назад" are not verbs (D6.3): they are the usual names of these actions.
@@ -253,9 +261,12 @@ Kept on purpose:
 
 ## What a script measures
 
-The workflow `design.yml` scans the rendered pages with the Impeccable detector on every PR that changes the
-client and comments its findings, as a hint ([Q009](quality/Q009-design-detector.md)). Its rules with the verdict
-*useful* (contrast, tiny text, nested cards, line length) back D2, D3.2 and D4; taste stays with the reviewer.
+The job `design` of `ci.yml` scans the rendered pages with the Impeccable detector on every PR that changes the
+client and comments its findings ([Q009](quality/Q009-design-detector.md)). All four useful rules
+block the merge: low contrast (`low-contrast`, D2), too small text (`tiny-text`, D3.2), a card inside a card
+(`nested-cards`, D4.1) and too long lines (`line-length`, D4.2). A case that this guide allows on purpose is written
+above under "Kept on purpose" and in `EXCUSED` of `tools/design/rules.mjs`; there is none now. Taste stays with the
+reviewer.
 
 ## How the guide changes
 

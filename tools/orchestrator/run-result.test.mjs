@@ -123,6 +123,13 @@ test('builders and the code reviewer are asked for a proof or a verdict per crit
   assert.doesNotMatch(buildPrompt({ role: 'security-reviewer', reason: 'review-needed', pr: 2 }), /confirm or reject/);
 });
 
+test('a run without a ticket is not asked for the criteria of one', () => {
+  const text = buildPrompt({ role: 'improver', reason: 'scheduled', ticket: false });
+  assert.match(text, /This run has no ticket/);
+  assert.doesNotMatch(text, /acceptance criterion of the ticket/);
+  assert.match(text, /check\.mjs/);
+});
+
 test('work for another ticket becomes an idea with a label, never a ticket nobody starts', () => {
   const made = followUpIssues([{ title: 'A', body: 'x' }, { title: 'B', body: 'y' }], new Set(['B']), 99);
   assert.deepEqual(made, [{ title: 'A', labels: ['idea'], body: 'x\n\nFound while working on #99.' }]);

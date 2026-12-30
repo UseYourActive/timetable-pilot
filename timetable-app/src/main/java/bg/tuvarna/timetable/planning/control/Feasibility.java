@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 /**
  * Finds input that no timetable can satisfy, before solving: subgroups whose weekly load does not
  * fit into the grid (R6) and classes that no room in the catalogue can take (R12). These are
- * checks, not constraints: the rules themselves are unchanged.
+ * checks, not constraints: the rules themselves are unchanged. A closed room counts as not there.
  */
 public final class Feasibility {
 
@@ -38,7 +38,7 @@ public final class Feasibility {
   public static List<FeasibilityFinding> check(
       List<LessonSpec> lessons, List<Room> rooms, DailyHoursLimits limits) {
     List<FeasibilityFinding> findings = new ArrayList<>(weeklyLoad(lessons, limits));
-    findings.addAll(rooms(lessons, rooms));
+    findings.addAll(rooms(lessons, Room.open(rooms)));
     return findings;
   }
 

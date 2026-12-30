@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, estimatePages, MIN_PAGES, outlinePages, SOURCE_CODE_PAGES, stripComments, templateSentences } from "./check.mjs";
 import { buildDocx, columnWidths, describe, flattenChapterFields, loadTemplate, MAX_FIGURE_HEIGHT_PX } from "./docx.mjs";
-import { NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, resolveListings, withUnwritten } from "./sections.mjs";
+import { LISTING_LINES, NOT_WRITTEN, outlineParts, parseSection, parseSources, readSections, resolveListings, withUnwritten } from "./sections.mjs";
 import { readZip, writeZip } from "./zip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -398,6 +398,18 @@ test("the build fails when a listing refers to code that no longer exists", () =
   assert.throws(() => resolveListings(of('```java include=src/Gone.java'), read), /4\.3\.md:4: .*src\/Gone\.java, which does not exist/);
   assert.throws(() => resolveListings(of('```java include=src/A.java from="int a"'), read), /starts at "int a"/);
   assert.throws(() => resolveListings(of('```java include=src/A.java from="class A" to="return"'), read), /ends at "return"/);
+});
+
+test("a listing copies at most 60 lines, with and without its first line", () => {
+  assert.equal(LISTING_LINES, 60);
+  const read = (count) => () => Array.from({ length: count }, (_, i) => `line ${i + 1};`).join("\n") + "\n";
+  const of = (fence) => [parseSection(`---\nsection: "4.3"\n---\n${fence}\n\`\`\`\n`, "4.3.md")];
+  const copied = (fence, count) => resolveListings(of(fence), read(count))[0].blocks[0].code.length;
+  const whole = "```java include=src/A.java";
+  assert.equal(copied(whole, 60), 60);
+  assert.throws(() => copied(whole, 61), /4\.3\.md:4: .*61 lines of src\/A\.java.* 60/);
+  assert.equal(copied(`${whole} from="line 2;" to="line 61;"`, 99), 60);
+  assert.throws(() => copied(`${whole} from="line 2;" to="line 62;"`, 99), /4\.3\.md:4: .*61 lines of src\/A\.java.* 60.*"line 62;"/);
 });
 
 test("every listing of the thesis that is copied from the code finds its file and lines", () => {

@@ -78,10 +78,17 @@ public class ExamService {
   /**
    * The problem to put stored placements back into. It leaves the academic calendar out: a day that
    * became non-teaching after the run must not take its exams away (#534). The session document
-   * never changes, so every slot of a stored placement is among the slots of the session.
+   * never changes, so every slot of a stored placement is among the slots of the session. A room
+   * that was closed or corrected after the run does not take its exams away either (#891).
    */
   public ExamSchedule problemToRead(ExamSessionInput input, List<Room> rooms) {
     return ExamProblemBuilder.buildToRead(input, rooms, gaps, weights);
+  }
+
+  /** The days of the session that are non-teaching in the academic calendar of today (F6). */
+  Set<LocalDate> nonTeachingDays(ExamSchedule schedule) {
+    ExamSession session = schedule.getSession();
+    return Set.copyOf(nonTeachingDays(session.firstDay(), session.lastDay()));
   }
 
   private Collection<LocalDate> nonTeachingDays(LocalDate first, LocalDate last) {
@@ -96,11 +103,16 @@ public class ExamService {
    * @param limit the time limit
    */
   public ExamSchedule solve(ExamSessionInput input, List<Room> rooms, Duration limit) {
+    return solve(problem(input, rooms), limit);
+  }
+
+  /** Solves a problem of {@link #problem}, such as one with weekly classes, and waits for it. */
+  ExamSchedule solve(ExamSchedule problem, Duration limit) {
     try {
       return solverManager
           .solveBuilder()
           .withProblemId(UUID.randomUUID())
-          .withProblem(problem(input, rooms))
+          .withProblem(problem)
           .withConfigOverride(
               new SolverConfigOverride<ExamSchedule>().withTerminationSpentLimit(limit))
           .run()
@@ -119,10 +131,9 @@ public class ExamService {
    * works, so nobody else may use it meanwhile.
    */
   public List<IgnoredPreference> ignoredPreferences(ExamSchedule schedule) {
-    ExamSession session = schedule.getSession();
     return PreferenceExplainer.explain(
         schedule,
-        Set.copyOf(nonTeachingDays(session.firstDay(), session.lastDay())),
+        nonTeachingDays(schedule),
         s -> solutionManager.analyze(s, ScoreAnalysisFetchPolicy.FETCH_SHALLOW),
         ignoredWishesLimit,
         System::nanoTime);

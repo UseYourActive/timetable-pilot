@@ -16,7 +16,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, unwrap, type Schemas } from '../api/client';
-import { describeError } from '../lib/errors';
+import { describeError, withRequestNumber } from '../lib/errors';
 import { formatDate, parseDate, withReadableDates } from '../lib/format';
 import { CardProgress } from './CardProgress';
 
@@ -85,7 +85,9 @@ function sortKey(row: Row): string {
  * overlap) are in Bulgarian and shown as they are; everything else gets the sentence of its status.
  */
 export function calendarError(action: string, e: unknown): string {
-  if (e instanceof ApiError && e.status === 400 && !/^HTTP \d+$/.test(e.message)) return `${action} ${withReadableDates(e.message)}`;
+  if (e instanceof ApiError && e.status === 400 && !/^HTTP \d+$/.test(e.message)) {
+    return withRequestNumber(`${action} ${withReadableDates(e.message)}`, e);
+  }
   return `${action} ${describeError(e)}`;
 }
 
@@ -110,8 +112,8 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
   const [year, setYear] = useState(String(new Date().getFullYear() + 1));
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
 
-  const load = useCallback(() => {
-    setState('loading');
+  /** Only reads the list, so the effect below resets no state: at first it is loading anyway. */
+  const read = useCallback(() => {
     api
       .GET('/api/non-teaching-days')
       .then((r) => {
@@ -124,7 +126,12 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
       });
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(read, [read]);
+
+  function retry() {
+    setState('loading');
+    read();
+  }
 
   const ready = state === 'ready';
   const errors = useMemo(() => days.map(rowErrors), [days]);
@@ -203,7 +210,7 @@ export function NonTeachingDays({ onSaved }: { onSaved?: () => void }) {
         <Alert
           severity="error"
           action={
-            <Button color="inherit" onClick={load}>
+            <Button color="inherit" onClick={retry}>
               Опитай отново
             </Button>
           }

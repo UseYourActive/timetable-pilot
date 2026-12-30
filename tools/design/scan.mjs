@@ -11,7 +11,7 @@
 //   DESIGN_SCREENSHOTS=<dir> ...                      also a full-page picture of each page (before and after, #218)
 //
 // The run ends with 0 whatever it finds; it ends with 1 only when the scan itself could not run, and then the
-// report says so. The workflow never turns either into a red check (ticket #217: a hint, not a gate).
+// report says so. What blocks a merge is decided afterwards by `report.mjs --gate` in the job `design` of ci.yml (#446).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

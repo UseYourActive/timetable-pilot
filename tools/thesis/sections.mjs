@@ -131,7 +131,10 @@ export function parseInclude(info) {
   return { path: path[1], from: quoted("from"), to: quoted("to") };
 }
 
-/** The lines a listing copies from the code; throws with file and line of the section when they are not found. */
+/** The most lines a listing may copy from the code: more means that the text of `to` has moved, not that a reader wants them. */
+export const LISTING_LINES = 60;
+
+/** The lines a listing copies from the code; throws with file and line of the section when they are not found or too many. */
 export function includedLines(include, read, where = "") {
   let text;
   try {
@@ -152,6 +155,10 @@ export function includedLines(include, read, where = "") {
     if (last === -1) throw new Error(`${where}: the listing ends at "${include.to}", which ${include.path} no longer contains after its start`);
   }
   const part = lines.slice(first, last + 1);
+  if (part.length > LISTING_LINES) {
+    const hint = include.to === undefined ? "choose a part with from and to" : `the text of to ("${include.to}") may have moved`;
+    throw new Error(`${where}: the listing copies ${part.length} lines of ${include.path}, at most ${LISTING_LINES} are allowed; ${hint}`);
+  }
   const indent = Math.min(...part.filter((line) => line.trim()).map((line) => /^\s*/.exec(line)[0].length));
   return part.map((line) => line.slice(indent).replace(/\s+$/, ""));
 }

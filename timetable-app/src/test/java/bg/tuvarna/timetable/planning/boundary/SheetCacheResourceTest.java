@@ -6,8 +6,11 @@ import static org.hamcrest.Matchers.equalTo;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.api.model.FilterOptions;
+import bg.tuvarna.timetable.api.model.RoomOption;
+import bg.tuvarna.timetable.api.model.RoomType;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.TeacherOption;
+import bg.tuvarna.timetable.commons.boundary.Tokens;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
@@ -16,12 +19,18 @@ import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.planning.entity.WeekSet;
 import bg.tuvarna.timetable.render.control.HtmlRenderer;
+import bg.tuvarna.timetable.settings.control.CalendarStore;
+import bg.tuvarna.timetable.settings.control.SettingsStore;
+import bg.tuvarna.timetable.students.entity.StudentList;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -29,7 +38,9 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -67,6 +78,8 @@ class SheetCacheResourceTest {
   @Inject DatasetService datasets;
   @Inject ObjectMapper mapper;
   @Inject MeterRegistry registry;
+  @Inject SettingsStore settings;
+  @Inject CalendarStore calendar;
 
   private UUID datasetId;
   private String placed;
@@ -147,6 +160,49 @@ class SheetCacheResourceTest {
     assertThat(built()).isEqualTo(before + 1);
   }
 
+  @Test
+  @TestSecurity(user = "maria", roles = "staff")
+  void ten_reads_after_a_publish_that_replaced_another_build_once() throws Exception {
+    UUID older = solved(oneClassElsewhere());
+    UUID newer = solved(placed);
+    service.publish(older);
+    service.publish(newer);
+    double before = built();
+
+    for (int i = 0; i < 10; i++) {
+      String path = i % 2 == 0 ? "/sheets" : "/room-sheets";
+      List<Object> moved =
+          given()
+              .get(url(newer) + path)
+              .then()
+              .statusCode(200)
+              .extract()
+              .jsonPath()
+              .getList("entries.flatten().findAll { it.earlier != null }.lessonId");
+      assertThat(moved).isNotEmpty();
+    }
+
+    assertThat(built()).isEqualTo(before + 1);
+  }
+
+  /** The placed classes, the first one in the last of its start times. */
+  private String oneClassElsewhere() throws Exception {
+    List<Assignment> assignments =
+        new ArrayList<>(List.of(mapper.readValue(placed, Assignment[].class)));
+    Assignment first = assignments.getFirst();
+    Lesson lesson =
+        service.solution(solved("[]")).orElseThrow().getLessons().stream()
+            .filter(candidate -> candidate.getId().equals(first.lessonId()))
+            .findFirst()
+            .orElseThrow();
+    Timeslot slot = lesson.getCandidateTimeslots().getLast();
+    assignments.set(
+        0,
+        new Assignment(
+            first.lessonId(), slot.day(), slot.startHour(), first.roomId(), false, slot.date()));
+    return mapper.writeValueAsString(assignments);
+  }
+
   // ------------------------------------------------------------------ same answers
 
   @Test
@@ -215,7 +271,7 @@ class SheetCacheResourceTest {
         .toList();
   }
 
-  /** The filter values as the resource built them before #423. */
+  /** The filter values as the resource built them before #423, with every room (#185). */
   private FilterOptions expectedOptions(UUID id, SheetFilter filter) {
     Timetable timetable = service.solution(id).orElseThrow();
     Map<String, Teacher> teachers = teachers(timetable);
@@ -235,7 +291,16 @@ class SheetCacheResourceTest {
         .studyForms(values.studyForms())
         .academicYears(values.academicYears())
         .departments(values.departments())
-        .faculties(values.faculties());
+        .faculties(values.faculties())
+        .rooms(
+            timetable.getRooms().stream()
+                .sorted(Comparator.comparing(Room::id))
+                .map(room ->
+                    new RoomOption()
+                        .id(room.id())
+                        .type(RoomType.fromValue(room.type().name()))
+                        .capacity(room.capacity()))
+                .toList());
   }
 
   private static Map<String, Teacher> teachers(Timetable timetable) {
@@ -311,6 +376,106 @@ class SheetCacheResourceTest {
         .containsEntry("day", target.day().name())
         .containsEntry("startHour", target.startHour());
     assertThat(built()).isEqualTo(before + 1);
+  }
+
+  @Test
+  void a_visitor_sees_the_date_without_the_class_at_the_next_request_until_it_is_withdrawn() {
+    UUID id = solved(placed);
+    service.publish(id, "maria");
+    Lesson lesson =
+        service.assignments(id).orElseThrow().getLessons().stream()
+            .filter(l -> !l.isDated() && l.getWeeks().equals(WeekSet.fullTerm()))
+            .findFirst()
+            .orElseThrow();
+    StudentGroup group = lesson.getGroups().getFirst();
+    staff()
+        .contentType("text/csv; charset=UTF-8")
+        .body(
+            StudentList.HEADER
+                + "\n90000887;%s;%d;%s;%s\n"
+                    .formatted(group.specialty(), group.course(), group.language(), group.label()))
+        .put("/api/datasets/" + datasetId + "/students")
+        .then()
+        .statusCode(200);
+    List<String> addresses =
+        List.of(url(id) + "/sheets", url(id) + "/room-sheets", "/api/students/90000887/timetable");
+    addresses.forEach(
+        address -> assertThat(dates(address, lesson.getId())).containsOnly(List.of()));
+    LocalDate date = teachingDate(lesson.getDay());
+
+    String record =
+        staff()
+            .contentType(ContentType.JSON)
+            .body(Map.of("lessonId", lesson.getId(), "date", date.toString()))
+            .post(url(id) + "/lesson-cancellations")
+            .then()
+            .statusCode(200)
+            .extract()
+            .path("id");
+    try {
+      for (String address : addresses) {
+        assertThat(dates(address, lesson.getId()))
+            .as(address)
+            .isNotEmpty()
+            .containsOnly(List.of(date.toString()));
+        assertThat(given().get(address).asString())
+            .doesNotContain(record, "maria", "createdBy", "createdAt", "\"reason\"");
+      }
+    } finally {
+      staff().delete(url(id) + "/lesson-cancellations/" + record).then().statusCode(204);
+    }
+    addresses.forEach(
+        address -> assertThat(dates(address, lesson.getId())).containsOnly(List.of()));
+  }
+
+  /**
+   * What a visitor reads in {@code cancelledDates} of every entry of the class; an empty list
+   * stands for an entry without the field. The field is never empty, and no other class has it.
+   */
+  private static List<List<String>> dates(String address, String lessonId) {
+    List<Map<String, Object>> entries =
+        given()
+            .get(address)
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath()
+            .getList(
+                address.startsWith("/api/students")
+                    ? "sheets.entries.flatten()"
+                    : "entries.flatten()");
+    assertThat(entries).anyMatch(entry -> lessonId.equals(entry.get("lessonId")));
+    List<List<String>> dates = new ArrayList<>();
+    for (Map<String, Object> entry : entries) {
+      @SuppressWarnings("unchecked")
+      List<String> found = (List<String>) entry.get("cancelledDates");
+      if (entry.containsKey("cancelledDates")) {
+        assertThat(entry).containsEntry("lessonId", lessonId);
+        assertThat(found).isNotEmpty();
+      }
+      if (lessonId.equals(entry.get("lessonId"))) {
+        dates.add(found == null ? List.of() : found);
+      }
+    }
+    return dates;
+  }
+
+  /** The first teaching day of the term on this weekday, from the second week on. */
+  private LocalDate teachingDate(DayOfWeek day) {
+    LocalDate date = settings.termStart().with(DayOfWeek.MONDAY).plusWeeks(1).with(day);
+    while (isFree(date)) {
+      date = date.plusWeeks(1);
+    }
+    return date;
+  }
+
+  private boolean isFree(LocalDate date) {
+    return calendar.calendar().days().stream()
+        .anyMatch(day -> !date.isBefore(day.first()) && !date.isAfter(day.last()));
+  }
+
+  private static RequestSpecification staff() {
+    return given().auth().oauth2(Tokens.of("maria", "staff"));
   }
 
   private Map<String, Object> entry(UUID id, String lessonId) {

@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.datasets.boundary;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -20,10 +21,12 @@ import io.restassured.response.Response;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Import: upload the perfokarta JSON (spec "UI": Import). */
@@ -32,6 +35,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 // Staff by default; the access rules per role are tested in AccessTest (Q004).
 @TestSecurity(user = "maria", roles = "staff")
 class DatasetsResourceTest {
+
+  private static final String ONE_TEACHER =
+      "{\"teachers\":[{\"teacherId\":\"t\",\"teacherName\":\"Т\"}]}";
 
   @Test
   void imports_the_sample_export() {
@@ -222,6 +228,79 @@ class DatasetsResourceTest {
       })
   void an_export_with_an_empty_teacher_year_or_row_is_imported(String json) {
     importJson(json);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"a\0b", "\0", "\0a", "a\0"})
+  void a_name_with_the_character_0_is_refused_and_nothing_is_stored(String name) {
+    List<String> before = storedDatasets();
+    given()
+        .contentType(ContentType.JSON)
+        .queryParam("name", name)
+        .body(ONE_TEACHER)
+        .post("/api/datasets")
+        .then()
+        .statusCode(400)
+        .body("violations.field", hasItem(endsWith(".name")));
+    assertThat(storedDatasets()).isEqualTo(before);
+  }
+
+  @Test
+  void a_name_of_201_characters_is_refused_with_the_limit() {
+    given()
+        .contentType(ContentType.JSON)
+        .queryParam("name", "я".repeat(201))
+        .body(ONE_TEACHER)
+        .post("/api/datasets")
+        .then()
+        .statusCode(400)
+        .body("detail", equalTo("Грешно поле name: текстът може да е най-много 200 знака."));
+  }
+
+  @Test
+  void the_reason_for_a_pattern_is_not_the_regular_expression() {
+    given()
+        .header("Accept-Language", "en")
+        .contentType(ContentType.JSON)
+        .queryParam("name", "a\0b")
+        .body(ONE_TEACHER)
+        .post("/api/datasets")
+        .then()
+        .statusCode(400)
+        .body("detail", equalTo("Грешно поле name: непозволена стойност."));
+  }
+
+  static Stream<String> acceptedNames() {
+    return Stream.of("Зимна сесия 2027", "я".repeat(200));
+  }
+
+  @ParameterizedTest
+  @MethodSource("acceptedNames")
+  void a_cyrillic_name_and_one_of_200_characters_are_kept_unchanged(String name) {
+    String id =
+        given()
+            .contentType(ContentType.JSON)
+            .queryParam("name", name)
+            .body(ONE_TEACHER)
+            .post("/api/datasets")
+            .then()
+            .statusCode(201)
+            .body("name", equalTo(name))
+            .extract()
+            .path("id");
+    given().get("/api/datasets/" + id).then().statusCode(200).body("name", equalTo(name));
+  }
+
+  @Test
+  void a_name_of_spaces_only_becomes_the_import_time() {
+    given()
+        .contentType(ContentType.JSON)
+        .queryParam("name", "   ")
+        .body(ONE_TEACHER)
+        .post("/api/datasets")
+        .then()
+        .statusCode(201)
+        .body("name", startsWith("Импорт "));
   }
 
   private static List<String> storedDatasets() {

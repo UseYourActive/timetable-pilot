@@ -8,8 +8,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The classes that differ between a timetable and an older one of the same dataset, and the
- * teachers and whole groups they touch (F2, F14).
+ * The classes that differ between a timetable and an older one, and the teachers and whole groups
+ * they touch (F2, F14).
  *
  * @param against the timetable compared with; null when there was none
  * @param lines the changed classes, in {@link LessonChange#ORDER}

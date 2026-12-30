@@ -52,11 +52,36 @@ Validation (rejected with a problem detail, #37): unknown enum values, `firstDay
 366 days, both ends counted (#540, checked on import only, so a stored one still opens), no exam
 day in the session, duplicate exam ids, an exam with no examiner, or with no group outside a full-time resit session, a start time with no room
 for `durationHours` before 20:00, a fixed slot outside the session. The import also refuses names that lead nowhere (#532):
-a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, and a
+a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, or that is closed (#891), and a
 `resitOf` that names no exam of the document, or the exam itself. The answer names every such exam and value.
-Sessions stored before this check still open and can be planned. A stored session with an exam that cannot end by
+Sessions stored before this check still open and can be planned. When the `fixed.room` of a stored session was closed
+after the import, a new run keeps the agreed date and hour and gives the exam an open room. New runs use no closed room, also
+when `rooms[]` lists only closed ones; stored schedules keep their exams in a room that was closed or corrected. A stored session with an exam that cannot end by
 20:00 (#539) and its solved schedules still open too, but a new run of it is refused with the same message. A wish of a teacher who examines nothing in the
 session does not stop the import; it is listed with the ignored wishes of the schedule.
+
+## Proposed exams
+
+`GET /api/datasets/{datasetId}/exam-proposal?semester=ZIMEN|LETEN` (staff and admin, #883) proposes the `exams` of a
+full-time regular session from an imported dataset, so staff do not write them by hand. It stores nothing.
+
+* Only full-time classes of type `LECTURE` in the asked semester count; of several academic years only the newest one,
+  which `academicYear` names (2026 for 2026/2027). Without lectures `exams` is empty and `academicYear` is left out.
+* One exam per specialty, course, language, group and discipline name. It is always for the whole group, also when the
+  lecture names one subgroup. A lecture for several groups gives one exam for each.
+* `examiners` are the different teachers of these lectures, by name; `students` is 30 (open question E3). All other
+  fields are left out, so the defaults of the import apply: 2 hours, any room.
+* The order is specialty, course, language, group (2 before 10), discipline. The ids (`exam-1`, `exam-2`, ...) follow
+  it, so the same dataset always gives the same answer.
+
+In the client staff choose from this list on the tab „Изпити“, card „Нова изпитна сесия“, button „Състави от импортирани
+данни“ (`ExamProposalPicker`, `ExamProposalTable`, #884). Nothing is ticked at first; only the ticked exams, with the
+corrected examiners and students, are sent to `POST /api/exam-sessions` as a `REGULAR` `FULL_TIME` session with the
+semester and academic year of the proposal. Ticks are not stored: they are lost when staff leave the page or choose another dataset or semester.
+
+Limits: the perfokarta does not say how a discipline is assessed, so the list also has disciplines without an exam
+(`data/ai-sit.json`: 104 exams of 45 disciplines, of which 21 have an official exam under the same name). Names are
+compared as written. Shared sittings, part-time studies, resits and wishes of teachers stay in the session file.
 
 ## Time grid
 
@@ -110,6 +135,8 @@ seats); soft penalties are multiplied by the weight.
 | E14 | `exam-teacher-daily-load` | An examiner has at most one exam per day | SOFT | 3 | each extra exam |
 | E15 | `exam-early-finish` | Prefer earlier exam days, so the last days stay free for rescheduling | SOFT | 1 | exam day index |
 | E16 | `exam-resit-after-regular` | A resit (`kind: RESIT`, `resitOf`) planned with its regular exam comes on a later day | HARD | 1 | days too early, plus 1 |
+| E17 | `exam-room-weekly-class` | The room of an exam has no weekly class at that time (#902) | HARD | 1 | overlapping minutes ÷ 15, rounded up, per exam and class |
+| E18 | `exam-teacher-weekly-class` | An examiner does not teach at that time (#902) | SOFT | 20 | each sitting × class |
 
 Notes:
 
@@ -126,7 +153,9 @@ Notes:
   `ExamService.ignoredPreferences`, `PreferenceExplainer`) lists every wish the
   schedule does not meet and why: the slot was agreed in advance (E10), no slot of the session meets
   it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), the
-  solver missed a better slot within its time limit, or the teacher has no exam in this session (#532). Met preferred times are not listed as
+  solver missed a better slot within its time limit, or the teacher has no exam in this session (#532). Staff see the
+  list on the tab „Изпити“ below the exams under „Неспазени желания на преподаватели“ once the chosen run is solved, with a warning that
+  names the teachers without an exam (#551). Met preferred times are not listed as
   violations.
 * Working out the reasons takes almost a second per wish on a real session, so it stops after
   `timetable.exams.ignored-wishes.time-limit` (default `PT10S`, checked before each wish) or 50 wishes. The wishes left are
@@ -141,6 +170,88 @@ Notes:
   `timetable.exams.min-days-between.<full-time|part-time>.<regular|resit>` (defaults 4 and 1);
   `session.minDaysBetween` overrides them for one session.
 
+## Weekly classes on exam days
+
+Part-time exams are held during the term, while the classes of the full-time students go on. For E17 and E18 the problem
+holds one fact `WeeklyClass` per class and exam day: start, end, room, discipline, type, the teacher's name and the
+examiners of the session who are that teacher. `WeeklyClasses.of(timetable, termStart, session)` makes them from a solved
+weekly timetable (#902).
+
+* **Which timetable (#903):** a new run takes the weekly timetable published last, of whatever import, also when it was
+  created earlier than another one. Drafts and cancelled timetables never count, and staff cannot choose another one. One
+  term start is stored for the whole application, so the timetable is taken to belong to that term. The import of a session
+  reads no timetable.
+* **A stored schedule keeps it (#903):** the run stores the id of the timetable, the name of its import, the time of its
+  publication, the classes held on the exam days and the examiners who were not checked. Reading the schedule, its violations,
+  the ignored wishes and a move by hand all use these classes, so cancelling the timetable, publishing another one or a
+  new term start changes nothing. To plan around a newer timetable, staff start a new run.
+* **What staff see (#903):** `GET /api/exam-schedules/{examScheduleId}/weekly-check` (staff and admin, in every state of the run) gives
+  `state`, the timetable, the number of different classes and `uncheckedExaminers`, sorted by name. `CHECKED`: planned
+  around at least one class. `NO_CLASSES`: the timetable has none on an exam day, as in January. `NO_TIMETABLE`: none was
+  published. `NOT_RECORDED`: the run is older than this record; it is read without weekly classes, as before.
+* **Where staff read it (#904):** the section „Седмичен разпис“ (`WeeklyCheck`) under the exams of the chosen run on the tab
+  „Изпити“, also while it is solving, but not for a failed run. It has one sentence per state and warns how many examiners
+  were not checked; „Покажи имената“ lists the names that fit several teachers apart from those that were not found.
+  The client asks once per run. Visitors neither see the section nor ask.
+
+* Only the exam days of the session count, and only classes with a time and a room.
+* A weekly class is held on a date when the weekday fits and its weeks contain the teaching week of the date (week 1 is
+  the Monday-to-Sunday week of the term start). Dates before the term or after the last week of the class give nothing, so
+  a session after the term has no such facts and keeps its score.
+* A part-time class is held on its own date only, inside or outside the term, with the hours of the part-time grid.
+* E17 waits for the room; E18 counts from the slot alone, and a sitting in several rooms once. An exam fixed in an
+  occupied room (E10) stays there and E17 reports it.
+
+Exams name examiners with titles and initials, perfokartas name teachers in full. `ExaminerNames` compares them without
+upper and lower case and without the leading words that begin with a small letter („гл.ас.“, „д-р“):
+
+1. The same whole name wins, so „Св. Димитрова“ is not „С. Димитрова“ when both teach.
+2. Otherwise the last names must be equal and the first names must fit: the same word, or an initial that is the beginning
+   of the other („Св.“ fits „СВЕТЛАНА“). Middle names are compared in the same way when both names have one. Two full
+   first names that differ are two people.
+3. Nobody fits: the examiner is `NOT_FOUND`. Several teachers fit: `AMBIGUOUS`, and none of them is counted. Both are
+   listed once in `WeeklyClasses.unchecked`; a name without a first name fits only the same name.
+
+E18 is soft because a name with an initial can be the wrong person. It costs twice an unwanted hour, because an own class
+is more than a wish.
+
+## Moving an exam by hand
+
+`POST /api/exam-schedules/{examScheduleId}/moves` (staff and admin, #868) moves one exam (`examId`) of a solved draft
+to a new `date` and `start`, a new `roomId`, or both; what is left out stays. With `preview: true` it only calculates.
+The answer has the score before and after and every rule whose score or number of matches changed, worse ones first.
+No other exam moves, except those of the sitting:
+
+* A new time moves every placed exam with the same `sitting` (E9), each in its own room. An unplaced one stays
+  unplaced. A new room changes only the named exam.
+* An unplaced exam needs a time and a room. When only its slot was agreed (E10), the room is enough.
+
+| Refused (400, reason in Bulgarian, nothing stored) | Rule |
+| --- | --- |
+| Unknown exam or room; `date` without `start` or the reverse; a request that changes no placement | — |
+| A time that is no slot of the session, or from which a moved exam would end after 20:00 | E1 |
+| A new date that is non-teaching in today's academic calendar. A new room, or another hour on the exam's present date, stays possible when that date has become non-teaching | F6 |
+| Another time than the agreed one, when the exam or another exam of its sitting has a `fixed` slot | E10 |
+| Another room, when the exam's `fixed` names one; without a room in `fixed` the room is open | E10 |
+| A closed room (#891) | — |
+| A room outside the exam's candidates: wrong type, not in `rooms[]`, or too small while others seat the students | E6, E7 |
+
+Every other rule (E2–E5, E8, E11–E14, E16–E18) is only reported, so staff decide. E12 is a reward: its `matches` are wishes
+that are met, so it comes with `reward: true` and is `worse` when there are fewer of them.
+
+A preview and a save are both 409 when the run is not a solved draft (solving, failed, published, cancelled) or when
+`version` is not the stored one. A save raises `version` by one and lets the calendar files be written again.
+
+`GET /api/exam-schedules/{examScheduleId}/places?examId=…` (staff and admin, #869) lists, with the same checks, the times
+and rooms that a move accepts for one exam of a solved draft, its present place included, names the exams of the sitting
+that move with it, and gives the reason instead of a list when the time or the room is agreed (E10).
+
+In the client staff press „Премести“ at an exam of a solved draft on the tab „Изпити“ (`ExamMoveDialog`, #870). The dialog
+offers the dates, hours and rooms of `places`, asks for a preview 250 ms after the last choice and shows the score and
+each changed rule; for E12 it says how many preferred times are met. When a hard rule gets worse, the save needs a tick
+in the dialog. After a 409 „Зареди отново“ reads the schedule and its version again. After a save the exams, the broken
+rules and the ignored wishes are read again, also when the score is the same.
+
 ## Requirements (EARS)
 
 | ID | Requirement |
@@ -152,6 +263,8 @@ Notes:
 | EX-5 | The system shall take each exam rule's level and weight from configuration (F3). |
 | EX-6 | The system shall explain an exam schedule's score: every broken rule with its level, count and example exams (F15). |
 | EX-7 | Where the input is marked synthetic, the system shall show that on every view and export of its schedule. |
+| EX-8 | When staff move one exam of a solved draft, the system shall show which rules change before saving, and shall change only that exam and, for a new time, its sitting (F2, F8, F15). |
+| EX-9 | When staff ask for the exams of a semester of an imported dataset, the system shall propose one exam per discipline and whole group with a full-time lecture, without storing anything (F8). |
 
 ## Acceptance criteria
 
@@ -174,9 +287,23 @@ Notes:
 | 10 | Given a session with `firstDay > lastDay`, when it is submitted, then 400 names `session.lastDay` | `ExamSessionsResourceTest` (#37) |
 | 10a | Given an unknown `fixed.room` or `resitOf`, when the session is submitted, then 400 names the exam and the value and nothing is stored | `ExamProblemBuilderTest`, `ExamSchedulesResourceTest` (#532) |
 | 10b | Given a published schedule, when some or all of its days become non-teaching, then its exams, violations and status stay the same, also with fixed slots, and a new run avoids the new days | `ExamSchedulesResourceTest`, `ExamPlacementsTest`, `ExamCalendarTest` (#534) |
+| 10c | Given a `fixed.room` that is closed, when the session is submitted, then 400 names the exam and says so; a session stored before still starts, with the agreed time and an open room | `ExamProblemBuilderTest`, `ExamMoveResourceTest` (#891) |
+| 10d | Given a stored schedule, when a room is closed, gets fewer seats or another type, then its exams stay there | `ExamPlacementsTest`, `ExamMoveResourceTest` (#891) |
 | 11 | Given a solved schedule, then the explanation lists hard rules first with example exams | `ExamExplainerTest` (#34) |
 | 12 | The synthetic example is marked synthetic and consistent with this spec | `ExamSessionExampleTest` (#33, done) |
 | 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard, every exam placed and no two exams of a group under 4 days apart | `OfficialExamSessionSolveTest` (#34) |
 | 14 | Given a resit planned before or on the day of its regular exam, then E16 is a hard violation | `ExamRulesTest.E16_ResitAfterRegular` (#34) |
+| 14a | Given a weekly class in the room of an exam at an overlapping hour, then E17 is a hard violation, and the solver takes a free room when there is one | `ExamRulesTest.E17_RoomWeeklyClass`, `ExamServiceTest` (#902) |
+| 14b | Given an exam during a class of an examiner, then E18 costs 20 soft points once per sitting | `ExamRulesTest.E18_TeacherWeeklyClass` (#902) |
+| 14c | Given a weekly timetable and a session, then each class is a fact on exactly the exam days it is held on, and examiners who cannot be matched are listed with the reason | `WeeklyClassesTest`, `ExaminerNamesTest` (#902) |
+| 14d | Given several imports with a published timetable, when a run starts, then it uses the one published last, never a draft or a cancelled one | `TimetableServiceTest`, `ExamWeeklyCheckResourceTest` (#903) |
+| 14e | Given a solved run, when its weekly timetable is cancelled, another is published or the term start changes, then score, violations and weekly check stay the same | `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
+| 14f | Given a run, when staff ask for its weekly check, then it names the timetable and the unchecked examiners, or says `NO_CLASSES`, `NO_TIMETABLE` or `NOT_RECORDED` | `UsedTimetableTest`, `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
+| 14g | Given a run that did not fail, when staff choose it on the tab „Изпити“, then they read which weekly timetable it was planned around and which examiners were not checked, with the reason; visitors see and request nothing | `WeeklyCheck.test.tsx`, `ExamsPage.test.tsx`, `frontend/e2e/exams.spec.ts`, `frontend/e2e/weekly-check.spec.ts` (#904) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
+| 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |
+| 17a | Given a solved draft, when staff ask where an exam may go, then exactly the times and rooms that a move accepts are listed, an agreed one is empty with the reason, and nothing changes; visitors get 401, other roles 403 | `ExamMovesTest`, `ExamMoveResourceTest` (#869) |
+| 17b | Given a solved draft on the tab „Изпити“, when staff move one exam in the dialog, then they read the changed rules before the save, and afterwards exactly that exam has the chosen place; visitors, students and other states have no button | `ExamMoveDialog.test.tsx`, `ExamsPage.test.tsx`, `frontend/e2e/exams.spec.ts` (#870) |
+| 18 | Given the sample dataset, when staff ask for the exams of `ZIMEN`, then 104 exams are proposed, nothing is stored, and with a first and last day they are imported unchanged | `ExamProposalsTest`, `ExamProposalResourceTest` (#883) |
+| 19 | Given the proposed exams, when staff tick those of one specialty and course and give the dates, then exactly these exams become a session whose schedule is solved | `ExamProposalPicker.test.tsx`, `ExamSessionForm.test.tsx`, `frontend/e2e/exams.spec.ts` (#884) |

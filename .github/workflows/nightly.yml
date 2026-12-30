@@ -4,6 +4,14 @@ on:
 permissions:
   contents: read
 jobs:
+  # All jobs of CI on main. The event is the one of this workflow, a manual run, so container, monitoring and e2e run
+  # also for files with which they have passed (#625): a fault from outside is found within a day.
+  ci:
+    permissions:
+      contents: read
+      actions: read # the markers of passed checks (tools/ci/reuse.mjs)
+      pull-requests: write # asked for by the job design; a caller must grant it, though only a PR gets the comment
+    uses: ./.github/workflows/ci.yml
   mutation:
     runs-on: ubuntu-latest
     timeout-minutes: 45

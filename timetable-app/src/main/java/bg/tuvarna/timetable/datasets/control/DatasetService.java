@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import org.jboss.logging.Logger;
 import org.jspecify.annotations.Nullable;
 
@@ -39,7 +40,12 @@ public class DatasetService {
   private final ObjectMapper mapper;
   private final Clock clock;
   private final ImportMetrics metrics;
-  private final Map<UUID, ImportResult> cache = new ConcurrentHashMap<>();
+  private final Map<UUID, Entry> cache = new ConcurrentHashMap<>();
+
+  /** Raised when a room changes: an entry assembled for an older generation is not used. */
+  private final AtomicLong generation = new AtomicLong();
+
+  private record Entry(long generation, ImportResult result) {}
 
   @Inject
   public DatasetService(
@@ -91,6 +97,7 @@ public class DatasetService {
       throw new IllegalArgumentException("Документът не съдържа преподаватели (teachers).");
     }
     LOG.infof("Import started: %d teachers", export.getTeachers().size());
+    long current = generation.get();
     ImportResult result = assemble(export);
     OffsetDateTime now = OffsetDateTime.now(clock);
     String displayName =
@@ -100,7 +107,7 @@ public class DatasetService {
     DatasetInfo info =
         new DatasetInfo(UUID.randomUUID(), displayName, now, result.counts(), result.warnings());
     store.save(info, write(export));
-    cache.put(info.id(), result);
+    cache.put(info.id(), new Entry(current, result));
     LOG.infof("Import %s finished: %s", info.id(), result.counts());
     return info;
   }
@@ -113,15 +120,30 @@ public class DatasetService {
     return store.find(id);
   }
 
+  /** What the newest import turned into; empty when nothing is imported. */
+  public Optional<ImportResult> newest() {
+    return list().stream().findFirst().flatMap(info -> load(info.id()));
+  }
+
   /** The weekly classes and everything else derived from a stored export. */
   public Optional<ImportResult> load(UUID id) {
-    ImportResult cached = cache.get(id);
-    if (cached != null) {
-      return Optional.of(cached);
+    long current = generation.get();
+    Entry cached = cache.get(id);
+    if (cached != null && cached.generation() == current) {
+      return Optional.of(cached.result());
     }
     Optional<ImportResult> result = store.source(id).map(this::read).map(this::assemble);
-    result.ifPresent(r -> cache.put(id, r));
+    result.ifPresent(r -> cache.put(id, new Entry(current, r)));
     return result;
+  }
+
+  /**
+   * Forgets every import: its room texts were resolved against the old catalogue. An import that is
+   * being assembled now still belongs to the old generation, so it is not read from memory later.
+   */
+  void forgetAll() {
+    generation.incrementAndGet();
+    cache.clear();
   }
 
   /** Reads the export, then appends the impossible input (R6, R12) after the reading warnings. */
@@ -146,7 +168,8 @@ public class DatasetService {
         warnings,
         result.specialties(),
         result.absences(),
-        result.partTimeLessons());
+        result.partTimeLessons(),
+        result.commitments());
   }
 
   private PerfokartaExport read(String json) {

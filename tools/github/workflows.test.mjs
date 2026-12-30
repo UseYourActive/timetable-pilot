@@ -206,6 +206,41 @@ test('the Pages artifact has one name per attempt, and deploy-pages deploys that
   assert.equal(pages.deploy, pages.upload);
 });
 
+/** What is wrong with the way a workflow deploys to Pages (#917); empty when a failed first try is repeated and the second decides. */
+export function pagesRetryProblems(yaml) {
+  const steps = yaml.split(/^ {6}(?=- )/m).slice(1).map((step) => step.replace(/^ *#.*\n?/gm, ''));
+  const deploys = steps.filter((step) => /uses: actions\/deploy-pages@/.test(step));
+  if (deploys.length !== 2) return [`${deploys.length} deploy-pages steps instead of 2`];
+  const [first, second] = deploys;
+  const [from, to] = deploys.map((step) => steps.indexOf(step));
+  const id = first.match(/\bid: (\S+)/)?.[1];
+  const onFailure = `if: steps.${id}.outcome == 'failure'`;
+  const artifact = (step) => step.match(/artifact_name: '([^']+)'/)?.[1];
+  const problems = [];
+  if (!/continue-on-error: true/.test(first)) problems.push('a failed first try ends the job');
+  if (/continue-on-error/.test(second)) problems.push('a failed second try does not fail the job');
+  if (!second.includes(onFailure)) problems.push('the second try does not depend on the outcome of the first');
+  if (artifact(first) !== artifact(second)) problems.push('the tries deploy different artifacts');
+  if (!steps.slice(from + 1, to).some((step) => step.includes(onFailure) && /run: sleep \d{2,}/.test(step))) problems.push('no wait between the tries');
+  return problems;
+}
+
+// #917: deploy-pages lists the artifacts of the run once, 0.3 to 0.5 s after the upload. GitHub did not list the new one
+// yet in both attempts of run 52602588003 and in run 52275766761, so a run failed although its site was built.
+test('the site is deployed a second time after a wait when the first try fails, and that try decides', () => {
+  const yaml = read('.github/workflows/pages.yml');
+  assert.deepEqual(pagesRetryProblems(yaml), []);
+  assert.match(yaml, /url: '\$\{\{ steps\.again\.outputs\.page_url \|\| steps\.deploy\.outputs\.page_url \}\}'/);
+  const without = (text) => {
+    assert.ok(yaml.includes(text), text);
+    return pagesRetryProblems(yaml.replace(text, ''));
+  };
+  assert.deepEqual(without('        continue-on-error: true\n        uses: actions/deploy-pages'), ['1 deploy-pages steps instead of 2']);
+  assert.deepEqual(pagesRetryProblems(yaml.replace('continue-on-error: true\n        uses: actions/deploy-pages', 'uses: actions/deploy-pages')), ['a failed first try ends the job']);
+  assert.deepEqual(pagesRetryProblems(yaml.replace('- id: again\n', '- id: again\n        continue-on-error: true\n')), ['a failed second try does not fail the job']);
+  assert.deepEqual(without('        run: sleep 60\n'), ['no wait between the tries']);
+});
+
 /** The jobs of a workflow as `name -> text`, split at the two-space keys under `jobs:`. */
 export function jobs(yaml) {
   const body = yaml.split(/^jobs:\n/m)[1] ?? '';
@@ -216,6 +251,65 @@ export function jobs(yaml) {
 export function runsOnMain(yaml) {
   return /^ {2}(pull_request|push|workflow_dispatch|schedule):/m.test(yaml);
 }
+
+/** The step of a job that runs the SonarQube scanner: its text and its command on one line; null without one. */
+function sonarStep(job = '') {
+  const text = job.split(/^ {6}(?=- )/m).find((step) => /^ +(?:run: )?\.\/mvnw .*sonar-maven-plugin/m.test(step));
+  if (!text) return null;
+  const command = text.slice(text.indexOf('./mvnw')).split(/\s+/).filter(Boolean);
+  const property = (name) => {
+    const at = text.match(new RegExp(`-D${name.replaceAll('.', '\\.')}=(\\$\\{\\{.*?\\}\\}|\\S+)`));
+    return at?.[1];
+  };
+  return {
+    text, property,
+    modules: command[command.indexOf('-pl') + 1],
+    scanner: command.find((word) => word.includes('sonar-maven-plugin')),
+  };
+}
+
+/** What is wrong with the job sonar-github of ci.yml (#638): its scan against the one of backend, and its connections. */
+export function sonarGithubProblems(yaml) {
+  const all = jobs(yaml);
+  const full = sonarStep(all.get('backend'));
+  const small = sonarStep(all.get('sonar-github'));
+  if (!full || !small) return [`no analysis in ${full ? 'sonar-github' : 'backend'}`];
+  const problems = [];
+  if (small.property('sonar.qualitygate.wait') !== 'true' || /continue-on-error/.test(all.get('sonar-github'))) problems.push('does not wait for the quality gate');
+  if (small.modules !== '.') problems.push(`analyses ${small.modules}, not the root project alone`);
+  if (small.scanner !== full.scanner) problems.push('another scanner');
+  for (const name of ['sonar.organization', 'sonar.projectKey', 'sonar.host.url']) {
+    if (!full.property(name) || small.property(name) !== full.property(name)) problems.push(`another ${name}`);
+  }
+  if (!/^ {4}needs: changes\n {4}if: needs\.changes\.outputs\.sonar-github == 'true'$/m.test(all.get('sonar-github'))) problems.push('does not read its choice');
+  if (!/^ {6}sonar-github: \$\{\{ steps\.choose\.outputs\.sonar-github \}\}$/m.test(all.get('changes'))) problems.push('changes has no output');
+  const needs = all.get('ci-ok').match(/^ {4}needs: \[([^\]]*)\]/m)[1].split(',').map((name) => name.trim());
+  if (!needs.includes('sonar-github')) problems.push('ci-ok does not need it');
+  return problems;
+}
+
+test('the small SonarQube analysis waits for the gate of the same project as backend, and ci-ok waits for it (#638)', () => {
+  const ci = read('.github/workflows/ci.yml');
+  assert.deepEqual(sonarGithubProblems(ci), []);
+  const job = jobs(ci).get('sonar-github');
+  /** The problems after a change of the job sonar-github alone. */
+  const after = (from, to) => {
+    assert.ok(job.includes(from), from);
+    return sonarGithubProblems(ci.replace(job, () => job.replace(from, () => to)));
+  };
+  assert.deepEqual(after(' -Dsonar.qualitygate.wait=true', ''), ['does not wait for the quality gate']);
+  assert.deepEqual(after('qualitygate.wait=true', 'qualitygate.wait=false'), ['does not wait for the quality gate']);
+  assert.deepEqual(after("        if: env.SONAR_TOKEN != ''\n", '        continue-on-error: true\n'), ['does not wait for the quality gate']);
+  assert.deepEqual(after('sonar-maven-plugin:5.9.0.7382', 'sonar-maven-plugin:5.8.0.1'), ['another scanner']);
+  assert.deepEqual(after('vars.SONAR_ORGANIZATION', 'vars.OTHER'), ['another sonar.organization']);
+  assert.deepEqual(after('vars.SONAR_PROJECT_KEY', 'vars.OTHER'), ['another sonar.projectKey']);
+  assert.deepEqual(after('https://sonarcloud.io', 'https://example.org'), ['another sonar.host.url']);
+  assert.deepEqual(after('-pl . ', '-pl .,frontend '), ['analyses .,frontend, not the root project alone']);
+  assert.equal(after('-pl . ', '').length, 1, 'without -pl it is every module');
+  assert.deepEqual(after("    if: needs.changes.outputs.sonar-github == 'true'\n", ''), ['does not read its choice']);
+  assert.deepEqual(sonarGithubProblems(ci.replace(', sonar-github]', ']')), ['ci-ok does not need it']);
+  assert.deepEqual(sonarGithubProblems(ci.replace(/^ {6}sonar-github: .*\n/m, '')), ['changes has no output']);
+});
 
 /** The jobs of a workflow running on main that save the Maven cache (setup-java `cache: maven`) without `verify`. */
 export function savesWithoutVerify(yaml) {
@@ -370,6 +464,35 @@ test('every release job starts with Harden-Runner in audit mode, pinned, without
     assert.equal(job.split('step-security/harden-runner@').length, 2, `${name} starts Harden-Runner once`);
   }
   assert.doesNotMatch(release, /harden-runner[\s\S]*egress-policy: block/, 'nothing is blocked during the trial');
+});
+
+/** What is wrong with the Maven commands of a workflow that publishes: each must ask only the repositories we chose (#856). */
+export function transitiveRepositoryProblems(yaml) {
+  // An option in a comment or in the next command of the same line does not count.
+  const commands = mavenCommands(yaml.replace(/(^|\s)#.*|&&|;/gm, '\n'));
+  if (!commands.length) return ['no ./mvnw command found'];
+  return commands
+    .filter((c) => !c.line.split(/\s+/).includes('--ignore-transitive-repositories'))
+    .map((c) => `without --ignore-transitive-repositories: ./mvnw ${c.line}`);
+}
+
+test('transitiveRepositoryProblems reports a Maven command without the option, and a workflow without a Maven command', () => {
+  const step = (run) => `    steps:\n      - run: ${run}\n`;
+  const good = './mvnw -B --ignore-transitive-repositories package';
+  assert.deepEqual(transitiveRepositoryProblems(step(good)), []);
+  const without = ['without --ignore-transitive-repositories: ./mvnw -B package'];
+  assert.deepEqual(transitiveRepositoryProblems(step('./mvnw -B package')), without);
+  assert.deepEqual(transitiveRepositoryProblems(step(good) + step('./mvnw -B package')), without, 'every command counts');
+  assert.deepEqual(transitiveRepositoryProblems(step(`./mvnw -B package && ${good}`)), without, 'each command of a line counts');
+  assert.deepEqual(transitiveRepositoryProblems(step('./mvnw -B package # --ignore-transitive-repositories')), without);
+  assert.deepEqual(transitiveRepositoryProblems(step('docker buildx bake')), ['no ./mvnw command found']);
+  assert.deepEqual(transitiveRepositoryProblems(`      # ${good}\n`), ['no ./mvnw command found'], 'a comment builds nothing');
+});
+
+// #856, ADR 0019: POMs of dependencies declare repositories that we never chose; without the option a file that Maven
+// Central lacks could come from one of them into a signed image.
+test('every Maven command of a release ignores the repositories that dependencies declare', () => {
+  assert.deepEqual(transitiveRepositoryProblems(read('.github/workflows/release.yml')), []);
 });
 
 // #332: a moved tag or branch could change what a workflow runs without a change in this repository, so every action
@@ -538,8 +661,8 @@ export function insecureDownloads(text) {
     .map((command) => command.trim());
 }
 
-// SonarQube (githubactions:S6506) looks at these files only after the merge, and then main is red for everybody (#601):
-// a PR that changes nothing but .github/ leaves out the backend job (tools/ci/paths.mjs), which holds the quality gate.
+// SonarQube (githubactions:S6506) looked at these files only after the merge, and then main was red for everybody (#601).
+// Since #638 the job sonar-github judges them in the PR; this check also covers a PR without the token.
 test('a download that follows redirects never leaves HTTPS', () => {
   const files = readdirSync(new URL('../../.github/', import.meta.url), { recursive: true })
     .map((f) => `.github/${f.replaceAll('\\', '/')}`).filter((f) => /\.(?:ya?ml|sh)$/.test(f));
@@ -807,4 +930,75 @@ test('the table in docs/agents/setup.md lists the rights of every token and the 
       assert.ok(reasons.some((r) => r.startsWith(`${name}: `) && r.includes('`')), `${file} names the call for ${name}`);
     }
   }
+});
+
+/**
+ * What lets a slow Ubuntu mirror or a hanging download cancel a job that needs the browser (#836).
+ * @param {string} browser the npm script `e2e:browser`
+ * @param {Record<string, string>} files workflows and actions, by name
+ */
+export function browserProblems(browser, files) {
+  const problems = browser.includes('--with-deps') ? ['package.json: e2e:browser installs system packages (--with-deps)'] : [];
+  for (const [file, source] of Object.entries(files)) {
+    const yaml = withoutComments(source, SHELL_COMMENT);
+    if (yaml.includes('--with-deps')) problems.push(`${file}: uses --with-deps`);
+    if (yaml.includes('e2e:browser:deps')) problems.push(`${file}: calls e2e:browser:deps`);
+    const install = /npm run e2e:browser(?![\w:-])/;
+    if (!/^jobs:/m.test(yaml)) {
+      // The steps of a composite action cannot have a time limit
+      if (install.test(yaml)) problems.push(`${file}: installs the browser in an action, where a step has no timeout-minutes`);
+      continue;
+    }
+    for (const [name, job] of jobs(yaml)) {
+      const at = `${file} ${name}`;
+      const jobLimit = Number(job.match(/^ {4}timeout-minutes: (\d+)\s*$/m)?.[1] ?? 360); // the default of GitHub
+      for (const step of job.split(/^ {6}- /m).slice(1).filter((s) => install.test(s))) {
+        const limit = Number(step.match(/^(?: {8})?timeout-minutes: (\d+)\s*$/m)?.[1]);
+        if (!limit) problems.push(`${at}: the browser step has no timeout-minutes`);
+        else if (limit >= jobLimit) problems.push(`${at}: the browser step may take ${limit} min, the job ${jobLimit}`);
+        if (!/^(?: {8})?run: npm run e2e:browser\s*$/m.test(step)) problems.push(`${at}: the browser step does something else as well`);
+      }
+    }
+  }
+  return problems;
+}
+
+test('browserProblems finds system packages, a missing or too long time limit and a shared step', () => {
+  const plain = 'playwright install chromium';
+  const step = (run, limit) => `      - name: Browser\n${limit ? `        timeout-minutes: ${limit}\n` : ''}        run: ${run}\n`;
+  const workflow = (steps, limit = '    timeout-minutes: 15\n') => `jobs:\n  ui:\n${limit}    steps:\n      - run: npm ci\n${steps}      - run: npm run e2e:client\n`;
+  const found = (yaml, script = plain) => browserProblems(script, { 'x.yml': yaml });
+  const good = workflow(step('npm run e2e:browser', 5));
+  assert.deepEqual(found(good), []);
+  assert.deepEqual(found(workflow(`      # never --with-deps\n${step('npm run e2e:browser', 5)}`)), [], 'a comment may name it');
+  assert.deepEqual(found(good, 'playwright install --with-deps chromium'), ['package.json: e2e:browser installs system packages (--with-deps)']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser:deps', 5))), ['x.yml: calls e2e:browser:deps']);
+  assert.deepEqual(found(workflow(step('npm exec -- playwright install --with-deps chromium', 5))), ['x.yml: uses --with-deps']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser'))), ['x.yml ui: the browser step has no timeout-minutes']);
+  assert.deepEqual(found(workflow('      - run: npm run e2e:browser\n')), ['x.yml ui: the browser step has no timeout-minutes']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser', 15))), ['x.yml ui: the browser step may take 15 min, the job 15']);
+  assert.deepEqual(found(workflow(step('npm run e2e:browser', 400), '')), ['x.yml ui: the browser step may take 400 min, the job 360']);
+  assert.deepEqual(found(workflow(step('npm ci && npm run e2e:browser', 5))), ['x.yml ui: the browser step does something else as well']);
+  const action = 'runs:\n  using: composite\n  steps:\n    - run: npm run e2e:browser\n';
+  assert.deepEqual(found(action), ['x.yml: installs the browser in an action, where a step has no timeout-minutes']);
+});
+
+test('the browser jobs of CI get Chromium without apt-get, in a step that ends before its job (#836)', () => {
+  const { scripts } = JSON.parse(read('frontend/package.json'));
+  const files = Object.fromEntries([
+    ...allWorkflows().map((f) => [f, read(`.github/workflows/${f}`)]),
+    ...readdirSync(ACTION_DIR).map((d) => [`actions/${d}`, read(`.github/actions/${d}/action.yml`)]),
+  ]);
+  assert.deepEqual(browserProblems(scripts['e2e:browser'], files), []);
+  assert.equal(scripts['e2e:browser:deps'], 'playwright install --with-deps chromium');
+  const withBrowser = [...jobs(files['ci.yml'])].filter(([, job]) => /run: npm run e2e:browser$/m.test(job)).map(([name]) => name);
+  assert.deepEqual(withBrowser.sort(), ['design', 'e2e', 'ui-speed']);
+});
+
+test('the design job starts no stack without its browser, and its crash report names the browser step (#836)', () => {
+  const steps = jobs(read('.github/workflows/ci.yml')).get('design').split(/^ {6}- /m);
+  const step = (text) => steps.find((s) => s.includes(text)) ?? '';
+  assert.match(step('run: npm run e2e:browser'), /^ {8}id: browser$/m);
+  assert.match(step('run: node tools/e2e/stack.mjs\n'), /^ {8}if: .*&& steps\.browser\.outcome == 'success'/m);
+  assert.match(step('--crash'), /WHY: .*browser \$\{\{ steps\.browser\.outcome \}\}/);
 });

@@ -26,6 +26,7 @@ const violations = [
   { rule: 'E3', constraint: 'Дни между изпитите на група', hard: true, matches: 1, score: '-1hard', examples: ['СИТ 2 к. гр. 1: Математика 2 и Физика са през 1 ден'] },
   { rule: 'E12', constraint: 'Нежелано време на преподавател', hard: false, matches: 1, score: '-5soft', examples: ['Иванов: 25.01.2027 08:00'], causes: ['Желанието е пренебрегнато: няма друга свободна зала.'] },
 ];
+const weeklyCheck = { state: 'NO_TIMETABLE', classes: 0, uncheckedExaminers: [] };
 
 function answer(data: unknown) {
   return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
@@ -43,7 +44,11 @@ function mockGet(runs: unknown[] | (() => unknown[]), sessions: unknown[] = [ses
             : runs
           : path.endsWith('/exams')
             ? exams
-            : violations,
+            : path.endsWith('/ignored-wishes')
+              ? []
+              : path.endsWith('/weekly-check')
+                ? weeklyCheck
+                : violations,
     )) as never);
 }
 
@@ -53,11 +58,11 @@ describe('ExamsPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('explains the broken rules and ignored wishes of a run to staff', async () => {
+  it('explains the broken rules of a run to staff', async () => {
     mockGet([draft]);
     render(<ExamsPage staff />);
     expect(await screen.findByText(/Нарушени твърди правила: E3 Дни между изпитите на група \(1\)/)).toBeInTheDocument();
-    expect(screen.getByText('Нарушени правила и неспазени желания')).toBeInTheDocument();
+    expect(screen.getByText('Нарушени правила')).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Нежелано време на преподавател/));
     expect(await screen.findByText('Желанието е пренебрегнато: няма друга свободна зала.')).toBeInTheDocument();
     expect(screen.getAllByText('Математика 2').length).toBeGreaterThan(0);
@@ -67,7 +72,7 @@ describe('ExamsPage', () => {
     mockGet([]);
     const post = vi.spyOn(api, 'POST').mockReturnValue(answer({ ...draft, status: 'SOLVING' }));
     render(<ExamsPage staff />);
-    expect(await screen.findByText('Още няма изпитни графици. Импортирайте сесия и я генерирайте.')).toBeInTheDocument();
+    expect(await screen.findByText('Още няма изпитни графици. Импортирайте или съставете сесия и я генерирайте.')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Генерирай' }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/api/exam-schedules', { body: { sessionId: 's1', timeLimitSeconds: 60 } }),
@@ -306,7 +311,7 @@ describe('ExamsPage', () => {
     render(<ExamsPage staff />);
     expect(screen.getByRole('progressbar', { name: 'Зареждане на изпитните сесии' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Генерирай' })).toBeDisabled();
-    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Първо импортирайте или съставете изпитна сесия.')).not.toBeInTheDocument();
   });
 
   it('tells staff that the sessions could not be loaded, not to import again, and loads them on request', async () => {
@@ -318,7 +323,7 @@ describe('ExamsPage', () => {
         : (working as (p: string) => unknown)(path)) as never);
     render(<ExamsPage staff />);
     expect(await screen.findByText(/Изпитните сесии не могат да бъдат заредени\. Сървърът не успя/)).toBeInTheDocument();
-    expect(screen.queryByText('Първо импортирайте изпитна сесия.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Първо импортирайте или съставете изпитна сесия.')).not.toBeInTheDocument();
 
     get.mockImplementation(working);
     fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
@@ -328,7 +333,7 @@ describe('ExamsPage', () => {
   it('asks staff to import once the server answered without sessions', async () => {
     vi.spyOn(api, 'GET').mockReturnValue(answer([]));
     render(<ExamsPage staff />);
-    expect(await screen.findByText('Първо импортирайте изпитна сесия.')).toBeInTheDocument();
+    expect(await screen.findByText('Първо импортирайте или съставете изпитна сесия.')).toBeInTheDocument();
   });
 
   describe('while a run is solved', () => {
@@ -352,6 +357,8 @@ describe('ExamsPage', () => {
       vi.spyOn(api, 'GET').mockImplementation(((path: string) => {
         if (path === '/api/exam-sessions') return answer([session]);
         if (path === '/api/exam-schedules') return answer(server.runs);
+        if (path.endsWith('/ignored-wishes')) return answer([]);
+        if (path.endsWith('/weekly-check')) return answer(weeklyCheck);
         return path.endsWith('/exams') ? server.exams() : server.violations();
       }) as never);
       render(<ExamsPage staff />);
@@ -415,7 +422,7 @@ describe('ExamsPage', () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
       expect(screen.getByRole('heading', { name: 'Лятна сесия 2027' })).toBeInTheDocument();
       expect(screen.queryByText('Математика 2')).not.toBeInTheDocument();
-      expect(screen.queryByText('Нарушени правила и неспазени желания')).not.toBeInTheDocument();
+      expect(screen.queryByText('Нарушени правила')).not.toBeInTheDocument();
       expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
       release();
       await pass(0);
@@ -447,6 +454,473 @@ describe('ExamsPage', () => {
       await pass(2000);
       expect(screen.getByText('Генерирането не успя. Опитайте отново.')).toBeInTheDocument();
       expect(screen.queryByText('Математика 2')).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps the exams and broken rules of the chosen run when the run before it answers last', async () => {
+    const release: Record<string, () => void> = {};
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: { examScheduleId: string } } }) => {
+      if (path === '/api/exam-sessions') return answer([session]);
+      if (path === '/api/exam-schedules') return answer([draft, { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027' }]);
+      if (path.endsWith('/ignored-wishes')) return answer([]);
+      if (path.endsWith('/weekly-check')) return answer(weeklyCheck);
+      const id = init.params.path.examScheduleId;
+      const name = id === 'r1' ? 'първия' : 'втория';
+      const isExams = path.endsWith('/exams');
+      const data = isExams
+        ? [{ ...exams[0], discipline: `Изпит на ${name}` }]
+        : [{ ...violations[1], constraint: `Правило на ${name}` }];
+      return new Promise((resolve) => {
+        release[`${id} ${isExams ? 'exams' : 'violations'}`] = () =>
+          resolve({ data, error: undefined, response: new Response() });
+      });
+    }) as never);
+    const answerFor = (id: string) =>
+      act(async () => {
+        release[`${id} exams`]();
+        release[`${id} violations`]();
+        await new Promise((r) => setTimeout(r));
+      });
+    render(<ExamsPage staff />);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Покажи' }))[1]);
+    await answerFor('r2');
+    await answerFor('r1');
+
+    expect(screen.getByRole('heading', { name: 'Лятна сесия 2027' })).toBeInTheDocument();
+    expect(screen.getByText('Изпит на втория')).toBeInTheDocument();
+    expect(screen.getByText(/Правило на втория/)).toBeInTheDocument();
+    expect(screen.queryByText(/на първия/)).not.toBeInTheDocument();
+  });
+
+  describe('ignored wishes of teachers', () => {
+    const PATH = '/api/exam-schedules/{examScheduleId}/ignored-wishes';
+    const HEADING = 'Неспазени желания на преподаватели';
+    const LOADING = 'Зареждане на неспазените желания';
+    const wishOf = (teacher: string) => ({
+      teacher, kind: 'UNWANTED', wish: `${teacher}: не желае понеделник`, exam: 'Математика 2 – 25.01.2027 08:00, 201', reason: 'Часът е уговорен предварително (E10)',
+    });
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** `answers` gives the wishes of a run by its id; the returned function lists the runs asked for. */
+    function open(runs: () => unknown[], answers: (id: string) => unknown, staff = true) {
+      const get = mockGet(runs);
+      const others = get.getMockImplementation() as unknown as (path: string) => unknown;
+      const asked: string[] = [];
+      get.mockImplementation(((path: string, init?: { params: { path: { examScheduleId: string } } }) => {
+        if (path !== PATH) return others(path);
+        const id = init!.params.path.examScheduleId;
+        asked.push(id);
+        return answers(id);
+      }) as never);
+      render(<ExamsPage staff={staff} />);
+      return asked;
+    }
+
+    function expectOtherParts() {
+      expect(screen.getByText('Математика 2')).toBeInTheDocument();
+      expect(screen.getByText('Нарушени правила')).toBeInTheDocument();
+      expect(screen.getByText(/Нарушени твърди правила: E3/)).toBeInTheDocument();
+    }
+
+    it('shows a loading bar next to the exams and broken rules, then the wishes', async () => {
+      vi.useFakeTimers();
+      let release: () => void = () => undefined;
+      open(
+        () => [draft],
+        () =>
+          new Promise((resolve) => {
+            release = () => resolve({ data: [wishOf('Иванов')], error: undefined, response: new Response() });
+          }),
+      );
+      await pass(0);
+      expect(screen.getByRole('heading', { name: HEADING })).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      expectOtherParts();
+      release();
+      await pass(0);
+      expect(screen.queryByRole('progressbar', { name: LOADING })).not.toBeInTheDocument();
+      expect(screen.getByRole('cell', { name: 'Иванов: не желае понеделник' })).toBeInTheDocument();
+    });
+
+    it('stands below the exams and waits for them, so that its answer moves nothing', async () => {
+      vi.useFakeTimers();
+      const get = mockGet([draft]);
+      const others = get.getMockImplementation() as unknown as (path: string) => unknown;
+      let release: () => void = () => undefined;
+      get.mockImplementation(((path: string) => {
+        if (path === PATH) return answer([wishOf('Иванов')]);
+        if (!path.endsWith('/exams')) return others(path);
+        return new Promise((resolve) => {
+          release = () => resolve(others(path));
+        });
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      expect(screen.getByText('Нарушени правила')).toBeInTheDocument();
+      expect(screen.queryByText(HEADING)).not.toBeInTheDocument();
+      release();
+      await pass(0);
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('table')).toBeInTheDocument();
+      expect(screen.getByText('Математика 2').compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it.each([
+      ['the detail of the server', { detail: 'Желанията се проверяват в момента.' }, /заредени\. Желанията се проверяват в момента\.$/],
+      ['a general sentence without a detail', {}, /заредени\. Сървърът не успя/],
+    ])('shows %s when the list fails, and keeps the rest', async (_, error, text) => {
+      vi.useFakeTimers();
+      open(
+        () => [draft],
+        () => Promise.resolve({ data: undefined, error, response: new Response(null, { status: 500 }) }),
+      );
+      await pass(0);
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('alert')).toHaveTextContent(text);
+      expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument();
+      expectOtherParts();
+    });
+
+    it.each([
+      ['staff with a run being solved', 'SOLVING', true],
+      ['staff with a failed run', 'FAILED', true],
+      ['visitors', 'SOLVED', false],
+    ])('neither asks nor shows the section for %s', async (_, status, staff) => {
+      vi.useFakeTimers();
+      const asked = open(() => [{ ...regular, status }], () => answer([wishOf('Иванов')]), staff);
+      await pass(4000);
+      expect(screen.getByRole('button', { name: 'Покажи' })).toBeInTheDocument();
+      expect(asked).toEqual([]);
+      expect(screen.queryByText(HEADING)).not.toBeInTheDocument();
+    });
+
+    it('asks once for a solved run while the page refreshes, and once more when a run becomes solved', async () => {
+      vi.useFakeTimers();
+      const second = { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027', status: 'SOLVING' };
+      let runs = [draft, second];
+      const asked = open(() => runs, () => answer([]));
+      await pass(0);
+      expect(asked).toEqual(['r1']);
+      // Even a changed score of the solved run does not ask again.
+      runs = [{ ...draft, score: '0hard/-4soft' }, second];
+      await pass(6000);
+      expect(screen.getByRole('cell', { name: '0hard/-4soft' })).toBeInTheDocument();
+      expect(asked).toEqual(['r1']);
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+      await pass(2000);
+      expect(asked).toEqual(['r1']);
+      runs = [draft, { ...second, status: 'SOLVED' }];
+      await pass(2000);
+      expect(asked).toEqual(['r1', 'r2']);
+      expect(screen.getByText('Всички желания на преподавателите са спазени.')).toBeInTheDocument();
+    });
+
+    it('never shows the late answer of one run under another', async () => {
+      vi.useFakeTimers();
+      const release: Record<string, () => void> = {};
+      open(
+        () => [draft, { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027' }],
+        (id) =>
+          new Promise((resolve) => {
+            const data = [wishOf(id === 'r1' ? 'Иванов' : 'Петров')];
+            release[id] = () => resolve({ data, error: undefined, response: new Response() });
+          }),
+      );
+      await pass(0);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+      await pass(0);
+      release.r1();
+      await pass(0);
+      expect(screen.getByRole('heading', { name: 'Лятна сесия 2027' })).toBeInTheDocument();
+      expect(screen.queryByText(/^Иванов: не желае/)).not.toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      expectOtherParts();
+      release.r2();
+      await pass(0);
+      expect(screen.getByText(/^Петров: не желае/)).toBeInTheDocument();
+      expect(screen.queryByText(/^Иванов: не желае/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('comparison with the weekly timetable (#904)', () => {
+    const PATH = '/api/exam-schedules/{examScheduleId}/weekly-check';
+    const HEADING = 'Седмичен разпис';
+    const LOADING = 'Зареждане на сравнението със седмичния разпис';
+    const other = { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027' };
+    const checked = (timetableName: string) => ({
+      state: 'CHECKED', timetableId: 't1', timetableName, publishedAt: '2026-12-20T10:00:00Z', classes: 12, uncheckedExaminers: [],
+    });
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** `answers` gives the check of a run by its id; the returned list grows with the runs asked for. */
+    async function open(runs: () => unknown[], answers: (id: string) => unknown, staff = true) {
+      vi.useFakeTimers();
+      const get = mockGet(runs);
+      const others = get.getMockImplementation() as unknown as (path: string) => unknown;
+      const asked: string[] = [];
+      get.mockImplementation(((path: string, init?: { params: { path: { examScheduleId: string } } }) => {
+        if (path !== PATH) return others(path);
+        const id = init!.params.path.examScheduleId;
+        asked.push(id);
+        return answers(id);
+      }) as never);
+      render(<ExamsPage staff={staff} />);
+      await pass(0);
+      return asked;
+    }
+
+    /** Answers that wait until the test releases them, by the id of the run. */
+    function held() {
+      const release: Record<string, () => void> = {};
+      const answers = (id: string) =>
+        new Promise((resolve) => {
+          release[id] = () => resolve({ data: checked(`данни ${id}`), error: undefined, response: new Response() });
+        });
+      return { release, answers };
+    }
+
+    it('shows a loading bar, then the timetable, between the exams and the ignored wishes', async () => {
+      const { release, answers } = held();
+      await open(() => [draft], answers);
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      release.r1();
+      await pass(0);
+      expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(section).toHaveTextContent('Съобразен с разписа „данни r1“, публикуван на 20.12.2026 г.: 12 занятия в дните на сесията.');
+      expect(screen.getByText('Математика 2').compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      const wishes = screen.getByRole('region', { name: 'Неспазени желания на преподаватели' });
+      expect(section.compareDocumentPosition(wishes)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('says in Bulgarian that the answer failed, and keeps the rest of the page usable', async () => {
+      await open(
+        () => [draft],
+        () => Promise.resolve({ data: undefined, error: { detail: 'Internal error' }, response: new Response(null, { status: 500 }) }),
+      );
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('alert')).toHaveTextContent(
+        'Сравнението със седмичния разпис не може да бъде заредено. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.',
+      );
+      expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(screen.getByText('Математика 2')).toBeInTheDocument();
+      expect(screen.getByText(/Нарушени твърди правила: E3/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Публикувай' })).toBeEnabled();
+    });
+
+    it.each([
+      ['visitors', 'SOLVED', false],
+      ['staff with a failed run', 'FAILED', true],
+    ])('neither asks nor shows the section for %s', async (_, status, staff) => {
+      const asked = await open(() => [{ ...regular, status }], () => answer(checked('данни')), staff);
+      await pass(4000);
+      expect(screen.getByRole('button', { name: 'Покажи' })).toBeInTheDocument();
+      expect(asked).toEqual([]);
+      expect(screen.queryByText(HEADING)).not.toBeInTheDocument();
+    });
+
+    it('asks once for a run being solved, also after a new score and after its end', async () => {
+      let runs = [{ ...draft, status: 'SOLVING', score: '-9hard/-9soft' }];
+      const asked = await open(() => runs, () => answer(checked('данни')));
+      expect(screen.getByRole('region', { name: HEADING })).toHaveTextContent('Съобразен с разписа „данни“');
+      runs = [{ ...runs[0], score: '-4hard/-7soft' }];
+      await pass(2000);
+      expect(screen.getByRole('cell', { name: '-4hard/-7soft' })).toBeInTheDocument();
+      runs = [{ ...runs[0], status: 'SOLVED', score: '-1hard/-5soft' }];
+      await pass(2000);
+      expect(screen.getByRole('cell', { name: '-1hard/-5soft' })).toBeInTheDocument();
+      expect(asked).toEqual(['r1']);
+    });
+
+    it('never shows the late answer of one run under another', async () => {
+      const { release, answers } = held();
+      await open(() => [draft, other], answers);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+      await pass(0);
+      const section = () => screen.getByRole('region', { name: HEADING });
+      release.r1();
+      await pass(0);
+      expect(section()).not.toHaveTextContent('данни r1');
+      expect(within(section()).getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      release.r2();
+      await pass(0);
+      expect(section()).toHaveTextContent('данни r2');
+      expect(section()).not.toHaveTextContent('данни r1');
+    });
+  });
+
+  describe('moving one exam by hand (#870)', () => {
+    const MOVE = 'Премести „Математика 2“, СИТ 2 к. гр. 1';
+    const GROUP = 'СИТ 2 к. гр. 1';
+    const other = { ...exams[0], id: 'e2', discipline: 'Физика', groups: ['КСТ 1 к. гр. 2'], examiners: ['Петров'] };
+    const unplaced = { ...exams[0], id: 'e3', discipline: 'Химия', date: undefined, start: undefined, room: undefined };
+    const places = {
+      times: [{ date: '2027-01-25', starts: ['08:00'] }, { date: '2027-01-26', starts: ['08:00'] }],
+      rooms: [{ id: '201', type: 'SEMINAR_ROOM', capacity: 40 }],
+      movedTogether: [],
+    };
+    const result = {
+      scoreBefore: draft.score, score: draft.score, hardScore: -1, softScore: -5, feasible: false, saved: true,
+      version: 4, changes: [], violations: [],
+    };
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** A server whose stored run and exams can change; `asked` lists the paths read. */
+    function serve(run: object = {}) {
+      vi.useFakeTimers();
+      const server = { run: { ...draft, version: 3, ...run }, exams: [exams[0], other, unplaced] as unknown[] };
+      const asked: string[] = [];
+      vi.spyOn(api, 'GET').mockImplementation(((path: string) => {
+        asked.push(path.split('/').at(-1)!);
+        if (path === '/api/exam-sessions') return answer([session]);
+        if (path === '/api/exam-schedules') return answer([server.run]);
+        if (path === '/api/exam-schedules/{examScheduleId}') return answer(server.run);
+        if (path.endsWith('/places')) return answer(places);
+        if (path.endsWith('/ignored-wishes')) return answer([]);
+        if (path.endsWith('/weekly-check')) return answer(weeklyCheck);
+        return answer(path.endsWith('/exams') ? server.exams : violations);
+      }) as never);
+      return { server, asked };
+    }
+
+    async function chooseNewDate() {
+      const button = screen.getByRole('button', { name: MOVE });
+      act(() => button.focus());
+      fireEvent.click(button);
+      await pass(0);
+      fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нова дата' }));
+      fireEvent.click(screen.getByRole('option', { name: '26.01.2027 г., вторник' }));
+      await pass(1000);
+    }
+
+    it('gives staff a button on every exam of a solved draft', async () => {
+      serve();
+      render(<ExamsPage staff />);
+      await pass(0);
+      expect(screen.getAllByRole('button', { name: /^Премести „/ })).toHaveLength(3);
+      expect(screen.getByRole('button', { name: /^Премести „Химия“/ })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['a visitor', { publication: 'PUBLISHED' }, false],
+      ['a visitor who gets a draft', {}, false],
+      ['a run being solved', { status: 'SOLVING', publication: undefined }, true],
+      ['a failed run', { status: 'FAILED', publication: undefined }, true],
+      ['a published run', { publication: 'PUBLISHED' }, true],
+      ['a cancelled run', { publication: 'CANCELLED' }, true],
+    ])('shows no button for %s', async (_, run, staff) => {
+      serve(run);
+      render(<ExamsPage staff={staff} />);
+      await pass(0);
+      expect(screen.getAllByRole('button', { name: 'Покажи' })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: /^Премести/ })).not.toBeInTheDocument();
+    });
+
+    it('reads everything again after a save with the same score, and keeps the filters and the focus', async () => {
+      const { server, asked } = serve();
+      vi.spyOn(api, 'POST').mockImplementation(((_: string, init: { body: { preview: boolean } }) => {
+        if (!init.body.preview) {
+          server.run = { ...server.run, version: 4 };
+          server.exams = [{ ...exams[0], date: '2027-01-26' }, other, unplaced];
+        }
+        return answer(result);
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      for (const [label, option] of [['Група', GROUP], ['Преподавател', 'Иванов']]) {
+        fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
+        fireEvent.click(screen.getByRole('option', { name: option }));
+      }
+      await chooseNewDate();
+      asked.length = 0;
+      fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+      await pass(0);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByText('Изпитът „Математика 2“ е преместен. Оценка: -1hard/-5soft.')).toBeInTheDocument();
+      expect(asked.filter((p) => ['exams', 'violations', 'ignored-wishes'].includes(p)).sort((a, b) => a.localeCompare(b))).toEqual([
+        'exams', 'ignored-wishes', 'violations',
+      ]);
+      const day = screen.getByRole('region', { name: '26.01.2027 г., вторник' });
+      expect(within(day).getByText('Математика 2')).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Група' })).toHaveValue(GROUP);
+      expect(screen.getByRole('combobox', { name: 'Преподавател' })).toHaveValue('Иванов');
+      // The row stands under its new date now, and so does the focus.
+      expect(within(day).getByRole('button', { name: MOVE })).toHaveFocus();
+    });
+
+    it('gives the focus to the message when the exam moved behind the 50 shown ones', async () => {
+      const { server } = serve();
+      const many = Array.from({ length: 50 }, (_, i) => ({ ...other, id: `m${i}`, discipline: `Дисциплина ${i}` }));
+      server.exams = [exams[0], ...many];
+      vi.spyOn(api, 'POST').mockImplementation(((_: string, init: { body: { preview: boolean } }) => {
+        if (!init.body.preview) {
+          server.run = { ...server.run, version: 4 };
+          server.exams = [...many, { ...exams[0], date: '2027-01-26' }];
+        }
+        return answer(result);
+      }) as never);
+      render(<ExamsPage staff />);
+      await pass(0);
+      await chooseNewDate();
+      fireEvent.click(screen.getByRole('button', { name: 'Запази преместването' }));
+      await pass(1000);
+      expect(screen.queryByRole('button', { name: MOVE })).not.toBeInTheDocument();
+      expect(screen.getByText(/^Изпитът „Математика 2“ е преместен/).closest('[role="alert"]')).toHaveFocus();
+    });
+
+    it('returns the focus to the button when the dialog is closed without a save', async () => {
+      serve();
+      render(<ExamsPage staff />);
+      await pass(0);
+      const button = screen.getByRole('button', { name: MOVE });
+      act(() => button.focus());
+      fireEvent.click(button);
+      await pass(0);
+      expect(screen.getByRole('dialog', { name: 'Преместване на изпит' })).toContainElement(document.activeElement as HTMLElement);
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      await pass(0);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(button).toHaveFocus();
+    });
+
+    it('reads the schedule and its version again after a conflict', async () => {
+      const { server, asked } = serve();
+      const post = vi.spyOn(api, 'POST').mockResolvedValue({
+        data: undefined, error: { detail: 'Изпитният график е променен от друг потребител' }, response: new Response(null, { status: 409 }),
+      });
+      render(<ExamsPage staff />);
+      await pass(0);
+      await chooseNewDate();
+      server.run = { ...server.run, version: 9 };
+      server.exams = [{ ...exams[0], room: '305' }, other, unplaced];
+      asked.length = 0;
+      fireEvent.click(screen.getByRole('button', { name: 'Зареди отново' }));
+      await pass(0);
+      expect(asked).toEqual(expect.arrayContaining(['{examScheduleId}', 'exams', 'violations', 'ignored-wishes', 'places']));
+      expect(asked).toHaveLength(5);
+      expect(screen.getByText('Сега: 25.01.2027 г., понеделник, 08:00 ч., зала 305')).toBeInTheDocument();
+      post.mockReturnValue(answer(result));
+      fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Нова дата' }));
+      fireEvent.click(screen.getByRole('option', { name: '26.01.2027 г., вторник' }));
+      await pass(1000);
+      expect(post).toHaveBeenLastCalledWith('/api/exam-schedules/{examScheduleId}/moves', {
+        params: { path: { examScheduleId: 'r1' } },
+        body: { examId: 'e1', date: '2027-01-26', start: '08:00', version: 9, preview: true },
+      });
+    });
+
+    it('closes the dialog when the schedule turns out to be published', async () => {
+      const { server } = serve();
+      vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 409 }) });
+      render(<ExamsPage staff />);
+      await pass(0);
+      await chooseNewDate();
+      server.run = { ...server.run, publication: 'PUBLISHED' };
+      fireEvent.click(screen.getByRole('button', { name: 'Зареди отново' }));
+      await pass(0);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: MOVE })).not.toBeInTheDocument();
     });
   });
 });

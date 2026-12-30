@@ -65,6 +65,16 @@ test('percent keeps one decimal', () => {
   assert.equal(percent(30, 30), 100);
 });
 
+test('ТС-01 quotes the stored benchmark runs and is met only with 0 hard at every seed', () => {
+  const load = (path) => JSON.parse(readFileSync(new URL(`../../thesis/${path}`, import.meta.url), 'utf8'));
+  const [first, second] = [1, 2].map((n) => load(`data/5-benchmark-sample-${n}.json`).runs);
+  const scores = (runs) => runs.map((r) => r.score);
+  const tc01 = load('test-cases.json').cases.find((c) => c.id === 'ТС-01');
+  for (const score of scores(first)) assert.ok(tc01.actual.includes(score.replaceAll('-', '−')), score);
+  const met = first.every((r) => r.hard === 0) && scores(first).join() === scores(second).join();
+  assert.equal(tc01.status === 'изпълнено', met);
+});
+
 test('hard matches of the stored whole-university runs agree with the per-rule count of OfficialScoreRun', () => {
   const m = JSON.parse(readFileSync(new URL('../../thesis/data/5-measurements.json', import.meta.url), 'utf8'));
   const counts = (variant) => m.university.runs.filter((r) => r.variant === variant).map(hardMatches);

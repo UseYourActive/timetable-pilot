@@ -26,8 +26,6 @@ jobs:
           ROLE: ${{ inputs.role }}
         run: |
           if [ "$ROLE" = innovator ]; then
-            # The owner wants the open tickets finished and the thesis handed in (2027-01-08) first
-            if [[ "$(TZ=Europe/Sofia date +%F)" < 2027-01-16 ]]; then echo "No new ideas until 2027-01-15"; exit 0; fi
             open=$(gh issue list -R "$GITHUB_REPOSITORY" --label improvement --limit 50 --json number --jq length)
             if [ "$open" -ge 10 ]; then echo "$open improvements are still open; no new ideas today"; exit 0; fi
           fi

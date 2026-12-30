@@ -153,6 +153,20 @@ describe('NonTeachingDays', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('shows the progress bar instead of the error while the list is loaded again', async () => {
+    let resolve: (v: unknown) => void = () => undefined;
+    vi.spyOn(api, 'GET')
+      .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')))
+      .mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    render(<NonTeachingDays />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Опитай отново' }));
+    expect(screen.getByRole('progressbar', { name: 'Зареждане на неучебните дни' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    resolve({ data: [{ name: 'Коледа', firstDay: '2026-12-25' }], error: undefined, response: new Response() });
+    expect(await screen.findByLabelText('Име 1')).toHaveValue('Коледа');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
   it('asks for the holidays with Enter in the year, and not for a year that is wrong', async () => {
     const get = vi.spyOn(api, 'GET').mockReturnValue(answer([]));
     render(<NonTeachingDays />);

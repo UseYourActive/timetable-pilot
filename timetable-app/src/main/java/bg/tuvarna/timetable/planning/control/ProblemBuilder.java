@@ -120,9 +120,10 @@ public final class ProblemBuilder {
   /**
    * The rooms the solver may try for a class: those that meet every room need (R12). When none
    * does, the named rooms or rooms of the right type, so the violation shows up in the score; when
-   * even those are missing, every room.
+   * even those are missing, every room. Closed rooms are left out of every step.
    */
-  public static List<Room> candidateRooms(LessonSpec spec, List<Room> rooms) {
+  public static List<Room> candidateRooms(LessonSpec spec, List<Room> catalog) {
+    List<Room> rooms = Room.open(catalog);
     List<Room> fitting = rooms.stream().filter(spec::accepts).toList();
     if (!fitting.isEmpty()) {
       return fitting;
@@ -133,6 +134,6 @@ public final class ProblemBuilder {
                 spec.allowedRoomIds().contains(room.id())
                     || (spec.allowedRoomIds().isEmpty() && room.type() == spec.requiredRoomType()))
             .toList();
-    return named.isEmpty() ? List.copyOf(rooms) : named;
+    return named.isEmpty() ? rooms : named;
   }
 }

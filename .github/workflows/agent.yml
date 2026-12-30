@@ -98,8 +98,10 @@ jobs:
           path: ~/.m2/repository
           key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
+      # From .control, the copy of main: the step Branch may have switched the workspace to a ticket branch that is older
+      # than .nvmrc, and a missing file fails this step (#606).
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26', cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version-file: .control/.nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       # Builds and starts the server with the sample while the model reads the ticket. The model
       # reads the result with `node tools/workspace/setup.mjs --wait` (docs/agents/workspace.md).
       - name: Prepare the workspace (in the background)
@@ -232,7 +234,7 @@ jobs:
           git add -A
           git diff --cached --quiet || git commit -qm "wip: save unfinished work"
           if [ "$(git rev-parse HEAD)" != "$START" ]; then
-            git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+            bash .control/tools/orchestrator/push.sh # waits for a push of checkpoint.sh that is on its way (#821)
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Finish

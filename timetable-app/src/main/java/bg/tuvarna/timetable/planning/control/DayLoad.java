@@ -3,8 +3,9 @@ package bg.tuvarna.timetable.planning.control;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
-import java.util.Comparator;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Measures one day of one subgroup or teacher: gaps, hours, and the lecture mix. */
 public final class DayLoad {
@@ -15,24 +16,63 @@ public final class DayLoad {
   private DayLoad() {}
 
   /**
-   * Idle academic hours between the day's classes. Lunch is not a gap (hours are numbered straight
-   * across it) and parallel classes (odd/even weeks) never count as a gap.
+   * Idle academic hours between the day's classes in the week that has the most of them (R13), the
+   * same view as {@link #peakWeeklyHours}. Lunch is not a gap (hours are numbered straight across
+   * it), and classes that share no week make no gap. Part-time classes of one date all meet.
+   *
+   * <p>The solver calls this for every changed day, so weeks with the same set of classes are
+   * looked at once and the hours of a week are the bits of one number.
    */
   public static int gapHours(List<Lesson> lessons) {
-    List<Lesson> sorted =
-        lessons.stream().sorted(Comparator.comparingInt(Lesson::getStartHour)).toList();
-    if (sorted.isEmpty()) {
-      return 0;
+    return worstGapHours(lessons, null);
+  }
+
+  /**
+   * {@link #gapHours(List)} of one subgroup: a joined class that goes on after the end of the
+   * subgroup's own term (R2, R3) is no class of its day in those weeks.
+   */
+  public static int gapHours(List<Lesson> lessons, StudentGroup group) {
+    return worstGapHours(lessons, group);
+  }
+
+  private static int worstGapHours(List<Lesson> lessons, @Nullable StudentGroup group) {
+    int weeksLeft = 0;
+    for (Lesson lesson : lessons) {
+      weeksLeft |= weekBits(lesson, group);
     }
-    int gaps = 0;
-    int busyUntil = sorted.getFirst().getEndHour();
-    for (Lesson lesson : sorted.subList(1, sorted.size())) {
-      if (lesson.getStartHour() > busyUntil) {
-        gaps += lesson.getStartHour() - busyUntil;
+    int worst = 0;
+    while (weeksLeft != 0) {
+      int week = Integer.lowestOneBit(weeksLeft);
+      int sameClasses = weeksLeft;
+      int busy = 0;
+      for (Lesson lesson : lessons) {
+        int weeks = weekBits(lesson, group);
+        if ((weeks & week) != 0) {
+          sameClasses &= weeks;
+          busy |= ((1 << lesson.getHours()) - 1) << lesson.getStartHour();
+        } else {
+          sameClasses &= ~weeks;
+        }
       }
-      busyUntil = Math.max(busyUntil, lesson.getEndHour());
+      worst = Math.max(worst, idleBits(busy));
+      weeksLeft &= ~sameClasses;
     }
-    return gaps;
+    return worst;
+  }
+
+  /** The weeks of a class as bits; a date is one day, so its classes share one week. */
+  private static int weekBits(Lesson lesson, @Nullable StudentGroup group) {
+    if (lesson.isDated()) {
+      return 1;
+    }
+    return (group == null ? lesson.getWeeks() : lesson.getSpec().weeksOf(group)).mask();
+  }
+
+  /** The zeros between the first and the last one of a number that is not 0. */
+  private static int idleBits(int busy) {
+    int span =
+        Integer.SIZE - Integer.numberOfLeadingZeros(busy) - Integer.numberOfTrailingZeros(busy);
+    return span - Integer.bitCount(busy);
   }
 
   /** The most academic hours the day holds in any single week. */
@@ -81,6 +121,22 @@ public final class DayLoad {
       }
     }
     return false;
+  }
+
+  /**
+   * True when the subgroup has exactly one class in some week of the day (R17). A joined class
+   * counts only until the end of the subgroup's own term, as in {@link #gapHours(List,
+   * StudentGroup)}.
+   */
+  public static boolean hasSingleClassWeek(List<Lesson> lessons, StudentGroup group) {
+    int once = 0;
+    int more = 0;
+    for (Lesson lesson : lessons) {
+      int weeks = weekBits(lesson, group);
+      more |= once & weeks;
+      once |= weeks;
+    }
+    return (once & ~more) != 0;
   }
 
   private static int lastWeek(List<Lesson> lessons) {

@@ -17,17 +17,20 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useState } from 'react';
-import { api, unwrap, type ConstraintViolation, type Schemas } from '../api/client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, unwrap, type ConstraintViolation, type ExamWeeklyCheck, type IgnoredWish, type MoveResult, type Schemas } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
+import { ExamMoveDialog } from '../components/ExamMoveDialog';
 import { ExamScheduleView } from '../components/ExamScheduleView';
 import { ExamSessionForm } from '../components/ExamSessionForm';
+import { IgnoredWishes } from '../components/IgnoredWishes';
 import { PublicationActions } from '../components/PublicationActions';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { ViolationsList } from '../components/ViolationsList';
-import { describeError } from '../lib/errors';
+import { WeeklyCheck } from '../components/WeeklyCheck';
+import { describeDetail, describeError, keepNumber } from '../lib/errors';
 import {
   examStatusLabel,
   FORM_LABEL,
@@ -49,6 +52,10 @@ interface Detail {
   examsError: string;
   violations: ConstraintViolation[];
   violationsError: string;
+  wishes: IgnoredWish[];
+  wishesError: string;
+  weeklyCheck: ExamWeeklyCheck;
+  weeklyCheckError: string;
 }
 
 interface Props {
@@ -61,6 +68,9 @@ function staffState(run: ExamScheduleStatus): string {
   const publication = publicationLabel(run);
   return publication ? `${examStatusLabel(run)}, ${publication.toLowerCase()}` : examStatusLabel(run);
 }
+
+const MOVED_ID = 'exam-moved';
+const moveButtonId = (examId: string) => `move-exam-${examId}`;
 
 /** Exam sessions (F8, F9): settings, generation, the schedule by date, broken rules, publication. */
 export function ExamsPage({ staff }: Props) {
@@ -76,16 +86,27 @@ export function ExamsPage({ staff }: Props) {
   const [stopping, setStopping] = useState<string>();
   const { visible, more } = useShowMore(runs?.length ?? 0);
   const [, setTick] = useState(0);
+  /** The exam whose dialog is open, and the last saved move, each with its run. */
+  const [moving, setMoving] = useState<{ runId: string; examId: string }>();
+  const [moved, setMoved] = useState<{ runId: string; text: string }>();
+  /** Grows when the details of the same version have to be read again. */
+  const [reads, setReads] = useState(0);
+  /** The saved exam whose button takes the focus back once its row has moved to the new date. */
+  const refocus = useRef<string>(undefined);
 
-  const refresh = useCallback(async () => {
-    try {
-      setRuns(unwrap(await api.GET('/api/exam-schedules', { params: { query: { includeCancelled: staff } } })));
-      if (staff) setSessions(unwrap(await api.GET('/api/exam-sessions')));
-      setLoadError(undefined);
-    } catch (e) {
-      setLoadError(describeError(e));
-    }
-  }, [staff]);
+  // Sets state only in `then` and `catch`, so an effect may call it (rule set-state-in-effect).
+  const refresh = useCallback(
+    () =>
+      api
+        .GET('/api/exam-schedules', { params: { query: { includeCancelled: staff } } })
+        .then((r) => {
+          setRuns(unwrap(r));
+          return staff ? api.GET('/api/exam-sessions').then((s) => setSessions(unwrap(s))) : undefined;
+        })
+        .then(() => setLoadError(undefined))
+        .catch((e: unknown) => setLoadError((shown) => keepNumber(shown, describeError(e)))),
+    [staff],
+  );
 
   useEffect(() => {
     void refresh();
@@ -106,9 +127,13 @@ export function ExamsPage({ staff }: Props) {
   const runId = run?.id;
   const runStatus = run?.status;
   const runScore = run?.score;
-  const [{ exams, examsError, violations, violationsError }, keep] = useRunDetail<Detail>(
-    runStatus === 'FAILED' ? undefined : runId,
-  );
+  // Grows with every exam moved by hand, also when the score stays the same.
+  const runVersion = run?.version;
+  const failed = runStatus === 'FAILED';
+  const [
+    { exams, examsError, violations, violationsError, wishes, wishesError, weeklyCheck, weeklyCheckError },
+    keep,
+  ] = useRunDetail<Detail>(failed ? undefined : runId);
   const chosenSession = sessionId || sessions?.[0]?.id || '';
 
   useEffect(() => {
@@ -135,7 +160,51 @@ export function ExamsPage({ staff }: Props) {
     return () => {
       current = false;
     };
-  }, [runId, runStatus, runScore, staff, keep]);
+  }, [runId, runStatus, runScore, runVersion, reads, staff, keep]);
+
+  // Apart from the details above and without the score (a move by hand changes the version): the answer can take 10 seconds and only a solved run has one.
+  useEffect(() => {
+    if (!staff || !runId || runStatus !== 'SOLVED') return;
+    let current = true;
+    api
+      .GET('/api/exam-schedules/{examScheduleId}/ignored-wishes', { params: { path: { examScheduleId: runId } } })
+      .then((r) => current && keep(runId, { wishes: unwrap(r), wishesError: undefined }))
+      .catch(
+        (e: unknown) =>
+          current && keep(runId, { wishesError: `Неспазените желания не могат да бъдат заредени. ${describeDetail(e)}` }),
+      );
+    return () => {
+      current = false;
+    };
+  }, [runId, runStatus, runVersion, reads, staff, keep]);
+
+  // Once per run: the answer is fixed when the run starts, so neither a new score nor the end of the run changes it.
+  useEffect(() => {
+    if (!staff || !runId || failed) return;
+    let current = true;
+    api
+      .GET('/api/exam-schedules/{examScheduleId}/weekly-check', { params: { path: { examScheduleId: runId } } })
+      .then((r) => current && keep(runId, { weeklyCheck: unwrap(r), weeklyCheckError: undefined }))
+      .catch(
+        (e: unknown) =>
+          current &&
+          keep(runId, {
+            weeklyCheckError: `Сравнението със седмичния разпис не може да бъде заредено. ${describeError(e)}`,
+          }),
+      );
+    return () => {
+      current = false;
+    };
+  }, [runId, failed, staff, keep]);
+
+  useEffect(() => {
+    const examId = refocus.current;
+    refocus.current = undefined;
+    // Only when the row was drawn anew and the focus went with it, never away from what staff do meanwhile.
+    if (!examId || document.activeElement !== document.body) return;
+    // The list shows 50 exams at a time: when the new date is further down, the message takes the focus.
+    (document.getElementById(moveButtonId(examId)) ?? document.getElementById(MOVED_ID))?.focus();
+  }, [exams]);
 
   async function start() {
     if (starting || !chosenSession || seconds === undefined) return;
@@ -168,6 +237,27 @@ export function ExamsPage({ staff }: Props) {
     setStopping(undefined);
   }
 
+  function onMoved(id: string, exam: ScheduledExam, result: MoveResult) {
+    const { version, score, hardScore, softScore, feasible } = result;
+    refocus.current = exam.id;
+    setMoving(undefined);
+    setMoved({ runId: id, text: `Изпитът „${exam.discipline}“ е преместен. Оценка: ${score}.` });
+    // At once, so the details are read again and the next move fits also when the list cannot be read.
+    setRuns((all) => all?.map((r) => (r.id === id ? { ...r, version, score, hardScore, softScore, feasible } : r)));
+    void refresh();
+  }
+
+  /** After a conflict: the run with its version, then its details. */
+  async function reload(id: string) {
+    const read = unwrap(await api.GET('/api/exam-schedules/{examScheduleId}', { params: { path: { examScheduleId: id } } }));
+    setRuns((all) => all?.map((r) => (r.id === id ? read : r)));
+    setReads((n) => n + 1);
+  }
+
+  const editable = staff && run?.status === 'SOLVED' && run.publication === 'DRAFT';
+  const movingExam =
+    editable && moving?.runId === run.id ? exams?.find((e) => e.id === moving.examId) : undefined;
+
   const runName = (r: ExamScheduleStatus) => (staff ? r.sessionName : sessionLabel(r));
 
   // The sessions come after the schedules: either call can be the one that failed.
@@ -187,7 +277,7 @@ export function ExamsPage({ staff }: Props) {
   return (
     <Stack spacing={3}>
       {staff && (
-        <Paper sx={{ p: 2 }}>
+        <Paper sx={{ p: 2, position: 'relative' }}>
           <Typography variant="h6" component="h2" gutterBottom>
             Нова изпитна сесия
           </Typography>
@@ -211,7 +301,7 @@ export function ExamsPage({ staff }: Props) {
               Изпитните сесии не могат да бъдат заредени. {loadError}
             </Alert>
           ) : sessions?.length === 0 ? (
-            <Alert severity="info">Първо импортирайте изпитна сесия.</Alert>
+            <Alert severity="info">Първо импортирайте или съставете изпитна сесия.</Alert>
           ) : (
             <Stack
               component="form"
@@ -275,7 +365,7 @@ export function ExamsPage({ staff }: Props) {
         )}
         {runs?.length === 0 && (
           <Alert severity="info">
-            {staff ? 'Още няма изпитни графици. Импортирайте сесия и я генерирайте.' : 'Още няма публикувани изпитни графици. Проверете отново по-късно.'}
+            {staff ? 'Още няма изпитни графици. Импортирайте или съставете сесия и я генерирайте.' : 'Още няма публикувани изпитни графици. Проверете отново по-късно.'}
           </Alert>
         )}
         {runs && runs.length > 0 && (
@@ -357,13 +447,60 @@ export function ExamsPage({ staff }: Props) {
             {staff && violations && (
               <>
                 <Typography variant="subtitle1" component="h3">
-                  Нарушени правила и неспазени желания
+                  Нарушени правила
                 </Typography>
                 <ViolationsList violations={violations} />
               </>
             )}
             {examsError && <Alert severity="error">{examsError}</Alert>}
-            {exams && <ExamScheduleView exams={exams} />}
+            {exams && (
+              <ExamScheduleView
+                exams={exams}
+                action={
+                  editable
+                    ? (exam) => (
+                        <Button
+                          id={moveButtonId(exam.id)}
+                          size="small"
+                          aria-label={`Премести „${exam.discipline}“, ${exam.groups.join(', ')}`}
+                          onClick={() => {
+                            // Chosen, so a run that somebody starts meanwhile does not take its place.
+                            setSelected(run.id);
+                            setMoved(undefined);
+                            setMoving({ runId: run.id, examId: exam.id });
+                          }}
+                        >
+                          Премести
+                        </Button>
+                      )
+                    : undefined
+                }
+              />
+            )}
+            {moved?.runId === run.id && (
+              // The list can be many screens long: the message stays at the lower edge of the window.
+              <Alert id={MOVED_ID} tabIndex={-1} severity="success" onClose={() => setMoved(undefined)} sx={{ position: 'sticky', bottom: 8, zIndex: 1 }}>
+                {moved.text}
+              </Alert>
+            )}
+            {movingExam && (
+              <ExamMoveDialog
+                key={`${run.id}/${movingExam.id}`}
+                examScheduleId={run.id}
+                version={run.version ?? 0}
+                exam={movingExam}
+                onClose={() => setMoving(undefined)}
+                onSaved={(result) => onMoved(run.id, movingExam, result)}
+                onReload={() => reload(run.id)}
+              />
+            )}
+            {/* Below the exams, and only once they are there: a late answer must not move what staff read (D9.2). */}
+            {staff && !failed && (exams || examsError) && (
+              <WeeklyCheck key={`weekly-${run.id}`} check={weeklyCheck} error={weeklyCheckError} />
+            )}
+            {staff && run.status === 'SOLVED' && (exams || examsError) && (
+              <IgnoredWishes key={`wishes-${run.id}`} wishes={wishes} error={wishesError} />
+            )}
           </Stack>
         </Paper>
       )}

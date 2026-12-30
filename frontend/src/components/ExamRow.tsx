@@ -1,14 +1,17 @@
 import { Box, Chip, Stack, Typography } from '@mui/material';
+import type { ReactNode } from 'react';
 import { KIND_LABEL, type ScheduledExam } from '../lib/exams';
 
 interface Props {
   exam: ScheduledExam;
   /** In the schedule of all groups: also the groups, the length and the number of students. */
   detailed?: boolean;
+  /** A button of the row, after its texts. */
+  action?: ReactNode;
 }
 
 /** One exam in a list by date: start, discipline with the chip of its kind, people and room. */
-export function ExamRow({ exam, detailed = false }: Props) {
+export function ExamRow({ exam, detailed = false, action }: Props) {
   const examiners = exam.examiners.join(', ');
   const room = exam.room ? `зала ${exam.room}` : 'без зала';
   return (
@@ -31,6 +34,7 @@ export function ExamRow({ exam, detailed = false }: Props) {
       <Typography variant="body2">
         {detailed ? `${room} · ${exam.durationHours} ч. · ${exam.students} студ.` : room}
       </Typography>
+      {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
     </Stack>
   );
 }

@@ -7,6 +7,8 @@ import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import bg.tuvarna.timetable.exams.entity.WeeklyClass;
+import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
@@ -55,6 +57,21 @@ final class ExamMother {
         weekdays,
         from,
         to);
+  }
+
+  /** A lecture on that day in the room; its teacher is these examiners. */
+  static WeeklyClass weekly(
+      int day, LocalTime start, LocalTime end, Room room, String... examiners) {
+    return new WeeklyClass(
+        "L-" + day + start + room.id(),
+        MONDAY.plusDays(day),
+        start,
+        end,
+        room.id(),
+        "Бази данни",
+        LessonType.LECTURE,
+        "РОСЕН РАДКОВ",
+        List.of(examiners));
   }
 
   static Builder exam(String id) {

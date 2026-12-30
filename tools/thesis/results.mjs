@@ -177,7 +177,7 @@ export function charts(m, samples) {
     rows: seeds.map((s) => `зърно ${s}`),
     series: sum.map((s, i) => `изпълнение ${i + 1}`),
     values: seeds.map((_, i) => sum.map((s) => s.runs[i].soft)),
-    note: `${OWN}; thesis/data/5-benchmark-sample-*.json; задължителната оценка е ${sum.map((s) => s.medianHard).join(' и ')} (медиана)`,
+    note: `${OWN}; thesis/data/5-benchmark-sample-*.json; задължителна оценка по зърно: ${sum.map((s) => s.runs.map((r) => String(r.hard).replace('-', '−')).join(', ')).join(' и ')}`,
   });
   const u = m.university;
   const uSeeds = [...new Set(u.runs.map((r) => r.seed))];
@@ -203,7 +203,7 @@ export function charts(m, samples) {
     rows: hard.map((r) => `${r.spec} ${r.rule}`),
     series: ['официален', 'генериран'],
     values: hard.map((r) => [r.official, r.generated]),
-    note: `${OWN}; брой нарушения; Q001, OfficialScoreRun от 28.12.2026 г. (#591)`,
+    note: `${OWN}; брой нарушения; Q001, OfficialScoreRun от 30.12.2026 г. (#885)`,
   });
   const soft = o.rules.filter((r) => r.level === 'soft');
   files['5-official-soft'] = barsSvg({
@@ -211,7 +211,7 @@ export function charts(m, samples) {
     rows: [...soft.map((r) => `${r.spec} ${r.rule}`), 'R13 часове, преподаватели', 'R13 часове, подгрупи'],
     series: ['официален', 'генериран'],
     values: [...soft.map((r) => [r.official, r.generated]), [o.gapHours.teacher.official, o.gapHours.teacher.generated], [o.gapHours.subgroup.official, o.gapHours.subgroup.generated]],
-    note: `${OWN}; брой съвпадения или часове; Q001, OfficialScoreRun от 28.12.2026 г. (#591)`,
+    note: `${OWN}; брой съвпадения или часове; Q001, OfficialScoreRun от 30.12.2026 г. (#885)`,
   });
   const e = m.exams;
   const days = ['0', '1', '2', '3', '4', '5', '6', '7+'];

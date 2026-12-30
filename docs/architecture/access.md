@@ -39,7 +39,9 @@ also sends expired, badly signed and wrong-audience tokens.
 | importDataset | POST | /api/datasets | staff |
 | getDataset | GET | /api/datasets/{datasetId} | staff |
 | listCourseProjects | GET | /api/datasets/{datasetId}/course-projects | staff |
+| proposeExams | GET | /api/datasets/{datasetId}/exam-proposal | staff |
 | listRooms | GET | /api/rooms | staff |
+| updateRoom | PUT | /api/rooms/{roomId} | staff |
 | getSettings | GET | /api/settings | staff |
 | updateSettings | PUT | /api/settings | staff |
 | listNonTeachingDays | GET | /api/non-teaching-days | staff |
@@ -48,6 +50,8 @@ also sends expired, badly signed and wrong-audience tokens.
 | getTerm | GET | /api/term | public |
 | listTeacherAvailability | GET | /api/teacher-availability | staff |
 | updateTeacherAvailability | PUT | /api/teacher-availability | staff |
+| listTeacherCommitments | GET | /api/teacher-commitments | staff |
+| updateTeacherCommitment | PUT | /api/teacher-commitments | staff |
 | listConstraints | GET | /api/constraints | public |
 | getTimeGrid | GET | /api/time-grid | public |
 | listTimetables | GET | /api/timetables | published |
@@ -57,12 +61,18 @@ also sends expired, badly signed and wrong-audience tokens.
 | publishTimetable | POST | /api/timetables/{timetableId}/publish | staff |
 | cancelTimetable | POST | /api/timetables/{timetableId}/cancel | staff |
 | moveLesson | POST | /api/timetables/{timetableId}/moves | staff |
+| listLessonRooms | GET | /api/timetables/{timetableId}/lesson-rooms | staff |
 | pinLessons | POST | /api/timetables/{timetableId}/pins | staff |
 | getViolations | GET | /api/timetables/{timetableId}/violations | staff |
 | getTimetableChanges | GET | /api/timetables/{timetableId}/changes | staff |
+| getClassMatches | GET | /api/timetables/{timetableId}/class-matches | staff |
 | listSubstitutions | GET | /api/timetables/{timetableId}/substitutions | staff |
+| listLessonCancellations | GET | /api/timetables/{timetableId}/lesson-cancellations | staff |
+| cancelLesson | POST | /api/timetables/{timetableId}/lesson-cancellations | staff |
+| restoreLesson | DELETE | /api/timetables/{timetableId}/lesson-cancellations/{cancellationId} | staff |
 | getFilterOptions | GET | /api/timetables/{timetableId}/filters | published |
 | listSheets | GET | /api/timetables/{timetableId}/sheets | published |
+| listRoomSheets | GET | /api/timetables/{timetableId}/room-sheets | published |
 | exportHtml | GET | /api/timetables/{timetableId}/export | published |
 | listCalendars | GET | /api/timetables/{timetableId}/calendars | published |
 | getCalendar | GET | /api/calendars/{calendarKey} | public |
@@ -74,9 +84,12 @@ also sends expired, badly signed and wrong-audience tokens.
 | listScheduledExams | GET | /api/exam-schedules/{examScheduleId}/exams | published |
 | getExamViolations | GET | /api/exam-schedules/{examScheduleId}/violations | published |
 | listIgnoredWishes | GET | /api/exam-schedules/{examScheduleId}/ignored-wishes | staff |
+| getExamWeeklyCheck | GET | /api/exam-schedules/{examScheduleId}/weekly-check | staff |
 | stopExamSchedule | POST | /api/exam-schedules/{examScheduleId}/stop | staff |
 | publishExamSchedule | POST | /api/exam-schedules/{examScheduleId}/publish | staff |
 | cancelExamSchedule | POST | /api/exam-schedules/{examScheduleId}/cancel | staff |
+| moveExam | POST | /api/exam-schedules/{examScheduleId}/moves | staff |
+| listExamPlaces | GET | /api/exam-schedules/{examScheduleId}/places | staff |
 | listExamCalendars | GET | /api/exam-schedules/{examScheduleId}/calendars | published |
 | getExamCalendar | GET | /api/exam-calendars/{calendarKey} | public |
 | importStudents | PUT | /api/datasets/{datasetId}/students | staff |
@@ -88,10 +101,18 @@ the sessions themselves (`listExamSessions`) stay staff only.
 
 The exam violations of a published schedule are public (ticket 25, `ExamSchedulesResourceTest`);
 those of a weekly timetable, its substitutions (teacher absences) and its changes against another
-timetable (drafts included) are for staff.
+timetable (drafts included) are for staff. So are the records of classes that are not held on one date
+(ticket #886): they name the user who made them. The public sheets, also those found by faculty number, and the
+calendars show only the date itself (`cancelledDates`, ticket #887), never who recorded it, when, or a reason.
+
+The public sheets of a published timetable, also those found by faculty number, give the earlier day, hour, date and room of
+a class that moved since the timetable it replaced (`earlier`, ticket #894). Visitors read the id of the replaced timetable
+(`replacedTimetableId`), but not that timetable: it is cancelled, so it answers `401`, and `/changes` stays for staff.
 
 The ignored teacher wishes of an exam schedule (`listIgnoredWishes`, ticket #550) are for staff only, also when the
 schedule is published: they hold names, absences and wishes of teachers, which visitors do not need to read a schedule.
+
+So is the weekly check (`getExamWeeklyCheck`, ticket #903), because it names the examiners who could not be checked.
 
 A calendar file (`getCalendar`) is public because calendar apps subscribe to its address without a
 token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`. The same holds for an exam calendar (`getExamCalendar`,

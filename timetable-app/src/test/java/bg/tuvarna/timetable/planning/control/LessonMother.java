@@ -38,6 +38,7 @@ public final class LessonMother {
 
   private static final AtomicInteger IDS = new AtomicInteger();
 
+  private String id = "";
   private String subject = "Тест";
   private Teacher teacher = T1;
   private LessonType type = LessonType.LECTURE;
@@ -54,6 +55,7 @@ public final class LessonMother {
   private Timeslot timeslot = new Timeslot(DayOfWeek.MONDAY, 1);
   private Room room = HALL;
   private String academicYear = "2026/2027";
+  private String semester = "ЗИМЕН";
 
   private LessonMother() {}
 
@@ -67,6 +69,12 @@ public final class LessonMother {
 
   public static Teacher blockedTeacher(BlockedTime... blocked) {
     return new Teacher("busy", "ЗАЕТ ПРЕПОДАВАТЕЛ", "СИТ", List.of(blocked));
+  }
+
+  /** The id of another class, as a corrected import gives it; a new one by default. */
+  public LessonMother id(String value) {
+    id = value;
+    return this;
   }
 
   public LessonMother subject(String value) {
@@ -151,6 +159,11 @@ public final class LessonMother {
     return this;
   }
 
+  public LessonMother semester(String value) {
+    semester = value;
+    return this;
+  }
+
   public LessonMother in(Room value) {
     room = value;
     return this;
@@ -158,7 +171,7 @@ public final class LessonMother {
 
   public LessonSpec spec() {
     return new LessonSpec(
-        "L" + IDS.incrementAndGet(),
+        id.isEmpty() ? "L" + IDS.incrementAndGet() : id,
         subject,
         teacher,
         type,
@@ -173,7 +186,7 @@ public final class LessonMother {
         projector,
         pc,
         "",
-        "ЗИМЕН",
+        semester,
         academicYear);
   }
 

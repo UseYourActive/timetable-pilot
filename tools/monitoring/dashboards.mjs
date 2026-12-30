@@ -54,7 +54,7 @@ export function namesOfExposition(text) {
 /** The meters documented in the metric table of 08-concepts.md, as Prometheus names its series. */
 export function documentedNames(markdown) {
   const names = new Set();
-  for (const m of markdown.matchAll(/^\|\s*(?:server|export|auth)\s*\|\s*`([a-z_]+)`\s*\|\s*(counter|timer|gauge)\s*\|/gm)) {
+  for (const m of markdown.matchAll(/^\|\s*(?:server|export|auth|db|keycloak)\s*\|\s*`([a-z_]+)`\s*\|\s*(counter|timer|gauge)\s*\|/gm)) {
     const [, name, type] = m;
     if (type === 'timer') for (const s of ['_count', '_sum', '_max']) names.add(name + s);
     else names.add(name);
@@ -140,7 +140,7 @@ async function main(args) {
     else throw new Error(`unknown argument ${args[i]}`);
   }
   if (prometheus) {
-    // The names Prometheus scraped from /q/metrics of server, export and auth.
+    // The names Prometheus scraped from server, export, auth, Keycloak and the databases.
     const answer = await getJson(`${prometheus}/api/v1/label/__name__/values`);
     for (const n of answer.data) published.add(n);
   } else if (data) throw new Error('--data needs --prometheus');

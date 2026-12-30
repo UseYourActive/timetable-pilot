@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ScheduledExam } from '../lib/exams';
+import { theme } from '../theme';
 import { ExamScheduleView } from './ExamScheduleView';
 
 const exams: ScheduledExam[] = [
@@ -53,6 +55,23 @@ describe('ExamScheduleView', () => {
     expect(screen.queryByText('Програмиране')).not.toBeInTheDocument();
   });
 
+  it('says in Bulgarian that no group or teacher matches the typed text', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ExamScheduleView exams={exams} />
+      </ThemeProvider>,
+    );
+    for (const label of ['Група', 'Преподавател']) {
+      const input = screen.getByLabelText(label);
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: 'zzz' } });
+      expect(screen.getByText('Няма съвпадения')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Затвори' })).toBeInTheDocument();
+      act(() => input.blur());
+      expect(screen.queryByText('Няма съвпадения')).not.toBeInTheDocument();
+    }
+  });
+
   it('says when the filters leave nothing and when there are no exams', () => {
     const { unmount } = render(<ExamScheduleView exams={exams.slice(0, 2)} />);
     choose('Група', 'СИТ 2 к. гр. 1');
@@ -74,5 +93,27 @@ describe('ExamScheduleView', () => {
     choose('Преподавател', 'Иванов');
     expect(screen.getAllByText(/^Изпит /)).toHaveLength(50);
     expect(screen.getByRole('button', { name: 'Покажи още (10 оставащи)' })).toBeInTheDocument();
+  });
+
+  it('keeps the rows already opened when only the exams are loaded again', () => {
+    const many = (start: string) => Array.from({ length: 120 }, (_, i) => ({ ...exams[0], id: `m${i}`, discipline: `Изпит ${i + 1}`, start }));
+    const { rerender } = render(<ExamScheduleView exams={many('08:00')} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Покажи още (70 оставащи)' }));
+    expect(screen.getAllByText(/^Изпит /)).toHaveLength(100);
+    rerender(<ExamScheduleView exams={many('14:00')} />);
+    expect(screen.getAllByText('14:00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Изпит /)).toHaveLength(100);
+    expect(screen.getByRole('button', { name: 'Покажи още (20 оставащи)' })).toBeInTheDocument();
+  });
+
+  it('gives every exam its action, also an unplaced one, and none without it', () => {
+    const { rerender } = render(<ExamScheduleView exams={exams} />);
+    expect(screen.queryByRole('button', { name: /^Премести/ })).not.toBeInTheDocument();
+    rerender(<ExamScheduleView exams={exams} action={(e) => <button type="button">Премести {e.discipline}</button>} />);
+    expect(screen.getAllByRole('button', { name: /^Премести/ }).map((b) => b.textContent)).toEqual([
+      'Премести Математика 2', 'Премести Физика', 'Премести Програмиране', 'Премести Химия',
+    ]);
+    const unplaced = screen.getByRole('region', { name: 'Неразпределени' });
+    expect(within(unplaced).getByRole('button', { name: 'Премести Химия' })).toBeInTheDocument();
   });
 });

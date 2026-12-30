@@ -1,5 +1,5 @@
-import type { Schemas } from '../api/client';
-import { formatDate, parseDate, solvedLabel } from './format';
+import type { ExamProposal, Schemas } from '../api/client';
+import { formatDate, formatDay, parseDate, solvedLabel } from './format';
 
 export type ExamSessionInput = Schemas['ExamSessionInput'];
 export type ExamSessionSettings = Schemas['ExamSessionSettings'];
@@ -70,6 +70,41 @@ export function validateSession(fields: SessionFields): SessionErrors {
     errors.minDaysBetween = `Сесията е ${length + 1} дни; между два изпита не може да има повече от ${length} дни.`;
   }
   return errors;
+}
+
+const WEEKDAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+/** The server plans no longer session (`PeriodLimit.MAX_DAYS`) and refuses it with a reason of its own. */
+const MAX_SESSION_DAYS = 366;
+
+/**
+ * Why no day is left for an exam, at the field that has to change: the session lies only on weekdays
+ * without exams, or the days without exams cover the rest. Without weekdays in the document exams are
+ * held from Monday to Saturday, as on the server (`ExamProblemBuilder`).
+ */
+export function noExamDay(
+  fields: SessionFields,
+  nonExamDays: string[],
+  weekdays?: readonly string[] | null,
+): { lastDay?: string; nonExamDays?: string } | undefined {
+  const first = parseDate(fields.firstDay);
+  const last = parseDate(fields.lastDay);
+  if (!first || !last || last < first) return undefined;
+  const length = (utc(last) - utc(first)) / DAY + 1;
+  if (length > MAX_SESSION_DAYS) return undefined;
+  const held = weekdays?.length ? weekdays : WEEKDAY_NAMES.slice(1);
+  const open = Array.from({ length }, (_, i) => new Date(utc(first) + i * DAY)).filter((d) =>
+    held.includes(WEEKDAY_NAMES[d.getUTCDay()]),
+  );
+  if (open.length === 0) {
+    return {
+      lastDay: weekdays?.length
+        ? 'В този период няма ден за изпити според дните от седмицата във файла. Изберете по-късна дата.'
+        : 'В този период няма ден за изпити: в неделя не се провеждат. Изберете по-късна дата.',
+    };
+  }
+  return open.every((d) => nonExamDays.includes(d.toISOString().slice(0, 10)))
+    ? { nonExamDays: 'Не остава нито един ден за изпити. Махнете дата оттук или удължете сесията.' }
+    : undefined;
 }
 
 /**
@@ -210,7 +245,146 @@ export function sessionLabel(s: Pick<ExamScheduleStatus, 'kind' | 'studyForm' | 
 /** The state a visitor reads: "Публикуван на 20.12.2026 г.", without a word about rules. */
 export function publishedLabel(run: Pick<ExamScheduleStatus, 'publishedAt'>): string {
   if (!run.publishedAt) return 'Публикуван';
-  const date = new Date(run.publishedAt);
-  const iso = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-  return `Публикуван на ${formatDate(iso)}`;
+  return `Публикуван на ${formatDay(run.publishedAt)}`;
+}
+
+export type ProposedExam = Schemas['ExamInput'];
+
+/** What staff typed for one exam; a field that was not touched is missing. */
+export interface ExamEdit {
+  /** Names separated by commas. */
+  examiners?: string;
+  students?: string;
+}
+
+/**
+ * The proposal of the server with the choice of the staff. Ticks and edits are kept by exam id, so a
+ * filter that hides a row never loses them.
+ */
+export interface ProposalChoice {
+  proposal: ExamProposal;
+  ticked: ReadonlySet<string>;
+  edits: Readonly<Record<string, ExamEdit>>;
+}
+
+/** A new proposal: nothing is ticked, because the perfokarta does not say which disciplines have an exam. */
+export function newChoice(proposal: ExamProposal): ProposalChoice {
+  return { proposal, ticked: new Set(), edits: {} };
+}
+
+/** The choice with these exams ticked or not; all others stay as they are. */
+export function withTicks(choice: ProposalChoice, ids: readonly string[], on: boolean): ProposalChoice {
+  const ticked = new Set(choice.ticked);
+  for (const id of ids) {
+    if (on) ticked.add(id);
+    else ticked.delete(id);
+  }
+  return { ...choice, ticked };
+}
+
+export function withEdit(choice: ProposalChoice, id: string, edit: ExamEdit): ProposalChoice {
+  return { ...choice, edits: { ...choice.edits, [id]: { ...choice.edits[id], ...edit } } };
+}
+
+/** The different names in a text such as "Иван Иванов, Петър Петров". */
+function names(text: string): string[] {
+  return [...new Set(text.split(',').map((n) => n.trim()).filter((n) => n.length > 0))];
+}
+
+/** The text of the two fields of a row: what was typed, else what the server proposed. */
+export function editedText(exam: ProposedExam, edit: ExamEdit | undefined): Required<ExamEdit> {
+  return {
+    examiners: edit?.examiners ?? exam.examiners.join(', '),
+    students: edit?.students ?? String(exam.students),
+  };
+}
+
+/** The largest number the server can read (a Java int). */
+const MAX_STUDENTS = 2_147_483_647;
+
+/** Why a ticked exam cannot be sent, per field. */
+export function validateExam(exam: ProposedExam, edit: ExamEdit | undefined): ExamEdit {
+  const text = editedText(exam, edit);
+  const errors: ExamEdit = {};
+  if (names(text.examiners).length === 0) errors.examiners = 'Въведете поне един изпитващ.';
+  if (!/^\d+$/.test(text.students.trim()) || Number(text.students) < 1) {
+    errors.students = 'Въведете цяло число, поне 1.';
+  } else if (Number(text.students) > MAX_STUDENTS) {
+    errors.students = 'Числото е твърде голямо. Въведете броя на студентите.';
+  }
+  return errors;
+}
+
+/** The ticked exams that cannot be sent, in the order of the list. */
+export function invalidExams({ proposal, ticked, edits }: ProposalChoice): ProposedExam[] {
+  return proposal.exams.filter((e) => ticked.has(e.id) && Object.keys(validateExam(e, edits[e.id])).length > 0);
+}
+
+/**
+ * The full-time regular session of the ticked exams with their edits, or undefined when nothing is
+ * ticked. The days are empty until `withSettings` puts in what staff type.
+ */
+export function sessionFromChoice({ proposal, ticked, edits }: ProposalChoice): ExamSessionInput | undefined {
+  const exams = proposal.exams
+    .filter((e) => ticked.has(e.id))
+    .map((e) => {
+      const edit = edits[e.id];
+      return {
+        ...e,
+        ...(edit?.examiners === undefined ? {} : { examiners: names(edit.examiners) }),
+        ...(edit?.students === undefined ? {} : { students: Number(edit.students) }),
+      };
+    });
+  if (exams.length === 0) return undefined;
+  return {
+    session: {
+      kind: 'REGULAR',
+      studyForm: 'FULL_TIME',
+      semester: proposal.semester,
+      ...(proposal.academicYear === undefined ? {} : { academicYear: proposal.academicYear }),
+      firstDay: '',
+      lastDay: '',
+    },
+    exams,
+  };
+}
+
+const LANGUAGE: Record<string, string> = { BULGARIAN: 'български', ENGLISH: 'английски' };
+
+const distinct = <T>(values: T[]) => [...new Set(values)];
+
+/** "1 (български)": the groups of an exam with their language of teaching. */
+export function groupLabel(exam: ProposedExam): string {
+  return distinct(
+    (exam.groups ?? []).map((g) => (g.language ? `${g.group} (${LANGUAGE[g.language] ?? g.language})` : g.group)),
+  ).join(', ');
+}
+
+export const specialtiesOf = (exam: ProposedExam) => distinct((exam.groups ?? []).map((g) => g.specialty));
+export const coursesOf = (exam: ProposedExam) => distinct((exam.groups ?? []).map((g) => g.course));
+
+/** "Бази от данни, Софтуерни и интернет технологии, 2 курс, група 1 (български)": tells the exams apart. */
+export function examName(exam: ProposedExam): string {
+  return `${exam.discipline}, ${specialtiesOf(exam).join(', ')}, ${coursesOf(exam).join(', ')} курс, група ${groupLabel(exam)}`;
+}
+
+export interface ProposalFilter {
+  specialty?: string;
+  course?: number;
+}
+
+export function filterProposal(exams: ProposedExam[], { specialty, course }: ProposalFilter): ProposedExam[] {
+  return exams.filter((e) =>
+    (e.groups ?? []).some(
+      (g) => (specialty === undefined || g.specialty === specialty) && (course === undefined || g.course === course),
+    ),
+  );
+}
+
+/** The specialties and courses that occur in the proposal, sorted, for the filters. */
+export function proposalOptions(exams: ProposedExam[]): { specialties: string[]; courses: number[] } {
+  return {
+    specialties: distinct(exams.flatMap(specialtiesOf)).sort((a, b) => a.localeCompare(b, 'bg')),
+    courses: distinct(exams.flatMap(coursesOf)).sort((a, b) => a - b),
+  };
 }

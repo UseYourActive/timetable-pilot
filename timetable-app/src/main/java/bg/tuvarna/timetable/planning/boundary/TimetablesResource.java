@@ -7,20 +7,25 @@ import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.TimetablesApi;
 import bg.tuvarna.timetable.api.model.ChangeKind;
 import bg.tuvarna.timetable.api.model.ChangePlace;
+import bg.tuvarna.timetable.api.model.ClassMatches;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.FilterOptions;
 import bg.tuvarna.timetable.api.model.GenerateRequest;
 import bg.tuvarna.timetable.api.model.GroupChangeCount;
+import bg.tuvarna.timetable.api.model.LessonRoom;
 import bg.tuvarna.timetable.api.model.LessonType;
 import bg.tuvarna.timetable.api.model.MoveRequest;
 import bg.tuvarna.timetable.api.model.MoveResult;
 import bg.tuvarna.timetable.api.model.PinRequest;
 import bg.tuvarna.timetable.api.model.Publication;
+import bg.tuvarna.timetable.api.model.RoomOption;
+import bg.tuvarna.timetable.api.model.RoomType;
 import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.Sheet;
 import bg.tuvarna.timetable.api.model.SheetCell;
 import bg.tuvarna.timetable.api.model.SheetDay;
 import bg.tuvarna.timetable.api.model.SheetEntry;
+import bg.tuvarna.timetable.api.model.SheetRoom;
 import bg.tuvarna.timetable.api.model.SheetRow;
 import bg.tuvarna.timetable.api.model.SolveStatus;
 import bg.tuvarna.timetable.api.model.SubstitutionNeed;
@@ -30,18 +35,23 @@ import bg.tuvarna.timetable.api.model.TimetableChange;
 import bg.tuvarna.timetable.api.model.TimetableChanges;
 import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
+import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.export.control.ExportFileStore;
+import bg.tuvarna.timetable.export.control.RoomSheets;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
 import bg.tuvarna.timetable.export.entity.ExportFile;
 import bg.tuvarna.timetable.export.entity.SheetFilter;
+import bg.tuvarna.timetable.planning.control.LessonCancellationService;
 import bg.tuvarna.timetable.planning.control.SheetCache;
 import bg.tuvarna.timetable.planning.control.TimetableService;
+import bg.tuvarna.timetable.planning.entity.AcademicHour;
 import bg.tuvarna.timetable.planning.entity.DatedAbsence;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonChange;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
+import bg.tuvarna.timetable.planning.entity.RoomChoice;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Substitution;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
@@ -55,11 +65,14 @@ import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -75,16 +88,19 @@ public class TimetablesResource implements TimetablesApi {
       java.time.format.DateTimeFormatter.ofPattern("HH:mm");
 
   private final TimetableService timetables;
+  private final LessonCancellationService cancellations;
   private final SheetCache sheets;
   private final ExportFileStore exportFiles;
   private final SecurityIdentity identity;
 
   public TimetablesResource(
       TimetableService timetables,
+      LessonCancellationService cancellations,
       SheetCache sheets,
       ExportFileStore exportFiles,
       SecurityIdentity identity) {
     this.timetables = timetables;
+    this.cancellations = cancellations;
     this.sheets = sheets;
     this.exportFiles = exportFiles;
     this.identity = identity;
@@ -178,6 +194,28 @@ public class TimetablesResource implements TimetablesApi {
                     : "Няма разпис " + timetableId + " или " + against));
   }
 
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ClassMatches getClassMatches(UUID timetableId, @Nullable UUID datasetId) {
+    if (datasetId == null) {
+      throw new BadRequestException(
+          ProblemMappers.problem(
+              Response.Status.BAD_REQUEST,
+              "Посочете импорт (datasetId), чиито занятия да се търсят"));
+    }
+    return timetables
+        .classMatches(timetableId, datasetId)
+        .map(matches ->
+            new ClassMatches()
+                .timetableId(timetableId)
+                .datasetId(datasetId)
+                .recognised(matches.recognised())
+                .added(matches.added())
+                .removed(matches.removed()))
+        .orElseThrow(
+            () -> new NotFoundException("Няма разпис " + timetableId + " или импорт " + datasetId));
+  }
+
   static TimetableChanges changes(UUID timetableId, TimetableDiff diff) {
     return new TimetableChanges()
         .timetableId(timetableId)
@@ -242,6 +280,33 @@ public class TimetablesResource implements TimetablesApi {
         .orElseThrow(() -> notFound(timetableId));
   }
 
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public List<LessonRoom> listLessonRooms(
+      UUID timetableId,
+      @Nullable String lessonId,
+      @Nullable String day,
+      @Nullable Integer startHour) {
+    if (lessonId == null || day == null || startHour == null) {
+      throw new IllegalArgumentException(
+          "Посочете занятие (lessonId), ден (day) и начален час (startHour)");
+    }
+    return timetables
+        .lessonRooms(timetableId, lessonId, new Timeslot(day(day), startHour))
+        .orElseThrow(() -> notFound(timetableId))
+        .stream()
+        .map(TimetablesResource::lessonRoom)
+        .toList();
+  }
+
+  private static LessonRoom lessonRoom(RoomChoice choice) {
+    return new LessonRoom()
+        .id(choice.room().id())
+        .type(RoomType.fromValue(choice.room().type().name()))
+        .capacity(choice.room().capacity())
+        .free(choice.free());
+  }
+
   static Move move(MoveRequest request) {
     String day = request.getDay();
     Integer startHour = request.getStartHour();
@@ -293,7 +358,10 @@ public class TimetablesResource implements TimetablesApi {
   @Override
   @RolesAllowed({STAFF, ADMIN})
   public List<SubstitutionNeed> listSubstitutions(UUID timetableId) {
-    return timetables.substitutions(timetableId).orElseThrow(() -> notFound(timetableId)).stream()
+    return cancellations
+        .substitutions(timetableId)
+        .orElseThrow(() -> notFound(timetableId))
+        .stream()
         .map(TimetablesResource::substitution)
         .toList();
   }
@@ -311,22 +379,22 @@ public class TimetablesResource implements TimetablesApi {
             .from(a.from().format(HH_MM))
             .to(a.to().equals(LocalTime.MAX) ? "24:00" : a.to().format(HH_MM))
             .status(
-                s.week() == 0
-                    ? SubstitutionNeed.StatusEnum.OUTSIDE_TERM
-                    : s.lesson() == null
-                        ? SubstitutionNeed.StatusEnum.NO_CLASS
-                        : SubstitutionNeed.StatusEnum.NEEDED)
-            .groups(List.of());
+                s.lesson() != null
+                    ? SubstitutionNeed.StatusEnum.NEEDED
+                    : s.week() == 0
+                        ? SubstitutionNeed.StatusEnum.OUTSIDE_TERM
+                        : SubstitutionNeed.StatusEnum.NO_CLASS)
+            .groups(List.of())
+            .cancelled(s.cancelled() ? true : null);
     Lesson lesson = s.lesson();
     if (lesson != null) {
+      List<AcademicHour> hours = lesson.isDated() ? TimeGrid.partTimeHours() : TimeGrid.hours();
+      int lastHour = Math.min(lesson.getEndHour() - 1, TimeGrid.HOURS_PER_DAY);
       need.lessonId(lesson.getId())
           .subject(lesson.getSpec().subject())
           .typeLabel(lesson.getType().label())
-          .start(TimeGrid.hour(lesson.getStartHour()).start().format(HH_MM))
-          .end(
-              TimeGrid.hour(Math.min(lesson.getEndHour() - 1, TimeGrid.HOURS_PER_DAY))
-                  .end()
-                  .format(HH_MM))
+          .start(hours.get(lesson.getStartHour() - 1).start().format(HH_MM))
+          .end(hours.get(lastHour - 1).end().format(HH_MM))
           .room(lesson.assignedRoom().id())
           .groups(lesson.getGroups().stream().map(StudentGroup::toString).toList());
     }
@@ -375,7 +443,16 @@ public class TimetablesResource implements TimetablesApi {
         .studyForms(values.studyForms())
         .academicYears(values.academicYears())
         .departments(values.departments())
-        .faculties(values.faculties());
+        .faculties(values.faculties())
+        .rooms(
+            all.rooms().stream()
+                .map(sheet -> Objects.requireNonNull(sheet.room()))
+                .map(room ->
+                    new RoomOption()
+                        .id(room.id())
+                        .type(RoomType.fromValue(room.type().name()))
+                        .capacity(room.capacity()))
+                .toList());
   }
 
   @Override
@@ -391,12 +468,29 @@ public class TimetablesResource implements TimetablesApi {
       @Nullable String academicYear,
       @Nullable String department,
       @Nullable String faculty) {
+    TimetableRun run = visible(timetableId);
+    boolean draft = run.isDraft();
     return sheets(
-            visible(timetableId),
+            run,
             new SheetFilter(
                 teacher, specialty, course, group, q, studyForm, academicYear, department, faculty))
         .stream()
-        .map(TimetablesResource::sheet)
+        .map(sheet -> draft ? draftSheet(sheet) : sheet(sheet))
+        .toList();
+  }
+
+  @Override
+  @PermitAll
+  public List<Sheet> listRoomSheets(
+      UUID timetableId, @Nullable String room, @Nullable RoomType roomType) {
+    TimetableRun run = visible(timetableId);
+    boolean draft = run.isDraft();
+    var type =
+        roomType == null
+            ? null
+            : bg.tuvarna.timetable.planning.entity.RoomType.valueOf(roomType.name());
+    return RoomSheets.filter(all(run).rooms(), room, type).stream()
+        .map(sheet -> draft ? draftSheet(sheet) : sheet(sheet))
         .toList();
   }
 
@@ -417,8 +511,9 @@ public class TimetablesResource implements TimetablesApi {
     SheetFilter filter =
         new SheetFilter(
             teacher, specialty, course, group, q, studyForm, academicYear, department, faculty);
-    // After a move the stored file is old until the export service has written it again (#533).
-    if (filter.isEmpty() && timetables.exportIsCurrent(run)) {
+    // After a move (#533) or a change of the dates (#543) the stored file is old until the export
+    // service has written it again.
+    if (filter.isEmpty() && timetables.exportIsCurrent(run.id())) {
       var stored = exportFiles.find(timetableId, ExportFile.HTML);
       if (stored.isPresent()) {
         return stored.get().content();
@@ -494,6 +589,7 @@ public class TimetablesResource implements TimetablesApi {
             .version(run.version())
             .sourceTimetableId(run.sourceTimetableId())
             .moved(run.moved())
+            .replacedTimetableId(run.replacedTimetableId())
             .error(run.error());
     PublicationState publication = run.publication();
     if (publication != null) {
@@ -545,7 +641,29 @@ public class TimetablesResource implements TimetablesApi {
             .entries(sheet.entries().stream().map(TimetablesResource::entry).toList())
             .days(sheet.days().stream().map(TimetablesResource::day).toList())
             .electives(sheet.electives())
-            .notes(sheet.notes());
+            .notes(sheet.notes())
+            .room(room(sheet.room()));
+  }
+
+  private static @Nullable SheetRoom room(
+      bg.tuvarna.timetable.export.entity.@Nullable SheetRoom room) {
+    if (room == null) {
+      return null;
+    }
+    return new SheetRoom()
+        .id(room.id())
+        .type(RoomType.fromValue(room.type().name()))
+        .capacity(room.capacity())
+        .occupancy(room.occupancy());
+  }
+
+  /** The sheet of a draft: its pinned classes are marked for the editor (#558). */
+  private static Sheet draftSheet(bg.tuvarna.timetable.export.entity.Sheet sheet) {
+    return sheet(sheet)
+        .entries(
+            sheet.entries().stream()
+                .map(entry -> entry(entry).pinned(entry.pinned() ? true : null))
+                .toList());
   }
 
   static SheetEntry entry(bg.tuvarna.timetable.export.entity.SheetEntry entry) {
@@ -565,7 +683,10 @@ public class TimetablesResource implements TimetablesApi {
         .weeks(entry.weeks())
         .parity(WeekParity.fromValue(entry.parity().name()))
         .weekNumbers(entry.weekNumbers())
-        .date(entry.date());
+        .date(entry.date())
+        .groups(entry.groups())
+        .cancelledDates(entry.cancelledDates())
+        .earlier(place(entry.earlier()));
   }
 
   private static SheetDay day(bg.tuvarna.timetable.export.entity.SheetDay day) {

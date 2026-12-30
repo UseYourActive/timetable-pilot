@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Sheet } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
 import type { TeachingWeek } from '../lib/teachingWeek';
@@ -86,6 +86,29 @@ describe('SheetView', () => {
   });
 
 
+  it('shows the room in the header and the groups in the cells of a room sheet (#185)', () => {
+    const roomSheet: Sheet = {
+      ...sheet,
+      course: 0, courseRoman: '', specialty: '', specialtyShort: '', group: '', language: '', subgroups: [], electives: [],
+      entries: [
+        { ...sheet.entries[0], groups: 'СИТ 3 к. гр. 1 а,б; СИТ 3 к. гр. 2 а' },
+        { ...sheet.entries[1], subgroup: '*', groups: 'СИТ 3 к. гр. 1 б' },
+      ],
+      room: { id: '608 Е', type: 'LECTURE_HALL', capacity: 150, occupancy: 4 },
+    };
+    render(<SheetView sheet={roomSheet} grid={DEFAULT_GRID} />);
+    const view = within(screen.getByRole('region', { name: 'Разпис на зала 608 Е' }));
+    for (const text of ['зала', 'вид', 'места', 'заетост', '608 Е', 'лекционна зала', '150', '4,0 %']) {
+      expect(view.getByText(text)).toBeInTheDocument();
+    }
+    for (const text of ['курс', 'поток', 'спец.', 'група']) expect(view.queryByText(text)).not.toBeInTheDocument();
+    expect(view.getByText('л. ПС')).toBeInTheDocument();
+    expect(view.getByText('СИТ 3 к. гр. 1 а,б; СИТ 3 к. гр. 2 а')).toBeInTheDocument();
+    expect(view.getByText('(четна седм.) л.у. ПС')).toBeInTheDocument();
+    expect(view.getByText('СИТ 3 к. гр. 1 б')).toBeInTheDocument();
+    expect(view.getAllByText('Р. Радков')).toHaveLength(2);
+  });
+
   it('renders the official header', () => {
     render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />);
     expect(screen.getByText('РАЗПИС НА УЧЕБНИТЕ ЗАНЯТИЯ')).toBeInTheDocument();
@@ -140,6 +163,33 @@ describe('SheetView', () => {
     render(<SheetView sheet={{ ...sheet, language: 'ENGLISH', stream: 'VI' }} grid={DEFAULT_GRID} />);
     expect(screen.getByText('СИТ (ENGLISH)')).toBeInTheDocument();
     expect(screen.getByText('VI')).toBeInTheDocument();
+  });
+});
+
+describe('SheetView with pinned classes (#558)', () => {
+  const pinned: Sheet = { ...sheet, entries: sheet.entries.map((e, i) => (i === 0 ? { ...e, pinned: true } : e)) };
+  const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+
+  it('marks only the pinned class of an editable sheet, with an icon and in words', () => {
+    render(<SheetView sheet={pinned} grid={DEFAULT_GRID} editing={editing} />);
+    const lecture = screen.getByRole('button', { name: 'л. ПС Р. Радков 608 Е, Програмни среди, закрепено' });
+    expect(within(lecture).getByTestId('PushPinIcon')).toBeInTheDocument();
+    const lab = screen.getByRole('button', { name: '(четна седм.) б) л.у. ПС - 404 ТВ, Програмни среди, Р. Радков' });
+    expect(within(lab).queryByTestId('PushPinIcon')).toBeNull();
+  });
+
+  it('names a class with all the text its cell shows (WCAG 2.5.3, #295)', () => {
+    render(<SheetView sheet={sheet} grid={DEFAULT_GRID} editing={editing} />);
+    const classes = screen.getAllByRole('button');
+    expect(classes).toHaveLength(sheet.entries.length);
+    for (const button of classes) {
+      expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+    }
+  });
+
+  it('renders a read-only sheet as without the pin', () => {
+    const plain = render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />).container.innerHTML;
+    expect(render(<SheetView sheet={pinned} grid={DEFAULT_GRID} />).container.innerHTML).toBe(plain);
   });
 });
 
@@ -228,5 +278,191 @@ describe('SheetView in one teaching week', () => {
     const plain = render(<SheetView sheet={partTime} grid={DEFAULT_GRID} />).container.innerHTML;
     const w = week(4, { MONDAY: 'Празник' });
     expect(render(<SheetView sheet={partTime} grid={DEFAULT_GRID} week={w} />).container.innerHTML).toBe(plain);
+  });
+});
+
+describe('SheetView with a class that is not held on a date (#888)', () => {
+  const [lecture] = sheet.entries;
+  /** One cell shared by an odd-week class, marked on two dates, and an even-week class. */
+  const marked: Sheet = {
+    ...sheet,
+    entries: [
+      { ...lecture, lessonId: 'odd', subjectShort: 'НЕЧ', parity: 'ODD', weekNumbers: [1, 3, 5], cancelledDates: ['2026-09-14', '2026-09-28'] },
+      { ...lecture, lessonId: 'even', subjectShort: 'ЧЕТ', parity: 'EVEN', weekNumbers: [2, 4] },
+    ],
+    days: [{
+      day: 'MONDAY',
+      label: 'понеделник',
+      rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [0, 1], shaded: false }, ...emptyRow('а', 3).cells] }],
+    }],
+  };
+  const week = (number: number, date: string, holidays: Record<string, string> = {}): TeachingWeek => ({
+    number, dates: { MONDAY: date }, holidays,
+  });
+  const classOf = (text: string) => screen.getByText(text).closest('.entry')!;
+
+  it('says so in the cell in the week of the date, which keeps its hours, subject and room', () => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} week={week(1, '2026-09-14')} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent('л. НЕЧ Р. Радков 608 Е Отпада на 14.09');
+    const cell = screen.getByText('л. НЕЧ').closest('td')!;
+    expect(cell).toHaveAttribute('colspan', '2');
+    expect(cell.cellIndex).toBe(1);
+  });
+
+  it.each([[2, '2026-09-21', 'л. ЧЕТ'], [5, '2026-10-12', 'л. НЕЧ']])('says nothing in week %i', (number, date, shown) => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} week={week(number, date)} />);
+    expect(screen.getByText(shown)).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+
+  it('lists all dates in the whole term, only on the marked class of a shared cell', () => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent('Отпада на 14.09, 28.09');
+    expect(classOf('л. ЧЕТ')).not.toHaveTextContent('Отпада');
+  });
+
+  it('shows only the name of a non-teaching day', () => {
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} week={week(1, '2026-09-14', { MONDAY: 'Празник' })} />);
+    expect(screen.getByText('Неучебен ден: Празник')).toBeInTheDocument();
+    expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
+  });
+
+  it('is part of the name of a class that can be moved (WCAG 2.5.3)', () => {
+    const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+    render(<SheetView sheet={marked} grid={DEFAULT_GRID} editing={editing} />);
+    const button = screen.getByRole('button', { name: /НЕЧ.*Отпада на 14\.09, 28\.09/ });
+    expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+  });
+});
+
+describe('SheetView with a moved class (#895)', () => {
+  const [lecture] = sheet.entries;
+  const earlier = { day: 'FRIDAY', startHour: 3, room: '202 ТВ' };
+  /** One cell shared by an odd-week class that moved and an even-week class that did not. */
+  const shared: Sheet = {
+    ...sheet,
+    entries: [
+      { ...lecture, lessonId: 'odd', subjectShort: 'НЕЧ', parity: 'ODD', weekNumbers: [1, 3], cancelledDates: ['2026-09-14'], earlier },
+      { ...lecture, lessonId: 'even', subjectShort: 'ЧЕТ', parity: 'EVEN', weekNumbers: [2, 4] },
+    ],
+    days: [{
+      day: 'MONDAY',
+      label: 'понеделник',
+      rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [0, 1], shaded: false }, ...emptyRow('а', 3).cells] }],
+    }],
+  };
+  const classOf = (text: string) => screen.getByText(text).closest('.entry')!;
+  const TEXT = 'променено: беше петък, 9:15, зала 202 ТВ';
+
+  it('says where it was only on the moved class of a shared cell', () => {
+    render(<SheetView sheet={shared} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent(`л. НЕЧ Р. Радков 608 Е Отпада на 14.09 ${TEXT}`);
+    expect(classOf('л. ЧЕТ')).not.toHaveTextContent('променено');
+  });
+
+  it('says so in one week too', () => {
+    const at = (number: number, date: string): TeachingWeek => ({ number, dates: { MONDAY: date }, holidays: {} });
+    const { rerender } = render(<SheetView sheet={shared} grid={DEFAULT_GRID} week={at(3, '2026-09-28')} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent(TEXT);
+    rerender(<SheetView sheet={shared} grid={DEFAULT_GRID} week={at(2, '2026-09-21')} />);
+    expect(screen.queryByText(/променено/)).not.toBeInTheDocument();
+  });
+
+  it('gives a part-time class its earlier date and the hour of the part-time grid', () => {
+    const partTime: Sheet = {
+      ...shared,
+      entries: shared.entries.map((e) => ({ ...e, date: '2026-09-07', earlier: { ...earlier, date: '2026-08-31', startHour: 7 } })),
+      days: [{ ...shared.days[0], label: '07.09.2026 г.', date: '2026-09-07' }],
+    };
+    render(<SheetView sheet={partTime} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent('променено: беше 31.08.2026 г., 13:15, зала 202 ТВ');
+  });
+
+  it('is part of the name of a class that can be moved (WCAG 2.5.3)', () => {
+    const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+    render(<SheetView sheet={shared} grid={DEFAULT_GRID} editing={editing} />);
+    const button = screen.getByRole('button', { name: /НЕЧ.*променено: беше петък/ });
+    expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+  });
+});
+
+describe('SheetView wider than its card (#935)', () => {
+  /** The sizes that jsdom does not have; the table is never narrower than 1000 px. */
+  let cardWidth = 0;
+  let resized: (() => void)[] = [];
+  const resizeTo = (width: number) => {
+    cardWidth = width;
+    act(() => resized.forEach((call) => call()));
+  };
+
+  beforeEach(() => {
+    resized = [];
+    vi.stubGlobal('ResizeObserver', class {
+      private readonly call: () => void;
+      constructor(callback: () => void) {
+        this.call = callback;
+      }
+      observe() {
+        resized.push(this.call);
+      }
+      disconnect() {
+        resized = resized.filter((call) => call !== this.call);
+      }
+    });
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => cardWidth);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(() => Math.max(cardWidth, 1000));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+
+  it.each([['read-only', undefined], ['editable', editing]])('takes the focus in a %s sheet only while it scrolls', (_, moving) => {
+    const { unmount } = render(<SheetView sheet={sheet} grid={DEFAULT_GRID} editing={moving} />);
+    const section = screen.getByRole('region');
+    resizeTo(1300);
+    expect(section).not.toHaveAttribute('tabindex');
+    resizeTo(326);
+    expect(section).toHaveAttribute('tabindex', '0');
+    resizeTo(1000);
+    expect(section).not.toHaveAttribute('tabindex');
+    unmount();
+    expect(resized).toHaveLength(0);
+  });
+
+  it('works without a ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('region')).not.toHaveAttribute('tabindex');
+  });
+});
+
+describe('The name of a sheet (#935)', () => {
+  const nameOf = (shown: Sheet) => {
+    const { unmount } = render(<SheetView sheet={shown} grid={DEFAULT_GRID} />);
+    const name = screen.getByRole('region').getAttribute('aria-label');
+    unmount();
+    return name;
+  };
+  const dated = (...dates: string[]): Sheet => ({ ...sheet, days: dates.map((date) => ({ ...sheet.days[0], label: date, date })) });
+  const NAME = 'Разпис Софтуерни и интернет технологии 3 курс група 1';
+
+  it('has the first and the last day in each week of a part-time group', () => {
+    expect(nameOf(dated('2026-08-31', '2026-09-02', '2026-09-05'))).toBe(`${NAME}, 31.08.2026 г. – 05.09.2026 г.`);
+    expect(nameOf(dated('2026-09-07', '2026-09-12'))).toBe(`${NAME}, 07.09.2026 г. – 12.09.2026 г.`);
+    expect(nameOf({ ...dated('2026-09-07', '2026-09-12'), language: 'ENGLISH' })).toBe(`${NAME} (ENGLISH), 07.09.2026 г. – 12.09.2026 г.`);
+  });
+
+  it('has a single day once', () => {
+    expect(nameOf(dated('2026-08-31'))).toBe(`${NAME}, 31.08.2026 г.`);
+  });
+
+  it('has no dates for a weekly sheet and for a room', () => {
+    expect(nameOf(sheet)).toBe(NAME);
+    const room = { id: '608 Е', type: 'LECTURE_HALL', capacity: 150, occupancy: 4 } as const;
+    expect(nameOf({ ...sheet, room })).toBe('Разпис на зала 608 Е');
+    expect(nameOf({ ...dated('2026-08-31', '2026-09-05'), room })).toBe('Разпис на зала 608 Е');
   });
 });

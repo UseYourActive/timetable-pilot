@@ -1,7 +1,7 @@
 @startuml
 !include style.iuml
 ' Физическа схема: седмичен разпис. Генерирано от миграциите: node tools/thesis/schema.mjs --write
-' латиница: table PK FK dataset id name imported_at source summary timetable dataset_id status created_at finished_at time_limit_seconds lesson_count score error solution publication published_at published_by cancelled_at cancelled_by version source_timetable_id moved_count unassigned export_file timetable_id format media_type content calendar_file calendar_key
+' латиница: table PK FK dataset id name imported_at source summary timetable dataset_id status created_at finished_at time_limit_seconds lesson_count score error solution publication published_at published_by cancelled_at cancelled_by version source_timetable_id moved_count unassigned replaced_timetable_id export_file timetable_id format media_type content calendar_file calendar_key lesson_cancellation lesson_id cancelled_date start_hour created_by
 hide circle
 hide methods
 class dataset <<table>> {
@@ -31,6 +31,7 @@ class timetable <<table>> {
   {field} source_timetable_id : UUID [0..1] {FK}
   {field} moved_count : INTEGER [0..1]
   {field} unassigned : INTEGER
+  {field} replaced_timetable_id : UUID [0..1] {FK}
 }
 class export_file <<table>> {
   {field} id : UUID {PK}
@@ -48,9 +49,19 @@ class calendar_file <<table>> {
   {field} content : TEXT
   {field} created_at : TIMESTAMPTZ
 }
+class lesson_cancellation <<table>> {
+  {field} id : UUID {PK}
+  {field} dataset_id : UUID {FK}
+  {field} lesson_id : TEXT
+  {field} cancelled_date : DATE
+  {field} start_hour : INTEGER
+  {field} created_at : TIMESTAMPTZ
+  {field} created_by : VARCHAR(100)
+}
 dataset "1" -- "0..*" timetable : по dataset_id
 timetable "1" -- "0..*" export_file : по timetable_id
 timetable "1" -- "0..*" calendar_file : по timetable_id
+dataset "1" -- "0..*" lesson_cancellation : по dataset_id
 legend bottom
 PK първичен ключ, FK външен ключ, [0..1] допуска NULL
 endlegend

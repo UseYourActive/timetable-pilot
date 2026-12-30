@@ -16,6 +16,7 @@ import bg.tuvarna.timetable.planning.entity.RunStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -25,6 +26,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The exam calendar files and their stable subscription address (F12, ticket #259). Runs are stored
@@ -95,6 +98,19 @@ class ExamCalendarsResourceTest {
         .then()
         .statusCode(404)
         .body("detail", equalTo("Няма публикуван календар " + teacherKey));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"*/*", "text/calendar", "text/html,*/*;q=0.8", "application/json"})
+  void a_refused_key_is_answered_as_json_whatever_the_client_accepts(String accept) {
+    given()
+        .accept(accept)
+        .get("/api/exam-calendars/foo")
+        .then()
+        .statusCode(400)
+        .contentType(ContentType.JSON)
+        .body("status", equalTo(400))
+        .body("detail", equalTo("Грешно поле calendarKey: непозволена стойност."));
   }
 
   @Test
@@ -203,7 +219,7 @@ class ExamCalendarsResourceTest {
     ExamRun run = ExamRun.started(id, session, now(), 1, 0);
     store.create(run);
     store.finish(
-        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "{}", null, 0);
+        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "[]", null, 0);
     return id;
   }
 

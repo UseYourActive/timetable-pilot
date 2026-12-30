@@ -17,6 +17,7 @@ import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -26,6 +27,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The calendar files and their stable subscription address (F12, ticket #40). Tests without
@@ -142,6 +145,19 @@ class CalendarsResourceTest {
   @Test
   void a_key_of_another_shape_is_rejected() {
     given().get("/api/calendars/other-key").then().statusCode(400);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"*/*", "text/calendar", "text/html,*/*;q=0.8", "application/json"})
+  void a_refused_key_is_answered_as_json_whatever_the_client_accepts(String accept) {
+    given()
+        .accept(accept)
+        .get("/api/calendars/foo")
+        .then()
+        .statusCode(400)
+        .contentType(ContentType.JSON)
+        .body("status", equalTo(400))
+        .body("detail", equalTo("Грешно поле calendarKey: непозволена стойност."));
   }
 
   private UUID solvedWithCalendar(String content) {

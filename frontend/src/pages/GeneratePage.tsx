@@ -29,13 +29,17 @@ import {
 } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
+import { ClassMatchesLine } from '../components/ClassMatchesLine';
+import { OutdatedWarning } from '../components/OutdatedWarning';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
-import { describeError } from '../lib/errors';
-import { formatDateTime, progress, statusLabel } from '../lib/format';
+import { describeError, describeRefusal } from '../lib/errors';
+import { formatDateTime, progress, statusLabel, timetableLabel } from '../lib/format';
 import { useRunDetail } from '../lib/runDetail';
+import { startOptions } from '../lib/startFrom';
+import { suggestedSeconds } from '../lib/suggestedSeconds';
 
 interface Props {
   datasets: DatasetSummary[];
@@ -43,11 +47,25 @@ interface Props {
   loaded?: boolean;
   /** Why the runs or datasets could not be loaded, in Bulgarian. */
   loadError?: string;
+  /** Set when only the datasets failed; the runs are up to date then. */
+  datasetsError?: string;
   runs: TimetableStatus[];
   selectedRun?: string;
   onSelectRun: (id: string) => void;
   onChanged: () => void;
 }
+
+/** The value of „Празен разпис“ in „Започни от“: the run starts from nothing. */
+const EMPTY = 'empty';
+
+/** A long name wraps instead of being cut off, as in the select „Разпис“ (D10.1). */
+const WRAPPED = { whiteSpace: 'normal', overflowWrap: 'anywhere' } as const;
+
+/** With nothing to offer the field stays disabled, so its texts keep a contrast of 4.5:1 (WCAG 1.4.3, #897). */
+const READABLE_DISABLED = {
+  '& .MuiInputLabel-root.Mui-disabled': { color: 'text.secondary' },
+  '&& .MuiSelect-select.Mui-disabled': { color: 'text.secondary', WebkitTextFillColor: 'currentcolor' },
+} as const;
 
 /** The answers about the shown run; an error stands next to the last good answer. */
 interface Detail {
@@ -72,13 +90,15 @@ export function GeneratePage({
   datasets,
   loaded = true,
   loadError,
+  datasetsError,
   runs,
   selectedRun,
   onSelectRun,
   onChanged,
 }: Props) {
   const [datasetId, setDatasetId] = useState<string>('');
-  const [seconds, setSeconds] = useState<number | undefined>(60);
+  /** What the planner typed, undefined inside while it is not a valid time; until then the suggestion counts. */
+  const [typedTime, setTypedTime] = useState<{ seconds: number | undefined }>();
   const [error, setError] = useState<string>();
   const [stopError, setStopError] = useState<string>();
   const [starting, setStarting] = useState(false);
@@ -94,6 +114,20 @@ export function GeneratePage({
     runStatus === 'FAILED' ? undefined : runId,
   );
   const chosenDataset = datasetId || datasets[0]?.id || '';
+  const chosenData = datasets.find((d) => d.id === chosenDataset);
+  const lessons = chosenData?.lessons;
+  const suggestion = suggestedSeconds(lessons ?? 0);
+  const seconds = typedTime ? typedTime.seconds : suggestion;
+  /** The older timetable to continue from, with the data it was chosen for; undefined starts from nothing. */
+  const [startFrom, setStartFrom] = useState<{ timetableId: string; datasetId: string }>();
+  const options = startOptions(datasets, runs, chosenDataset);
+  // Other data, or a list without the chosen timetable: back to „Празен разпис“, also when it is offered again later.
+  if (
+    startFrom &&
+    (startFrom.datasetId !== chosenDataset || !options.some((o) => o.id === startFrom.timetableId))
+  ) {
+    setStartFrom(undefined);
+  }
 
   useEffect(() => {
     const timer = setInterval(() => setTick((t) => t + 1), 1000);
@@ -129,12 +163,18 @@ export function GeneratePage({
     setStarting(true);
     try {
       const started = unwrap(
-        await api.POST('/api/timetables', { body: { datasetId: chosenDataset, timeLimitSeconds: seconds } }),
+        await api.POST('/api/timetables', {
+          body: {
+            datasetId: chosenDataset,
+            timeLimitSeconds: seconds,
+            ...(startFrom && { fromTimetableId: startFrom.timetableId }),
+          },
+        }),
       );
       onSelectRun(started.id);
       onChanged();
     } catch (e) {
-      setError(`Разписът не беше стартиран. ${describeError(e)}`);
+      setError(`Разписът не беше стартиран. ${describeRefusal(e)}`);
     } finally {
       setStarting(false);
     }
@@ -201,16 +241,54 @@ export function GeneratePage({
                 </MenuItem>
               ))}
             </TextField>
-            <SecondsField value={seconds} onChange={setSeconds} disabled={loading} />
+            <TextField
+              select
+              label="Започни от"
+              value={startFrom?.timetableId ?? EMPTY}
+              disabled={loading || options.length === 0}
+              onChange={(e) =>
+                setStartFrom(
+                  e.target.value === EMPTY ? undefined : { timetableId: e.target.value, datasetId: chosenDataset },
+                )
+              }
+              sx={{ width: { md: 440 }, maxWidth: '100%', '&& .MuiSelect-select': WRAPPED, ...READABLE_DISABLED }}
+            >
+              <MenuItem value={EMPTY}>Празен разпис</MenuItem>
+              {options.map((o) => (
+                <MenuItem key={o.id} value={o.id} sx={WRAPPED}>
+                  {timetableLabel(o, true, datasets)}
+                </MenuItem>
+              ))}
+            </TextField>
+            <SecondsField
+              value={seconds}
+              onChange={(typed) => setTypedTime({ seconds: typed })}
+              disabled={loading}
+              hint={lessons === undefined ? ' ' : `Предложено за ${lessons} занятия: ${suggestion / 60} мин`}
+            />
             <Button
               type="submit"
               variant="contained"
               startIcon={starting ? <CircularProgress size={16} color="inherit" aria-label="Стартиране" /> : <PlayArrowIcon />}
               disabled={loading || starting || seconds === undefined}
+              // The two selects give way on a narrow screen, not the button.
+              sx={{ flexShrink: 0 }}
             >
               Генерирай
             </Button>
           </Stack>
+        )}
+        {startFrom && (
+          <ClassMatchesLine
+            timetableId={startFrom.timetableId}
+            datasetId={startFrom.datasetId}
+            partTime={(chosenData?.partTimeRows ?? 0) > 0}
+          />
+        )}
+        {datasets.length > 0 && datasetsError && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            Списъкът с данни не може да бъде обновен; показан е последният известен. {datasetsError}
+          </Alert>
         )}
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
@@ -224,6 +302,8 @@ export function GeneratePage({
           <Typography variant="h6" gutterBottom>
             Генерирани разписи
           </Typography>
+          {/* When the datasets are missing or only they failed, the card above already gives the reason. */}
+          {datasets.length > 0 && loadError && !datasetsError && <OutdatedWarning reason={loadError} sx={{ my: 2 }} />}
           <TableContainer>
             <Table>
               <TableHead>

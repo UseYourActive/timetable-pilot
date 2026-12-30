@@ -10,7 +10,7 @@ import bg.tuvarna.timetable.planning.control.PlanningConstraint;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Rule;
 
-/** R13: few idle hours between a teacher's classes, per academic hour. */
+/** R13: few idle hours between a teacher's classes, per academic hour of the worst week. */
 public final class TeacherGaps implements PlanningConstraint {
 
   @Override

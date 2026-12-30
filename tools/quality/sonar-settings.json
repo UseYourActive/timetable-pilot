@@ -42,7 +42,7 @@
         { "rule": "typescript:S4204", "on": true, "findings": 0, "reason": "The client is typed from the contract (api/schema.d.ts); any would hide a change of the contract" },
         { "rule": "typescript:S1135", "on": true, "findings": 0, "reason": "Unfinished work goes into a ticket, not into a TODO" },
         { "rule": "typescript:S104", "on": true, "params": { "maximum": "1000" }, "findings": 0, "reason": "Small components: a page that grows splits into components" },
-        { "rule": "typescript:S7764", "on": false, "findings": 37, "reason": "globalThis instead of window; 37 findings today, so it stays off until a ticket repairs them" }
+        { "rule": "typescript:S7764", "on": true, "findings": 0, "ticket": 364, "reason": "One way to reach the browser globals; globalThis works in the browser, in workers and in the tests on Node" }
       ]
     }
   ]

@@ -149,6 +149,10 @@ services:
   collector:
     mem_limit: 128m
 
+  # statistics-user, db-exporter and keycloak-db-exporter (#316) run as in compose.yaml, with STATISTICS_PASSWORD of
+  # timetable.env. It is not required with :? like the others: the scripts of an older release, which start an update,
+  # do not know it yet. The numbers of the databases then stay empty until the next update has written it.
+
   node-exporter:
     # Disk, memory and processor of the machine, and the age of the last backup (textfile of deploy/backup.sh).
     # It reads the host's /proc, /sys and / read-only and listens only inside the Docker network.

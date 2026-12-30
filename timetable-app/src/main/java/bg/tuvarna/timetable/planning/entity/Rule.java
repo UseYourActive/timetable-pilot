@@ -47,6 +47,17 @@ public enum Rule {
       "R16",
       "Занятие в нежелан час или извън предпочитаните часове на преподавателя",
       Level.SOFT),
+  SINGLE_CLASS_DAY("single-class-day", "R17", "Ден само с едно занятие за група", Level.SOFT),
+  SHORT_NIGHT(
+      "short-night",
+      "R18",
+      "Начало в 7:15 след ден, завършил в 19:00 или по-късно, за група",
+      Level.SOFT),
+  BUILDING_CHANGE(
+      "building-change",
+      "R19",
+      "Смяна на сграда между две поредни занятия на група или преподавател",
+      Level.SOFT),
   KEEP_PLACEMENT(
       "keep-placement",
       "R15",

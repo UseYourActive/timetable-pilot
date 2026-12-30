@@ -1,0 +1,50 @@
+import type { FullConfig } from '@playwright/test';
+import type { DatasetSummary, TimetableStatus } from '../src/api/client';
+import { untilSolved } from './server';
+import { SETUP, staffToken } from './staff';
+
+const DATASET = 'ai-sit.json';
+/** The sample is planned for a few seconds; it may keep some hard rules broken, which the search does not mind. */
+const PLAN_SECONDS = 5;
+/** One call; a server that is away must be reported within 30 s, not by a timeout of each test. */
+const CALL_LIMIT_MS = 10_000;
+
+/** Publishes a timetable of the sample for the public search, unless one is published already. */
+export default async function globalSetup(config: FullConfig): Promise<void> {
+  const base = config.projects[0].use.baseURL ?? '';
+
+  async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const url = `${base}${path}`;
+    let response: Response;
+    try {
+      response = await fetch(url, { ...init, signal: AbortSignal.timeout(CALL_LIMIT_MS) });
+    } catch (cause) {
+      throw new Error(`No answer from ${url}. Start the server and the client with: ${SETUP}`, { cause });
+    }
+    // The dev server answers for a stopped server with a bare 5xx.
+    if (response.status >= 500) {
+      throw new Error(`${url} answered ${response.status}: is the server running? Start it with: ${SETUP}`);
+    }
+    if (!response.ok) throw new Error(`${init.method ?? 'GET'} ${url} answered ${response.status}: ${await response.text()}`);
+    return (await response.json()) as T;
+  }
+
+  const published = (await call<TimetableStatus[]>('/api/timetables')).find((t) => t.publication === 'PUBLISHED');
+  if (published) {
+    console.log(`Global setup: reusing the published timetable ${published.id}`);
+    return;
+  }
+
+  const headers = { authorization: `Bearer ${staffToken()}`, 'content-type': 'application/json' };
+  const dataset = (await call<DatasetSummary[]>('/api/datasets', { headers })).find((d) => d.name === DATASET);
+  if (!dataset) throw new Error(`The server at ${base} has no dataset ${DATASET}. Import it with: ${SETUP}`);
+
+  const started = await call<TimetableStatus>('/api/timetables', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ datasetId: dataset.id, timeLimitSeconds: PLAN_SECONDS }),
+  });
+  const run = await untilSolved('timetable', started, (id) => call<TimetableStatus>(`/api/timetables/${id}`, { headers }));
+  await call(`/api/timetables/${run.id}/publish`, { method: 'POST', headers });
+  console.log(`Global setup: planned and published the timetable ${run.id}`);
+}

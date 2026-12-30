@@ -9,6 +9,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /** One weekly class to place: the solver picks its timeslot and room. */
@@ -95,6 +96,17 @@ public class Lesson {
   @ValueRangeProvider(id = "candidateRooms")
   public List<Room> getCandidateRooms() {
     return candidateRooms;
+  }
+
+  /**
+   * Makes the room of an already stored timetable a candidate when it is none, such as one that was
+   * closed or got fewer seats since (#891): the solver's scoring accepts a placed class only on a
+   * candidate.
+   */
+  public void keepRoom(Room stored) {
+    if (!candidateRooms.contains(stored)) {
+      candidateRooms = Stream.concat(candidateRooms.stream(), Stream.of(stored)).toList();
+    }
   }
 
   /** Start times allowed for the class's length (R1). */

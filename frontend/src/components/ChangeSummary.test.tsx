@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import { ChangeSummary, changeSentence } from './ChangeSummary';
@@ -72,5 +72,34 @@ describe('ChangeSummary', () => {
   it('mixes singular and plural forms', () => {
     expect(changeSentence({ changed: 3, teachers: 1, groups: 2 })).toBe('3 занятия се променят за 1 преподавател и 2 групи.');
     expect(changeSentence({ changed: 2, teachers: 2, groups: 1 })).toBe('2 занятия се променят за 2 преподаватели и 1 група.');
+  });
+
+  it('shows the progress for another timetable until its own answer comes, also when the first answers late', async () => {
+    const OTHER = '44444444-4444-4444-4444-444444444444';
+    const release: Record<string, (changed: number) => void> = {};
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: { path: { timetableId: string } } }) =>
+      path.endsWith('/changes')
+        ? new Promise((resolve) => {
+            release[init.params.path.timetableId] = (changed) =>
+              resolve({ data: totals(changed, 5, 7), error: undefined, response: new Response() });
+          })
+        : answer({ id: SOURCE, createdAt: CREATED })) as never);
+    const answerFor = (id: string, changed: number) =>
+      act(async () => {
+        release[id](changed);
+        await new Promise((r) => setTimeout(r));
+      });
+    const { rerender } = render(<ChangeSummary timetableId={DRAFT} />);
+    rerender(<ChangeSummary timetableId={OTHER} />);
+    await answerFor(DRAFT, 12);
+    expect(screen.getByText('Изчисляване на промените…')).toBeInTheDocument();
+    expect(screen.queryByTestId('change-summary')).not.toBeInTheDocument();
+    await answerFor(OTHER, 3);
+    expect(screen.getByText(/^3 занятия се променят/)).toBeInTheDocument();
+
+    // An answer already shown goes away with its timetable, too.
+    rerender(<ChangeSummary timetableId={DRAFT} />);
+    expect(screen.getByText('Изчисляване на промените…')).toBeInTheDocument();
+    expect(screen.queryByTestId('change-summary')).not.toBeInTheDocument();
   });
 });

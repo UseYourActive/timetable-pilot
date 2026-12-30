@@ -23,13 +23,17 @@ public enum ExamRule {
       "exam-sittings-together", "E9", "Части на един изпит не са по едно време", Level.HARD),
   RESIT_AFTER_REGULAR(
       "exam-resit-after-regular", "E16", "Поправителният изпит не е след редовния", Level.HARD),
+  ROOM_WEEKLY_CLASS(
+      "exam-room-weekly-class", "E17", "Изпит в зала, в която има занятие", Level.HARD),
   TEACHER_UNWANTED(
       "exam-teacher-unwanted", "E11", "Изпит в нежелан от преподавателя час", Level.SOFT),
   TEACHER_PREFERRED(
       "exam-teacher-preferred", "E12", "Изпит в предпочитан от преподавателя час", Level.SOFT),
   SPREAD("exam-spread", "E13", "Изпитите на група са твърде близо един до друг", Level.SOFT),
   TEACHER_DAILY_LOAD(
-      "exam-teacher-daily-load", "E14", "Преподавател с повече от един изпит на ден", Level.SOFT);
+      "exam-teacher-daily-load", "E14", "Преподавател с повече от един изпит на ден", Level.SOFT),
+  TEACHER_WEEKLY_CLASS(
+      "exam-teacher-weekly-class", "E18", "Изпит, докато преподавателят води занятие", Level.SOFT);
 
   private final String id;
   private final String specRule;
@@ -57,6 +61,11 @@ public enum ExamRule {
 
   public Level defaultLevel() {
     return defaultLevel;
+  }
+
+  /** Whether a match is a wish that is met (E12) and not a violation. */
+  public boolean isReward() {
+    return this == TEACHER_PREFERRED;
   }
 
   public static Optional<ExamRule> byId(String id) {

@@ -118,6 +118,16 @@ public class Exam {
     }
   }
 
+  /**
+   * Makes the room of an already stored schedule a candidate when it is none, such as one that was
+   * closed or got fewer seats since, for the same reason as {@link #keepSlot}.
+   */
+  public void keepRoom(Room stored) {
+    if (!candidateRooms.contains(stored)) {
+      candidateRooms = Stream.concat(candidateRooms.stream(), Stream.of(stored)).toList();
+    }
+  }
+
   /** Length in minutes: academic hours with the breaks between them. */
   public static int minutes(int durationHours) {
     return durationHours * HOUR + (durationHours - 1) * BREAK;

@@ -51,4 +51,4 @@ output('schema', JSON.stringify(schemaOf(role, reason)));
 output('since', since ?? '');
 // finish.mjs compares them with the ticket after the run: builders may not change them.
 output('criteria', JSON.stringify(criteria));
-output('prompt', buildPrompt({ role, reason, pr, since }));
+output('prompt', buildPrompt({ role, reason, pr, since, ticket: Boolean(issue) }));

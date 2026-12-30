@@ -23,8 +23,20 @@
       "soft": -8395
     }
   },
+  "sample60": {
+    "source": "docs/quality/Q001-solver-quality.md, section 'Rooms in the same building (R19)' (#885, 2026-12-30), weight 1",
+    "command": "SampleSolveRun 60 with -Dseed=<n>",
+    "machine": "AMD EPYC 9V45, 2 physical cores with 2 threads each, Linux 7.0.0-1024-azure, Java 21.0.13.1; one seed after the other, each on its own physical core (taskset) next to the same seed without the rule",
+    "limitSeconds": 60,
+    "classes": 251,
+    "runs": [
+      { "seed": 0, "hard": 0, "soft": -464, "unplaced": 0 },
+      { "seed": 1, "hard": 0, "soft": -478, "unplaced": 0 },
+      { "seed": 2, "hard": 0, "soft": -445, "unplaced": 0 }
+    ]
+  },
   "official": {
-    "source": "docs/quality/Q001-solver-quality.md, section 'Whole university on the version with #526, 300 s, seeds 0-2, and against the official timetable' (#591, 2026-12-28, commit fe56c56)",
+    "source": "docs/quality/Q001-solver-quality.md, section 'Rooms in the same building (R19)' (#885, 2026-12-30), weight 1, seed 0; R13 with the count per week (#528), R17, R18 and R19, so soft and gapHours are not comparable with the block university",
     "command": "cd timetable-app; java -Dseed=0 -cp \"target/test-classes:target/classes:target/quarkus-app/lib/main/*\" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300",
     "rules": [
       { "rule": "class-start", "spec": "R1", "level": "hard", "official": 83, "generated": 0 },
@@ -34,13 +46,16 @@
       { "rule": "teacher-conflict", "spec": "R10", "level": "hard", "official": 871, "generated": 0 },
       { "rule": "student-group-conflict", "spec": "R10", "level": "hard", "official": 19, "generated": 0 },
       { "rule": "room-type", "spec": "R12", "level": "hard", "official": 290, "generated": 0 },
-      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 318, "generated": 146 },
-      { "rule": "sport-last", "spec": "R8", "level": "soft", "official": 0, "generated": 13 },
-      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 132, "generated": 315 },
-      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 173, "generated": 685 }
+      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 316, "generated": 55 },
+      { "rule": "sport-last", "spec": "R8", "level": "soft", "official": 0, "generated": 0 },
+      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 148, "generated": 41 },
+      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 204, "generated": 65 },
+      { "rule": "single-class-day", "spec": "R17", "level": "soft", "official": 235, "generated": 23 },
+      { "rule": "short-night", "spec": "R18", "level": "soft", "official": 2, "generated": 2 },
+      { "rule": "building-change", "spec": "R19", "level": "soft", "official": 519, "generated": 274 }
     ],
-    "totals": { "official": { "hard": -2023, "soft": -7346 }, "generated": { "hard": -17, "soft": -8395 } },
-    "gapHours": { "teacher": { "official": 302, "generated": 959 }, "subgroup": { "official": 342, "generated": 2128 } }
+    "totals": { "official": { "hard": -2023, "soft": -9360 }, "generated": { "hard": -17, "soft": -1867 } },
+    "gapHours": { "teacher": { "official": 346, "generated": 83 }, "subgroup": { "official": 422, "generated": 138 } }
   },
   "exams": {
     "source": "docs/quality/Q006-exam-solver-quality.md, Status (OfficialExamSessionRun)",

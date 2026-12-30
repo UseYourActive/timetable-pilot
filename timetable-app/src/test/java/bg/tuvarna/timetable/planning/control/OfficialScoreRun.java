@@ -4,7 +4,9 @@ import ai.timefold.solver.core.api.score.analysis.ConstraintAnalysis;
 import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.Solver;
 import ai.timefold.solver.core.api.solver.SolverFactory;
+import ai.timefold.solver.core.impl.solver.DefaultSolver;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.api.model.PerfokartaExport;
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
@@ -14,6 +16,7 @@ import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -23,6 +26,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -32,7 +36,10 @@ import org.jspecify.annotations.Nullable;
  * Manual evaluation (not a test, #89): {@code java ... OfficialScoreRun [seconds] [export.json]}.
  * Scores the official timetable ({@code _official} of {@code data/umo/zimen-export.json} by
  * default) with our rules and, when {@code seconds > 0}, solves the same problem for that long and
- * prints both side by side: per rule, and the gap hours of teachers and subgroups.
+ * prints both side by side: per rule, the gap hours of teachers and subgroups, their changes of
+ * building between classes that follow each other ({@link BuildingChanges}), and the single-class
+ * days and short nights of the subgroups ({@link StudentDays}). The line {@code SPEED} has the
+ * score calculations per second of the solve.
  *
  * <p>The weights and R6 limits are those of {@link SampleSolveRun}; {@code -Dseed=<long>} fixes the
  * seed of the solve.
@@ -120,10 +127,51 @@ final class OfficialScoreRun {
             "group gap hours",
             officialGaps.groupHours(),
             generatedGaps == null ? null : generatedGaps.groupHours()));
+    BuildingChanges was = BuildingChanges.of(placed.timetable());
+    BuildingChanges now = generated == null ? null : BuildingChanges.of(generated);
+    out.println(changeLine("groups", was.groups(), now == null ? null : now.groups()));
+    out.println(changeLine("teachers", was.teachers(), now == null ? null : now.teachers()));
+    for (boolean withSport : new boolean[] {false, true}) {
+      dayLines(placed.timetable(), generated, withSport, out);
+    }
     return true;
   }
 
-  private static String gapLine(String name, int official, @Nullable Integer generated) {
+  private static String changeLine(
+      String who, BuildingChanges.Pairs official, BuildingChanges.@Nullable Pairs generated) {
+    return "building changes, "
+        + who
+        + ": official "
+        + official
+        + (generated == null ? "" : ", generated " + generated);
+  }
+
+  /** The single-class days and short nights of both sides, with or without the sport classes. */
+  private static void dayLines(
+      Timetable official, @Nullable Timetable generated, boolean withSport, PrintStream out) {
+    String sport = withSport ? "with sport" : "without sport";
+    StudentDays was = StudentDays.of(official, withSport);
+    StudentDays now = generated == null ? null : StudentDays.of(generated, withSport);
+    out.println(
+        "single-class days, "
+            + sport
+            + ": official "
+            + singleClassDays(was)
+            + (now == null ? "" : ", generated " + singleClassDays(now)));
+    out.println(
+        "short nights, "
+            + sport
+            + ": official "
+            + was.shortNights()
+            + (now == null ? "" : ", generated " + now.shortNights()));
+  }
+
+  private static String singleClassDays(StudentDays days) {
+    return String.format(
+        Locale.ROOT, "%d of %d (%.1f %%)", days.singleClass(), days.days(), days.share());
+  }
+
+  static String gapLine(String name, int official, @Nullable Integer generated) {
     return generated == null
         ? String.format("%-29s %8d", name, official)
         : String.format(
@@ -136,10 +184,19 @@ final class OfficialScoreRun {
       ScoreAnalysis<HardSoftScore> official,
       @Nullable ScoreAnalysis<HardSoftScore> generated,
       PrintStream out) {
+    table(official, generated, "official", out);
+  }
+
+  /** The same with the heading of the first column of matches. */
+  static void table(
+      ScoreAnalysis<HardSoftScore> official,
+      @Nullable ScoreAnalysis<HardSoftScore> generated,
+      String heading,
+      PrintStream out) {
     Map<String, ConstraintAnalysis<HardSoftScore>> was = byName(official);
     Map<String, ConstraintAnalysis<HardSoftScore>> now =
         generated == null ? Map.of() : byName(generated);
-    String header = String.format("%-24s %-4s %8s %12s", "rule", "spec", "official", "score");
+    String header = String.format("%-24s %-4s %8s %12s", "rule", "spec", heading, "score");
     out.println(
         generated == null
             ? header
@@ -193,19 +250,25 @@ final class OfficialScoreRun {
                     l -> List.<Object>of(l.getTeacher().id(), l.getCalendarDay()),
                     LinkedHashMap::new,
                     Collectors.toList()));
-    Map<List<Object>, List<Lesson>> groupDays = new LinkedHashMap<>();
+    Map<StudentGroup, Map<CalendarDay, List<Lesson>>> groupDays = new LinkedHashMap<>();
     for (Lesson lesson : timed) {
       CalendarDay day = lesson.getCalendarDay();
       lesson
           .getGroups()
           .forEach(group ->
-              groupDays.computeIfAbsent(List.of(group, day), k -> new ArrayList<>()).add(lesson));
+              groupDays
+                  .computeIfAbsent(group, k -> new LinkedHashMap<>())
+                  .computeIfAbsent(day, k -> new ArrayList<>())
+                  .add(lesson));
     }
-    return new Gaps(sum(teacherDays), sum(groupDays));
-  }
-
-  private static int sum(Map<List<Object>, List<Lesson>> days) {
-    return days.values().stream().mapToInt(DayLoad::gapHours).sum();
+    int teacherHours = teacherDays.values().stream().mapToInt(DayLoad::gapHours).sum();
+    int groupHours = 0;
+    for (var days : groupDays.entrySet()) {
+      for (List<Lesson> day : days.getValue().values()) {
+        groupHours += DayLoad.gapHours(day, days.getKey());
+      }
+    }
+    return new Gaps(teacherHours, groupHours);
   }
 
   private static Map<String, ConstraintAnalysis<HardSoftScore>> byName(
@@ -231,6 +294,11 @@ final class OfficialScoreRun {
                 Duration.ofSeconds(seconds),
                 seed == null || seed.isBlank() ? null : Long.parseLong(seed.trim()),
                 null));
-    return factory.buildSolver().solve(problem);
+    Solver<Timetable> solver = factory.buildSolver();
+    Timetable solved = solver.solve(problem);
+    if (solver instanceof DefaultSolver<Timetable> speed) {
+      System.out.println("SPEED " + speed.getScoreCalculationSpeed() + " score calculations/s");
+    }
+    return solved;
   }
 }

@@ -11,11 +11,16 @@ import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.AvailabilitySlot;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
+import bg.tuvarna.timetable.planning.entity.LessonMatches;
+import bg.tuvarna.timetable.planning.entity.LiftedCommitment;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.MoveResult;
 import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
+import bg.tuvarna.timetable.planning.entity.RoomChoice;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Substitution;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableDiff;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
@@ -35,9 +40,11 @@ import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -62,6 +69,7 @@ public class TimetableService {
   private final SettingsStore settings;
   private final DailyHours dailyHours;
   private final AvailabilityStore availability;
+  private final LiftedCommitmentStore commitments;
   private final PlanningMetrics metrics;
   private final Clock clock = Clock.systemUTC();
 
@@ -78,12 +86,14 @@ public class TimetableService {
       SettingsStore settings,
       DailyHours dailyHours,
       AvailabilityStore availability,
+      LiftedCommitmentStore commitments,
       PlanningMetrics metrics,
       @ConfigProperty(name = "timetable.solver.time-limit-seconds", defaultValue = "60")
           int defaultTimeLimitSeconds) {
     this.settings = settings;
     this.dailyHours = dailyHours;
     this.availability = availability;
+    this.commitments = commitments;
     this.metrics = metrics;
     this.solverManager = solverManager;
     // Two named solvers (ADR 0012): the score analysis comes from the weekly one.
@@ -116,11 +126,11 @@ public class TimetableService {
   /**
    * Starts solving a dataset in the background, from nothing or, with a source, from that timetable
    * (F2): its classes start where they are, pinned classes stay there, and the stability rule (R15)
-   * keeps the rest where they are unless moving them pays off.
+   * keeps the rest where they are unless moving them pays off. The source may be of another import:
+   * then the weekly classes are recognised by content, and all other classes start unplaced.
    *
    * @param source the timetable to start from; empty for a fresh run
    * @return the new run, or empty when the dataset or the source does not exist
-   * @throws IllegalArgumentException when the source plans another dataset
    * @throws EditConflictException when the source is not solved
    */
   public Optional<TimetableRun> start(
@@ -135,15 +145,20 @@ public class TimetableService {
       if (from.isEmpty()) {
         return Optional.empty();
       }
-      if (!from.get().datasetId().equals(datasetId)) {
-        throw new IllegalArgumentException(
-            "Разписът " + source + " е за друг импорт, не за " + datasetId);
-      }
       if (from.get().status() != RunStatus.SOLVED) {
         throw new EditConflictException(
             "Повторно планиране е възможно само от успешно завършен разпис");
       }
-      placed = Assignments.startFrom(problem.get(), read(store.solutionJson(source).orElse("[]")));
+      List<Assignment> places = read(store.solutionJson(source).orElse("[]"));
+      UUID sourceDataset = from.get().datasetId();
+      if (!sourceDataset.equals(datasetId)) {
+        Optional<LessonMatches> matches = matches(sourceDataset, datasetId);
+        if (matches.isEmpty()) {
+          return Optional.empty();
+        }
+        places = Assignments.translate(places, matches.get());
+      }
+      placed = Assignments.startFrom(problem.get(), places);
     }
     int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
     UUID id = UUID.randomUUID();
@@ -190,6 +205,34 @@ public class TimetableService {
             new SolverConfigOverride().withTerminationSpentLimit(Duration.ofSeconds(limit)))
         .run();
     return Optional.of(run);
+  }
+
+  /**
+   * How many weekly classes of a dataset a run started from this timetable would recognise (F2).
+   *
+   * @return the pairs and counts, or empty when the run or a dataset does not exist
+   * @throws EditConflictException when the run is not solved, so no run can start from it
+   */
+  public Optional<LessonMatches> classMatches(UUID id, UUID datasetId) {
+    Optional<TimetableRun> run = store.find(id);
+    if (run.isEmpty()) {
+      return Optional.empty();
+    }
+    Optional<LessonMatches> matches = matches(run.get().datasetId(), datasetId);
+    if (matches.isPresent() && run.get().status() != RunStatus.SOLVED) {
+      throw new EditConflictException("Занятията се разпознават само от успешно завършен разпис");
+    }
+    return matches;
+  }
+
+  /** The weekly classes both datasets have; empty when one of them does not exist. */
+  private Optional<LessonMatches> matches(UUID older, UUID newer) {
+    return datasets
+        .load(older)
+        .flatMap(before ->
+            datasets
+                .load(newer)
+                .map(after -> LessonMatcher.match(before.lessons(), after.lessons())));
   }
 
   /**
@@ -259,6 +302,19 @@ public class TimetableService {
         .filter(run -> includeCancelled || !isCancelled(run))
         .map(this::withLiveProgress)
         .toList();
+  }
+
+  /** The timetable published last, of whatever dataset; drafts and cancelled ones never count. */
+  public Optional<TimetableRun> newestPublished() {
+    return store.list().stream()
+        .filter(TimetableRun::isPublic)
+        .max(Comparator.comparing(TimetableService::publishedAt));
+  }
+
+  private static OffsetDateTime publishedAt(TimetableRun run) {
+    PublicationState state = run.publication();
+    OffsetDateTime at = state == null ? null : state.publishedAt();
+    return at == null ? OffsetDateTime.MIN : at;
   }
 
   /**
@@ -342,9 +398,9 @@ public class TimetableService {
     return problem;
   }
 
-  /** Whether the stored export files can show the saved classes of a run (ADR 0009). */
-  public boolean exportIsCurrent(TimetableRun run) {
-    return store.exportIsCurrent(run);
+  /** Whether the stored export files can show the saved classes and dates of a run (ADR 0009). */
+  public boolean exportIsCurrent(UUID id) {
+    return store.exportIsCurrent(id);
   }
 
   /** The constraints a run's solution breaks, hard ones first. */
@@ -404,13 +460,29 @@ public class TimetableService {
   }
 
   /**
-   * The classes of a solved run that differ from another solved run of the same dataset (F2, F14).
-   * Without {@code against} the run is compared with its source (a re-solve), else with the
-   * published timetable of its dataset; with neither, or against itself, the answer is empty.
+   * The rooms one weekly class may use, and which of them are free at a time (F2, F5, F15), read
+   * from the stored assignments without calculating the score.
+   *
+   * @return the rooms, free ones first, or empty when the run or its dataset does not exist
+   * @throws IllegalArgumentException for an unknown or part-time class, or a time it may not start
+   * @throws EditConflictException when the run is not solved
+   */
+  public Optional<List<RoomChoice>> lessonRooms(UUID id, String lessonId, Timeslot slot) {
+    Optional<TimetableRun> run = store.find(id);
+    if (run.isPresent() && run.get().status() != RunStatus.SOLVED) {
+      throw EditConflictException.notADraft(run.get().status(), Publication.DRAFT);
+    }
+    return assignments(id).map(timetable -> LessonRooms.at(timetable, lessonId, slot));
+  }
+
+  /**
+   * The classes of a solved run that differ from another solved run (F2, F14). For a run of another
+   * import the weekly classes are recognised by content and part-time ones are left out. Without
+   * {@code against} the run is compared with its source (a re-solve), else with the published
+   * timetable of its dataset; with neither, or against itself, the answer is empty.
    *
    * @return the comparison, or empty when the run, the other run or their dataset does not exist
-   * @throws IllegalArgumentException when the other run plans another dataset, or a run is not
-   *     solved
+   * @throws IllegalArgumentException when a run is not solved
    */
   public Optional<TimetableDiff> changes(UUID id, @Nullable UUID against) {
     Optional<TimetableRun> found = store.find(id);
@@ -427,17 +499,18 @@ public class TimetableService {
     if (other.isEmpty()) {
       return Optional.empty();
     }
-    if (!other.get().datasetId().equals(run.datasetId())) {
-      throw new IllegalArgumentException(
-          "Разписът " + otherId + " е за друг импорт; сравняват се само разписи на един импорт");
-    }
     requireSolved(other.get());
     Optional<Timetable> older = solution(otherId);
     Optional<Timetable> newer = solution(id);
     if (older.isEmpty() || newer.isEmpty()) {
       return Optional.empty();
     }
-    return Optional.of(TimetableChanges.compare(older.get(), newer.get(), otherId));
+    UUID otherDataset = other.get().datasetId();
+    if (otherDataset.equals(run.datasetId())) {
+      return Optional.of(TimetableChanges.compare(older.get(), newer.get(), otherId));
+    }
+    return matches(otherDataset, run.datasetId())
+        .map(matches -> TimetableChanges.compare(older.get(), newer.get(), matches, otherId));
   }
 
   private @Nullable UUID defaultAgainst(TimetableRun run) {
@@ -481,15 +554,21 @@ public class TimetableService {
     return datasets
         .load(datasetId)
         .map(result -> {
-          // Entered availability (F6) is kept by teacher name, so every import picks it up.
+          // Both are kept by teacher name (F6), so every import picks them up. First the lifted
+          // commitments go, then the entered hours come: an impossible hour blocks in any case.
+          Set<LiftedCommitment> lifted = commitments.all();
           Map<String, List<AvailabilitySlot>> entries = availability.all();
           Timetable timetable =
               ProblemBuilder.build(
-                  AvailabilityStore.applyToSpecs(result.lessons(), entries),
-                  AvailabilityStore.applyToSpecs(result.partTimeLessons(), entries),
+                  AvailabilityStore.applyToSpecs(
+                      LiftedCommitmentStore.applyToSpecs(result.lessons(), lifted), entries),
+                  AvailabilityStore.applyToSpecs(
+                      LiftedCommitmentStore.applyToSpecs(result.partTimeLessons(), lifted),
+                      entries),
                   settings.partTimePeriod().withTermStart(settings.termStart()),
                   result.absences(),
-                  AvailabilityStore.apply(result.teachers(), entries),
+                  AvailabilityStore.apply(
+                      LiftedCommitmentStore.apply(result.teachers(), lifted), entries),
                   rooms.rooms(),
                   weights.overrides());
           timetable.setDailyHoursLimits(dailyHours.limits());

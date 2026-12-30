@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # First installation on an empty Ubuntu server (#170, ADR 0017). deploy/cloud-init.yaml runs it; by hand:
 #   sudo TIMETABLE_DOMAIN=timetable.example.org bash install.sh
-# It installs Docker, creates every password on the server, opens 80 and 443, sets up the hourly update and
+# It installs Docker and limits its log files, creates every password on the server, opens 80 and 443, sets up the hourly update and
 # the daily backup as systemd timers, starts the newest release (or TIMETABLE_RELEASE) and, unless TIMETABLE_SAMPLE=0,
 # publishes the example with made-up students (deploy/sample.sh).
 # Running it again keeps the passwords and only installs what is missing.
@@ -30,9 +30,11 @@ if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1 ||
   fi
   apt-get install -yq jq curl openssl
 fi
+. "$here/lib.sh"
+# Before the first container is created, so every one gets the limits (#474).
+limit_docker_logs
 systemctl enable --now docker >/dev/null 2>&1 || true
 
-. "$here/lib.sh"
 mkdir -p "$ETC_DIR" "$OPT_DIR/releases" "$BACKUP_DIR" "$METRICS_DIR"
 chmod 700 "$ETC_DIR" "$BACKUP_DIR"
 
@@ -67,6 +69,8 @@ TIMETABLE_LISTEN_2=${TIMETABLE_LISTEN_2:-}
 TIMETABLE_MONITORING=${TIMETABLE_MONITORING:-1}
 TIMETABLE_MONITORING_MIN_MB=${TIMETABLE_MONITORING_MIN_MB:-$MONITORING_MIN_MB}
 GRAFANA_ADMIN_PASSWORD=$(secret)
+# The user \`statistics\` of both databases, with which the monitoring reads their statistics and no table (#316).
+STATISTICS_PASSWORD=$(secret)
 EOF
   umask 022
   log "passwords created in $ENV_FILE"

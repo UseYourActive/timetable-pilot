@@ -2,8 +2,10 @@ package bg.tuvarna.timetable.planning.control;
 
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.Lesson;
+import bg.tuvarna.timetable.planning.entity.LessonMatches;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.Timetable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -31,11 +33,23 @@ public final class Assignments {
 
   /**
    * Places the classes of an unsolved timetable as stored. Assignments of classes or rooms that no
-   * longer exist are skipped, so those classes stay unplaced.
+   * longer exist are skipped, so those classes stay unplaced. A room the class may no longer take,
+   * such as a closed one (#891), becomes a candidate of that class, so the timetable can be scored.
    *
    * @return the number of assignments applied
    */
   public static int apply(Timetable timetable, List<Assignment> assignments) {
+    int applied = place(timetable, assignments);
+    for (Lesson lesson : timetable.getLessons()) {
+      Room room = lesson.getRoom();
+      if (room != null) {
+        lesson.keepRoom(room);
+      }
+    }
+    return applied;
+  }
+
+  private static int place(Timetable timetable, List<Assignment> assignments) {
     Map<String, Lesson> lessons =
         timetable.getLessons().stream()
             .collect(Collectors.toMap(Lesson::getId, Function.identity()));
@@ -64,7 +78,7 @@ public final class Assignments {
    * @return the number of classes placed at the start
    */
   public static int startFrom(Timetable timetable, List<Assignment> assignments) {
-    apply(timetable, assignments);
+    place(timetable, assignments);
     int placed = 0;
     for (Lesson lesson : timetable.getLessons()) {
       if (lesson.isAssigned()
@@ -80,6 +94,22 @@ public final class Assignments {
       lesson.rememberStart();
     }
     return placed;
+  }
+
+  /**
+   * The assignments of a timetable of another import for the classes recognised in the newer one,
+   * under their new ids. Those of all other classes, also the part-time ones, are left out.
+   */
+  public static List<Assignment> translate(List<Assignment> assignments, LessonMatches matches) {
+    List<Assignment> translated = new ArrayList<>();
+    for (Assignment old : assignments) {
+      String id = matches.newerId(old.lessonId());
+      if (id != null) {
+        translated.add(
+            new Assignment(id, old.day(), old.startHour(), old.roomId(), old.pinned(), old.date()));
+      }
+    }
+    return translated;
   }
 
   /** Classes that are no longer where the run started from. */

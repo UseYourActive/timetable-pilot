@@ -14,6 +14,7 @@ import bg.tuvarna.timetable.exams.entity.ExamSlot;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.entity.Room;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -386,5 +387,39 @@ class ExamProblemBuilderTest {
             .problemToRead(
                 timed(2, null, LocalTime.of(9, 0), LocalTime.of(23, 0)), Fixtures.rooms());
     assertThat(usedStarts(read)).containsExactly(LocalTime.of(9, 0));
+  }
+
+  @Test
+  void a_closed_fixed_room_is_refused_at_the_import_by_name() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    assertThatCode(() -> ExamProblemBuilder.requireKnownNames(input, Fixtures.rooms()))
+        .doesNotThrowAnyException();
+    assertThatThrownBy(() -> ExamProblemBuilder.requireKnownNames(input, closedFixedRoom()))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Изпит sit2-networks: fixed.room „517 Е“ е затворена");
+  }
+
+  @Test
+  void an_exam_whose_fixed_room_was_closed_keeps_its_time_and_may_take_an_open_room() {
+    ExamSchedule schedule =
+        ExamSolveFixtures.service().problem(ExamSolveFixtures.synthetic(), closedFixedRoom());
+
+    assertThat(schedule.getExams())
+        .filteredOn(exam -> exam.getId().equals("sit2-networks"))
+        .singleElement()
+        .satisfies(exam -> {
+          assertThat(exam.assignedSlot().date()).isEqualTo(LocalDate.of(2027, 1, 27));
+          assertThat(exam.assignedSlot().start()).isEqualTo(LocalTime.of(8, 0));
+          assertThat(exam.getCandidateSlots()).containsExactly(exam.assignedSlot());
+          assertThat(exam.getRoom()).isNull();
+          assertThat(exam.isPinned()).isFalse();
+          assertThat(exam.getCandidateRooms()).isNotEmpty().noneMatch(Room::closed);
+        });
+  }
+
+  private static List<Room> closedFixedRoom() {
+    return Fixtures.rooms().stream()
+        .map(room -> room.id().equals("517 Е") ? FixedRooms.closed(room) : room)
+        .toList();
   }
 }

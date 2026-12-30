@@ -11,6 +11,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -24,6 +25,10 @@ public class ExamStore {
   /** A stored session: its row data and the document as JSON. */
   public record StoredSession(
       UUID id, String name, OffsetDateTime importedAt, int examCount, String inputJson) {}
+
+  /** A stored session without its exams: its row data and only the session settings as JSON. */
+  public record SessionListing(
+      UUID id, String name, OffsetDateTime importedAt, int examCount, String settingsJson) {}
 
   private final ExamSessionRepository sessions;
   private final ExamScheduleRepository schedules;
@@ -56,23 +61,30 @@ public class ExamStore {
 
   /** The sessions with these ids, in one query; an unknown id is left out. */
   @Transactional
-  public List<StoredSession> sessions(Set<UUID> ids) {
-    return sessions.find("id in ?1", ids).stream().map(ExamStore::stored).toList();
+  public List<SessionListing> sessions(Set<UUID> ids) {
+    return sessions.listings(ids);
   }
 
   /** Newest first. */
   @Transactional
-  public List<StoredSession> sessions() {
-    return sessions.findAll(Sort.descending("importedAt")).stream().map(ExamStore::stored).toList();
+  public List<SessionListing> sessions() {
+    return sessions.listings();
   }
 
   private static StoredSession stored(ExamSessionRow row) {
     return new StoredSession(row.id, row.name, row.importedAt, row.examCount, row.input);
   }
 
+  /** Stores a new run without a record of its weekly timetable. */
   @Transactional
   public void create(ExamRun run) {
     schedules.persist(new ExamScheduleRow(run));
+  }
+
+  /** Stores a new run with the weekly timetable it is planned around, as JSON. */
+  @Transactional
+  public void create(ExamRun run, String weeklyTimetableJson) {
+    schedules.persist(new ExamScheduleRow(run, weeklyTimetableJson));
   }
 
   /**
@@ -99,13 +111,7 @@ public class ExamStore {
           row.unassigned = unassigned;
           row.setPublication(status == RunStatus.SOLVED ? PublicationState.draft() : null);
           if (status == RunStatus.SOLVED) {
-            events.persist(
-                new ExamEventRow(
-                    UUID.randomUUID(),
-                    ExamEventRow.EXAM_PLANNING_FINISHED,
-                    id,
-                    finishedAt,
-                    RequestNumber.current()));
+            announce(id, finishedAt);
           }
         });
   }
@@ -121,6 +127,9 @@ public class ExamStore {
   @Transactional
   public Optional<ExamRun> transition(
       UUID id, Publication.Action action, String by, OffsetDateTime at) {
+    if (action == Publication.Action.PUBLISH) {
+      schedules.lockSession(id);
+    }
     Optional<ExamScheduleRow> found =
         schedules.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
     if (found.isEmpty()) {
@@ -140,9 +149,51 @@ public class ExamStore {
           .forEach(older ->
               older.setPublication(
                   older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+      // The unique index allows no second published row, not even until the commit.
+      schedules.flush();
     }
     row.setPublication(next.publication());
     return Optional.of(next);
+  }
+
+  /**
+   * Saves a schedule in which an exam was moved by hand when it is still at the version the editor
+   * loaded, and raises the version by one. The row is locked, so of two editors with the same
+   * version only the first one saves. The same transaction writes a new {@code
+   * exam-planning-finished} event, so the export service writes the files again (ADR 0009).
+   *
+   * @param unassigned exams without a time or room after the change
+   * @return the new version, or empty when the run does not exist
+   * @throws bg.tuvarna.timetable.planning.entity.EditConflictException when the version is not the
+   *     stored one or the run is not a solved draft; nothing is changed then
+   */
+  @Transactional
+  public Optional<Integer> saveEdit(
+      UUID id, int expectedVersion, String score, String solutionJson, int unassigned) {
+    Optional<ExamScheduleRow> found =
+        schedules.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    ExamScheduleRow row = found.get();
+    row.toRun().requireEditable(expectedVersion);
+    row.solution = solutionJson;
+    row.score = score;
+    row.unassigned = unassigned;
+    row.version++;
+    announce(id, OffsetDateTime.now(ZoneOffset.UTC));
+    return Optional.of(row.version);
+  }
+
+  /** Tells the export service, in the current transaction, that the files have to be written. */
+  private void announce(UUID id, OffsetDateTime at) {
+    events.persist(
+        new ExamEventRow(
+            UUID.randomUUID(),
+            ExamEventRow.EXAM_PLANNING_FINISHED,
+            id,
+            at,
+            RequestNumber.current()));
   }
 
   /** Runs still marked as solving (after a restart they can no longer finish). */
@@ -158,21 +209,25 @@ public class ExamStore {
 
   @Transactional
   public Optional<ExamRun> find(UUID id) {
-    return schedules.findByIdOptional(id).map(ExamScheduleRow::toRun);
+    return schedules.listing(id).map(ExamScheduleListing::toRun);
   }
 
   /** Newest first. */
   @Transactional
   public List<ExamRun> list() {
-    return schedules.findAll(Sort.descending("createdAt")).stream()
-        .map(ExamScheduleRow::toRun)
-        .toList();
+    return schedules.listings().stream().map(ExamScheduleListing::toRun).toList();
   }
 
   /** The stored placements as JSON, when the run has finished with a solution. */
   @Transactional
   public Optional<String> solutionJson(UUID id) {
     return schedules.findByIdOptional(id).map(row -> row.solution);
+  }
+
+  /** The weekly timetable the run was planned around, as JSON; empty for a run without a record. */
+  @Transactional
+  public Optional<String> weeklyTimetableJson(UUID id) {
+    return schedules.weeklyTimetable(id);
   }
 
   /** The types of the outbox events about one exam schedule, oldest first. */

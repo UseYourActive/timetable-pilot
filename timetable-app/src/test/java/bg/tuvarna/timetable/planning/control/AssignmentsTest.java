@@ -165,8 +165,86 @@ class AssignmentsTest {
     assertThat(lesson.getStartTimeslot()).isNull();
   }
 
+  @Test
+  void a_recognised_class_whose_old_place_is_not_allowed_any_more_starts_unplaced_and_unpinned() {
+    LessonSpec a = lesson().subject("Алгоритми").spec();
+    LessonSpec b = lesson().subject("Бази").spec();
+    LessonSpec c = lesson().subject("Мрежи").spec();
+    // The corrected import: ids moved on by one, and a wish for another room.
+    LessonSpec newA = lesson().subject("Алгоритми").id(b.id()).allowedRooms(LAB.id()).spec();
+    LessonSpec newB = lesson().subject("Бази").id(c.id()).spec();
+    LessonSpec added = lesson().subject("Нова").id(a.id()).spec();
+    Timetable timetable = problem(added, newA, newB);
+    List<Assignment> stored =
+        List.of(
+            new Assignment(a.id(), DayOfWeek.MONDAY, 3, HALL.id(), true),
+            new Assignment(b.id(), DayOfWeek.TUESDAY, 1, HALL.id(), true),
+            new Assignment(c.id(), DayOfWeek.FRIDAY, 1, HALL.id(), true));
+
+    int placed =
+        Assignments.startFrom(
+            timetable,
+            Assignments.translate(
+                stored, LessonMatcher.match(List.of(a, b, c), List.of(added, newA, newB))));
+
+    assertThat(placed).isEqualTo(1);
+    assertThat(Assignments.of(timetable))
+        .containsExactly(new Assignment(newB.id(), DayOfWeek.TUESDAY, 1, HALL.id(), true));
+    assertThat(timetable.getLessons())
+        .extracting(Lesson::isPinned)
+        .containsExactly(false, false, true);
+  }
+
   private static Timetable problem(LessonSpec... specs) {
     return ProblemBuilder.build(
         List.of(specs), List.of(), List.of(HALL, LAB), ConstraintWeights.defaults().overrides());
+  }
+
+  @Test
+  void a_stored_class_stays_in_a_room_that_was_closed() {
+    LessonSpec a = lesson().spec();
+    LessonSpec b = lesson().spec();
+    Timetable timetable = withClosedHall(a, b);
+
+    int applied = Assignments.apply(timetable, inTheHall(a, b));
+
+    assertThat(applied).isEqualTo(2);
+    assertThat(timetable.getLessons())
+        .allSatisfy(lesson -> {
+          assertThat(lesson.assignedRoom().id()).isEqualTo(HALL.id());
+          assertThat(lesson.assignedRoom().closed()).isTrue();
+          assertThat(lesson.getCandidateRooms())
+              .as("scoring accepts only a candidate")
+              .contains(lesson.assignedRoom());
+        });
+    assertThat(timetable.getLessons()).extracting(Lesson::isPinned).containsExactly(true, false);
+  }
+
+  @Test
+  void start_from_takes_pinned_and_other_classes_out_of_a_closed_room() {
+    LessonSpec a = lesson().spec();
+    LessonSpec b = lesson().spec();
+    Timetable timetable = withClosedHall(a, b);
+
+    assertThat(Assignments.startFrom(timetable, inTheHall(a, b))).isZero();
+
+    assertThat(timetable.getLessons())
+        .noneMatch(Lesson::isAssigned)
+        .noneMatch(Lesson::isPinned)
+        .allSatisfy(lesson -> assertThat(lesson.getCandidateRooms()).containsExactly(LAB));
+  }
+
+  private static Timetable withClosedHall(LessonSpec... specs) {
+    return ProblemBuilder.build(
+        List.of(specs),
+        List.of(),
+        List.of(FixedRooms.closed(HALL), LAB),
+        ConstraintWeights.defaults().overrides());
+  }
+
+  private static List<Assignment> inTheHall(LessonSpec pinned, LessonSpec other) {
+    return List.of(
+        new Assignment(pinned.id(), DayOfWeek.MONDAY, 3, HALL.id(), true),
+        new Assignment(other.id(), DayOfWeek.TUESDAY, 1, HALL.id()));
   }
 }

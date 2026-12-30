@@ -8,12 +8,13 @@ name: Server installation
 # nothing public, the machine and the age of the last backup are measured, the storage is bounded, the memory with and
 # without it goes into the job summary, and the switch and too little memory leave it out. #605: after a restore of both
 # databases, after server and auth swapped their addresses, and after a return to the old version, login and API answer.
+# #474: Docker's own log files are limited for every container, and a second installation leaves that setting alone.
 on:
   pull_request:
-    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/memory-in-use.sh, .github/scripts/monitoring-containers.sh, .github/workflows/server-install.yml]
+    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/docker-log-limits.sh, .github/scripts/docker-log-limits.test.sh, .github/scripts/memory-in-use.sh, .github/scripts/monitoring-containers.sh, .github/workflows/server-install.yml]
   push:
     branches: [main]
-    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/memory-in-use.sh, .github/scripts/monitoring-containers.sh, .github/workflows/server-install.yml]
+    paths: [deploy/**, data/ai-sit.json, data/synthetic/**, compose.yaml, keycloak/realm/**, frontend/docker/**, frontend/Dockerfile, monitoring/**, .github/scripts/docker-log-limits.sh, .github/scripts/docker-log-limits.test.sh, .github/scripts/memory-in-use.sh, .github/scripts/monitoring-containers.sh, .github/workflows/server-install.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: '26' }
+        with: { node-version-file: .nvmrc }
       - name: Has the test passed with exactly these files?
         id: ask
         env:
@@ -101,12 +102,21 @@ jobs:
       # Names every holder of 80 or 443, and fails for the ones that would stop Caddy on these addresses.
       - name: Ports 80 and 443 are free before the installation
         run: .github/scripts/caddy-ports-free.sh "$TIMETABLE_LISTEN" "$TIMETABLE_LISTEN_2"
+      - name: The log limits are merged into an existing Docker configuration (#474)
+        run: .github/scripts/docker-log-limits.test.sh
       - name: Install from the cloud-init steps, with this checkout instead of a release download
         run: |
           sudo env TIMETABLE_DOMAIN=localhost TIMETABLE_RELEASE=v1.0.0 TIMETABLE_SOURCE_DIR="$PWD" \
             TIMETABLE_PULL=0 TIMETABLE_INSECURE_TLS=1 IMAGE_REGISTRY=local \
             TIMETABLE_LISTEN="$TIMETABLE_LISTEN" TIMETABLE_LISTEN_2="$TIMETABLE_LISTEN_2" bash deploy/install.sh
           systemctl list-timers 'timetable-*' --no-pager | grep -E 'timetable-(update|backup).timer'
+      - name: No container can fill the disk with its log (#474)
+        run: |
+          sudo jq -e '."log-driver" == "json-file" and ."log-opts" == {"max-size": "10m", "max-file": "3"}' /etc/docker/daemon.json
+          sudo .github/scripts/docker-log-limits.sh "$(sudo docker inspect -f '{{.Config.Image}}' timetable-proxy-1)"
+          # The later installations of this job are compared with these two.
+          sha256sum /etc/docker/daemon.json > docker-config.sha256
+          systemctl show docker -p ActiveEnterTimestamp > docker-started.txt
       - name: Two update checks are never more than an hour apart
         run: |
           # The longest gap is the interval plus the random delay plus the accuracy window (man systemd.timer).
@@ -127,26 +137,30 @@ jobs:
         run: |
           sudo .github/scripts/monitoring-containers.sh on
           prom() { sudo docker exec timetable-prometheus-1 wget -qO- "http://127.0.0.1:9090/api/v1/$1"; }
-          jobs='[.data.activeTargets[] | select(.health == "up") | .labels.job] | sort == ["auth", "export", "node", "prometheus", "server"]'
+          jobs='[.data.activeTargets[] | select(.health == "up") | .labels.job] | sort == ["auth", "db", "export", "keycloak", "keycloak-db", "node", "prometheus", "server"]'
           for _ in $(seq 1 24); do prom targets | jq -e "$jobs" >/dev/null && break; sleep 5; done
           prom targets | jq -e "$jobs"
           # Disk, memory and processor of the machine.
           for m in node_filesystem_avail_bytes node_memory_MemAvailable_bytes node_cpu_seconds_total; do
             prom "query?query=count($m)" | jq -e --arg m "$m" '(.data.result | length == 1) or error("no \($m)")'
           done
+          # Both databases answer the statistics user (#316), which has a password of its own.
+          prom 'query?query=sum(pg_up)' | jq -e '.data.result[0].value[1] == "2"'
+          prom 'query?query=count(pg_stat_statements_calls_total)' | jq -e '.data.result | length == 1'
+          test "$(sudo sed -n 's/^STATISTICS_PASSWORD=//p' /etc/timetable/timetable.env | tr -d '\n' | wc -c)" -ge 40
           # Grafana answers on 127.0.0.1 only, to its generated password, with the dashboards of #313.
           pw="$(sudo sed -n 's/^GRAFANA_ADMIN_PASSWORD=//p' /etc/timetable/timetable.env)"
           test "${#pw}" -ge 40
           curl -fsS http://127.0.0.1:3000/api/health
           test "$(curl -s -o /dev/null -w '%{http_code}' -u admin:admin http://127.0.0.1:3000/api/search)" = 401
-          curl -fsS -K - http://127.0.0.1:3000/api/search <<<"user = \"admin:$pw\"" | jq -e 'length >= 3'
-      - name: No path of the public address leads to Grafana, Prometheus, Loki or Tempo (#318)
+          curl -fsS -K - http://127.0.0.1:3000/api/search <<<"user = \"admin:$pw\"" | jq -e 'length >= 4'
+      - name: No path of the public address leads to Grafana, Prometheus, Loki, Tempo or the numbers of Keycloak (#318, #316)
         run: |
           for path in /grafana/ /grafana/login /login /api/health /api/search /api/datasources /prometheus/ /graph \
                       '/api/v1/query?query=up' /api/v1/targets /-/ready /metrics /federate /loki/api/v1/labels /ready \
-                      /tempo/ /api/traces/1 /api/echo /status/config; do
+                      /tempo/ /api/traces/1 /api/echo /status/config /auth/metrics /q/metrics /realms/master/metrics; do
             body="$(curl -sk "https://localhost$path")"
-            if grep -qiE 'grafana|prometheus|loki|\btempo\b|"status": *"success"' <<<"$body"; then
+            if grep -qiE 'grafana|prometheus|loki|\btempo\b|"status": *"success"|jvm_memory|agroal_|keycloak_user|pg_up' <<<"$body"; then
               echo "$path answers from the monitoring:"; head -c 300 <<<"$body"; exit 1
             fi
           done
@@ -505,6 +519,10 @@ jobs:
           test "$(curl -fsSk https://localhost/api/timetables)" = '[]'
           test "$(curl -fsSk https://localhost/api/exam-schedules)" = '[]'
           test "$(curl -fsSk https://localhost/example.json | jq -r .facultyNumbers)" = ''
+      - name: The installations after the first left the Docker configuration alone and did not restart Docker (#474)
+        run: |
+          sha256sum -c docker-config.sha256
+          systemctl show docker -p ActiveEnterTimestamp | diff docker-started.txt -
       - name: Memory in use
         if: always()
         run: sudo docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' || true

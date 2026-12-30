@@ -3,9 +3,8 @@
 ' латиница: datasets planning settings exams students export TimetableService DatasetService SettingsStore SheetBuilder PlanningConstraint
 !include style.iuml
 skinparam componentStyle uml2
-skinparam ranksep 40
-skinparam nodesep 15
-left to right direction
+skinparam ranksep 60
+skinparam nodesep 25
 
 component "datasets\n(входни данни)" as D
 component "planning\n(седмичен разпис)" as P
@@ -14,20 +13,23 @@ component "settings\n(настройки)" as S
 component "export\n(листове)" as X
 component "students\n(студенти)" as St
 
-interface "            DatasetService" as DI
-interface "SettingsStore            " as SI
-interface "TimetableService            " as PI
-interface "            PlanningConstraint" as PC
-interface "SheetBuilder            " as XI
+interface "                            DatasetService" as DI
+interface "                            SettingsStore" as SI
+interface "                    TimetableService" as PI
+interface "PlanningConstraint                    " as PC
+interface "                            SheetBuilder" as XI
 
 E --( PC
+E --( PI
 St --( PI
-P - PC
+PC - P
 P - PI
+E ---( DI
+E ---( SI
 P --( DI
 P --( SI
 P --( XI
-D - DI
-S - SI
-X - XI
+DI -- D
+SI -- S
+XI -- X
 @enduml

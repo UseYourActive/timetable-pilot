@@ -19,6 +19,8 @@ Check in this order:
 4. **Diagrams.** Render each and look at it: right type, correct UML 2.5.1 notation, readable at printed size, explained in the text.
 5. **Language.** Correct Bulgarian in third person, historical present; no empty sentences, no repetition.
 
+Name everything in the first review: read each section the PR changes as a whole, older sentences too, and search the rest of `thesis/` for what the change makes false. A problem you find only in a later round costs a run of the builder and of every reviewer.
+
 Report a problem only after you checked it against the code, the source or the rendered image.
 
 ## Finished when

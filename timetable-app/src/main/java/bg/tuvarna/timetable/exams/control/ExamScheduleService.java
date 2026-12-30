@@ -1,17 +1,22 @@
 package bg.tuvarna.timetable.exams.control;
 
+import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
 import ai.timefold.solver.core.api.solver.SolverStatus;
+import bg.tuvarna.timetable.exams.entity.ExamMove;
+import bg.tuvarna.timetable.exams.entity.ExamMoveResult;
 import bg.tuvarna.timetable.exams.entity.ExamPlacement;
+import bg.tuvarna.timetable.exams.entity.ExamPlaces;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
+import bg.tuvarna.timetable.exams.entity.WeeklyCheck;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.Publication;
@@ -62,6 +67,7 @@ public class ExamScheduleService {
   private final SolutionManager<ExamSchedule, HardSoftScore> solutionManager;
   private final ExamService exams;
   private final RoomCatalog rooms;
+  private final PublishedTimetables timetables;
   private final ExamStore store;
   private final ObjectMapper mapper;
   private final PlanningMetrics metrics;
@@ -75,6 +81,7 @@ public class ExamScheduleService {
       @Named("exams") SolverManager<ExamSchedule, UUID> solverManager,
       ExamService exams,
       RoomCatalog rooms,
+      PublishedTimetables timetables,
       ExamStore store,
       ObjectMapper mapper,
       PlanningMetrics metrics,
@@ -84,6 +91,7 @@ public class ExamScheduleService {
     this.solutionManager = SolutionManager.create(solverManager);
     this.exams = exams;
     this.rooms = rooms;
+    this.timetables = timetables;
     this.store = store;
     this.mapper = mapper;
     this.metrics = metrics;
@@ -122,7 +130,7 @@ public class ExamScheduleService {
         new ExamStore.StoredSession(
             UUID.randomUUID(), display, now(), input.exams().size(), write(input));
     store.saveSession(stored);
-    return info(stored);
+    return info(stored.id(), stored.name(), stored.importedAt(), stored.examCount(), session);
   }
 
   /** Imported sessions, newest first. */
@@ -130,7 +138,7 @@ public class ExamScheduleService {
     return store.sessions().stream().map(this::info).toList();
   }
 
-  /** The sessions of these runs by id; the document of each session is read once (#561). */
+  /** The sessions of these runs by id; each session is read once (#561). */
   public Map<UUID, ExamSessionInfo> sessionsOf(Collection<ExamRun> runs) {
     Set<UUID> ids = runs.stream().map(ExamRun::sessionId).collect(Collectors.toSet());
     return ids.isEmpty()
@@ -156,21 +164,24 @@ public class ExamScheduleService {
         .formatted(kind, form, DAY.format(session.firstDay()), DAY.format(session.lastDay()));
   }
 
-  private ExamSessionInfo info(ExamStore.StoredSession stored) {
-    ExamSessionInput.Session s = read(stored.inputJson(), ExamSessionInput.class).session();
-    return new ExamSessionInfo(
+  private ExamSessionInfo info(ExamStore.SessionListing stored) {
+    return info(
         stored.id(),
         stored.name(),
         stored.importedAt(),
-        s.kind(),
-        s.studyForm(),
-        s.firstDay(),
-        s.lastDay(),
-        stored.examCount());
+        stored.examCount(),
+        read(stored.settingsJson(), ExamSessionInput.Session.class));
+  }
+
+  private static ExamSessionInfo info(
+      UUID id, String name, OffsetDateTime importedAt, int exams, ExamSessionInput.Session s) {
+    return new ExamSessionInfo(
+        id, name, importedAt, s.kind(), s.studyForm(), s.firstDay(), s.lastDay(), exams);
   }
 
   /**
-   * Starts solving a session in the background.
+   * Starts solving a session in the background, around the classes of the weekly timetable
+   * published last (E17, E18). What the run used of it is stored with the run.
    *
    * @return the new run, or empty when the session does not exist
    */
@@ -180,12 +191,18 @@ public class ExamScheduleService {
     if (problem.isEmpty()) {
       return Optional.empty();
     }
+    UsedTimetable weekly =
+        timetables
+            .newest()
+            .map(published -> UsedTimetable.of(published, problem.get()))
+            .orElseGet(UsedTimetable::none);
+    problem.get().setWeeklyClasses(weekly.weeklyClasses());
     int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
     UUID id = UUID.randomUUID();
     ExamRun run =
         ExamRun.started(id, sessionId, now(), limit, problem.get().getExams().size())
             .withProgress(null, unassigned(problem.get()));
-    store.create(run);
+    store.create(run, write(weekly));
     live.put(id, problem.get());
     // The solver's threads log and write the outbox event under the request's number (#314).
     String number = RequestNumber.current();
@@ -264,7 +281,7 @@ public class ExamScheduleService {
 
   /**
    * The best schedule of a run so far (while solving) or its stored schedule, which does not depend
-   * on the academic calendar of today (#534).
+   * on the academic calendar (#534) or the weekly timetable of today.
    */
   public Optional<ExamSchedule> schedule(UUID id) {
     ExamSchedule best = live.get(id);
@@ -276,15 +293,82 @@ public class ExamScheduleService {
 
   /** The stored schedule of a run as a new object, which only the caller has. */
   private Optional<ExamSchedule> storedSchedule(ExamRun run) {
-    Optional<ExamSchedule> problem =
-        document(run.sessionId()).map(input -> exams.problemToRead(input, rooms.rooms()));
-    problem.ifPresent(schedule -> {
-      store
-          .solutionJson(run.id())
-          .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
-      solutionManager.update(schedule);
-    });
-    return problem;
+    return document(run.sessionId()).map(input -> storedSchedule(run, input));
+  }
+
+  private ExamSchedule storedSchedule(ExamRun run, ExamSessionInput input) {
+    ExamSchedule schedule = exams.problemToRead(input, rooms.rooms());
+    store
+        .solutionJson(run.id())
+        .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
+    usedTimetable(run.id()).ifPresent(used -> schedule.setWeeklyClasses(used.weeklyClasses()));
+    solutionManager.update(schedule);
+    return schedule;
+  }
+
+  private Optional<UsedTimetable> usedTimetable(UUID id) {
+    return store.weeklyTimetableJson(id).map(json -> read(json, UsedTimetable.class));
+  }
+
+  /**
+   * Moves one exam by hand, with the placed exams of its sitting when the time is new, and
+   * calculates the new score without solving (F2, F8, F15). A preview only calculates; otherwise
+   * the change is saved and the version raised.
+   *
+   * @return the result, or empty when the run does not exist
+   * @throws IllegalArgumentException when the exam may not take the time or room
+   * @throws bg.tuvarna.timetable.planning.entity.EditConflictException when the run is not a solved
+   *     draft or the version is not the stored one, also for a preview
+   */
+  public Optional<ExamMoveResult> move(UUID id, ExamMove move, boolean preview) {
+    Optional<ExamRun> run = store.find(id);
+    run.ifPresent(found -> found.requireEditable(move.version()));
+    return run.flatMap(
+        found -> document(found.sessionId()).map(input -> move(found, input, move, preview)));
+  }
+
+  private ExamMoveResult move(ExamRun run, ExamSessionInput input, ExamMove move, boolean preview) {
+    ExamSchedule schedule = storedSchedule(run, input);
+    ScoreAnalysis<HardSoftScore> before = solutionManager.analyze(schedule);
+    ExamMoves.apply(schedule, move, ExamMoves.Agreed.of(input), exams.nonTeachingDays(schedule));
+    ScoreAnalysis<HardSoftScore> after = solutionManager.analyze(schedule);
+    int unassigned = unassigned(schedule);
+    String score = after.score().toString();
+    int version = run.version();
+    if (!preview) {
+      String placements = write(ExamPlacements.of(schedule));
+      version =
+          store.saveEdit(run.id(), move.version(), score, placements, unassigned).orElseThrow();
+    }
+    return new ExamMoveResult(
+        before.score().toString(),
+        score,
+        after.score().isFeasible() && unassigned == 0,
+        !preview,
+        version,
+        ExamExplainer.changes(before, after),
+        ExamExplainer.explain(after));
+  }
+
+  /**
+   * Where one exam of a solved draft may be moved by hand (F2, F8); nothing is stored.
+   *
+   * @return the places, or empty when the run does not exist
+   * @throws IllegalArgumentException when the schedule has no such exam
+   * @throws bg.tuvarna.timetable.planning.entity.EditConflictException when the run is not a solved
+   *     draft
+   */
+  public Optional<ExamPlaces> places(UUID id, String examId) {
+    Optional<ExamRun> run = store.find(id);
+    run.ifPresent(ExamRun::requireDraft);
+    return run.flatMap(
+        found -> document(found.sessionId()).map(input -> places(found, input, examId)));
+  }
+
+  private ExamPlaces places(ExamRun run, ExamSessionInput input, String examId) {
+    ExamSchedule schedule = storedSchedule(run, input);
+    return ExamMoves.places(
+        schedule, examId, ExamMoves.Agreed.of(input), exams.nonTeachingDays(schedule));
   }
 
   /** The rules a run's schedule breaks, hard ones first (F15). */
@@ -305,6 +389,17 @@ public class ExamScheduleService {
       throw new RunNotSolvedException(run.get().status());
     }
     return run.flatMap(this::storedSchedule).map(exams::ignoredPreferences);
+  }
+
+  /**
+   * The weekly timetable a run was planned around, in whatever state the run is, and the examiners
+   * who could not be checked (F13, F15).
+   */
+  public Optional<WeeklyCheck> weeklyCheck(UUID id) {
+    return store
+        .find(id)
+        .map(
+            run -> usedTimetable(id).map(UsedTimetable::check).orElseGet(WeeklyCheck::notRecorded));
   }
 
   private Optional<ExamSessionInput> document(UUID sessionId) {

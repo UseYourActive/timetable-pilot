@@ -10,8 +10,12 @@ import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.planning.control.DailyHours;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
+import bg.tuvarna.timetable.planning.control.ProblemBuilder;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.FeasibilityFinding;
+import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.UncheckedIOException;
 import java.time.Clock;
@@ -22,7 +26,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /** Import and load without a database: the store is kept in memory. */
@@ -87,6 +93,7 @@ class DatasetServiceTest {
     assertThat(merged.lessons()).isEqualTo(read.lessons());
     assertThat(merged.counts()).isEqualTo(read.counts());
     assertThat(merged.partTimeLessons()).isEqualTo(read.partTimeLessons());
+    assertThat(merged.commitments()).isNotEmpty().isEqualTo(read.commitments());
     assertThat(DatasetService.withFindings(read, List.of())).isSameAs(read);
   }
 
@@ -239,5 +246,115 @@ class DatasetServiceTest {
     assertThat(DatasetService.hasCharacterZero("\\\\u0000 \\u0000")).isTrue();
     assertThat(DatasetService.hasCharacterZero("{\"a\":\"\\\\u0000\"}")).isFalse();
     assertThat(DatasetService.hasCharacterZero("{\"a\":\"0000\"}")).isFalse();
+  }
+
+  // ------------------------------------------------------------------ corrected rooms (#891)
+
+  private static final String LAB = "408 ТВ";
+  private static final String DEPARTMENT_LABS = "Зала на СИТ";
+
+  private final AtomicReference<List<Room>> catalogue = new AtomicReference<>(Fixtures.rooms());
+
+  /** Runs once in the middle of assembling, after the rooms were read. */
+  private Runnable whileAssembling = () -> {};
+
+  private final DatasetService changing =
+      new DatasetService(
+          store,
+          FixedRooms.from(() -> {
+            List<Room> read = catalogue.get();
+            Runnable now = whileAssembling;
+            whileAssembling = () -> {};
+            now.run();
+            return read;
+          }),
+          new SampleConfig(),
+          DailyHours.of(DailyHoursLimits.DEFAULT),
+          mapper,
+          CLOCK,
+          ImportMetrics.unregistered());
+
+  /** The lab becomes a seminar room and the change is announced. */
+  private void retypeLab() {
+    Room lab = room(LAB);
+    catalogue.set(
+        FixedRooms.with(
+            catalogue.get(),
+            new Room(LAB, RoomType.SEMINAR_ROOM, lab.capacity(), true, true, lab.department())));
+    changing.forgetAll();
+  }
+
+  private Room room(String id) {
+    return catalogue.get().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+  }
+
+  /** The classes that may use every lab of the department, so also the one that is retyped. */
+  private static List<LessonSpec> departmentClasses(ImportResult result) {
+    return result.lessons().stream()
+        .filter(spec -> spec.allowedRoomIds().containsAll(Set.of(LAB, "201 ТВ", "404 ТВ")))
+        .toList();
+  }
+
+  @Test
+  void after_a_room_change_an_import_is_assembled_again() {
+    assertThat(Fixtures.sampleJson()).contains(DEPARTMENT_LABS);
+    UUID id = changing.importExport(SAMPLE, "зали").id();
+    List<String> before =
+        departmentClasses(changing.load(id).orElseThrow()).stream().map(LessonSpec::id).toList();
+    assertThat(before).isNotEmpty();
+    assertThat(store.reads).isZero();
+
+    retypeLab();
+
+    ImportResult after = changing.load(id).orElseThrow();
+    assertThat(store.reads).isEqualTo(1);
+    assertThat(after.lessons())
+        .filteredOn(spec -> before.contains(spec.id()))
+        .hasSameSizeAs(before)
+        .allSatisfy(spec -> {
+          assertThat(spec.allowedRoomIds()).contains("201 ТВ").doesNotContain(LAB);
+          assertThat(ProblemBuilder.candidateRooms(spec, catalogue.get()))
+              .extracting(Room::id)
+              .doesNotContain(LAB);
+        });
+    assertThat(changing.load(id).orElseThrow()).isSameAs(after);
+  }
+
+  @Test
+  void an_import_assembled_during_a_room_change_does_not_keep_the_old_rooms() {
+    whileAssembling = this::retypeLab;
+    UUID imported = changing.importExport(SAMPLE, "зали").id();
+    assertThat(departmentClasses(changing.load(imported).orElseThrow())).isEmpty();
+
+    catalogue.set(Fixtures.rooms());
+    changing.forgetAll();
+    whileAssembling = this::retypeLab;
+    assertThat(departmentClasses(changing.load(imported).orElseThrow())).isNotEmpty();
+    assertThat(departmentClasses(changing.load(imported).orElseThrow())).isEmpty();
+  }
+
+  @Test
+  void a_new_import_whose_class_names_only_a_closed_room_gets_a_note_and_the_room_is_known() {
+    List<String> open = changing.importExport(SAMPLE, "отворена").warnings();
+    LessonSpec spec =
+        changing.load(changing.importExport(SAMPLE, "x").id()).orElseThrow().lessons().stream()
+            .filter(s -> s.allowedRoomIds().size() == 1)
+            .filter(s -> catalogue.get().stream().anyMatch(s::accepts))
+            .findFirst()
+            .orElseThrow();
+    String named = spec.allowedRoomIds().iterator().next();
+    catalogue.set(FixedRooms.with(catalogue.get(), FixedRooms.closed(room(named))));
+
+    List<String> closed = changing.importExport(SAMPLE, "затворена").warnings();
+
+    List<String> added = new ArrayList<>(closed);
+    added.removeAll(open);
+    assertThat(added)
+        .isNotEmpty()
+        .allMatch(note -> note.startsWith("R12: няма зала за ") && note.contains(named))
+        .anyMatch(note -> note.contains(spec.subject()));
+    assertThat(closed)
+        .filteredOn(note -> note.startsWith("Непозната зала"))
+        .isEqualTo(open.stream().filter(note -> note.startsWith("Непозната зала")).toList());
   }
 }

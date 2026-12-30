@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4179;
 
 /**
- * Browser tests of the built client (`npm run e2e`). The server is never needed: every test answers
+ * Browser tests of the built client (`npm run e2e:client`). The server is never needed: every test answers
  * the /api and /auth calls itself, so the measured time belongs to the page alone (Q005).
  * Locally a browser of the system can be used with PLAYWRIGHT_CHROMIUM=/usr/bin/chromium when
  * `npm run e2e:browser` (playwright install) does not support the operating system.
@@ -12,6 +12,8 @@ const PORT = 4179;
  */
 export default defineConfig({
   testDir: 'e2e',
+  // Need a server: playwright.search.config.ts (`npm run e2e`, #252, #270, #295, #889, #895, #900).
+  testIgnore: ['search.spec.ts', 'exams.spec.ts', 'editing.spec.ts', 'lesson-cancellation.spec.ts', 'moved-class-server.spec.ts', 'teacher-commitments-server.spec.ts'],
   // Speed measurements must not share the processor with each other.
   workers: 1,
   fullyParallel: false,

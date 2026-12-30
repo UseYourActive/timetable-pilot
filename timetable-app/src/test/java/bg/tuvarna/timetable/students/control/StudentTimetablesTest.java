@@ -11,11 +11,13 @@ import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
 import static java.time.DayOfWeek.MONDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.datasets.entity.ImportCounts;
 import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.export.control.SheetBuilder;
+import bg.tuvarna.timetable.export.entity.CancelledDates;
 import bg.tuvarna.timetable.export.entity.Sheet;
 import bg.tuvarna.timetable.export.entity.SheetEntry;
 import bg.tuvarna.timetable.planning.control.ConstraintWeights;
@@ -125,6 +127,21 @@ class StudentTimetablesTest {
     assertThat(sheet.entries())
         .extracting(SheetEntry::lessonId)
         .containsExactlyInAnyOrder(lecture.getId(), labB.getId());
+  }
+
+  @Test
+  void a_student_sees_the_dates_on_which_an_own_class_is_not_held() {
+    store.groups.put("61362002", B);
+    published(T0, T0, solved(lecture, labA, labB));
+    LocalDate date = LocalDate.of(2026, 9, 28);
+    runs.cancelled = new CancelledDates(Map.of(labB.getId(), Map.of(3, date)));
+
+    Sheet sheet = service.lookup("61362002").orElseThrow().sheets().getFirst();
+
+    assertThat(sheet.entries())
+        .extracting(SheetEntry::lessonId, SheetEntry::cancelledDates)
+        .containsExactlyInAnyOrder(
+            tuple(lecture.getId(), List.of()), tuple(labB.getId(), List.of(date)));
   }
 
   @Test
@@ -251,6 +268,7 @@ class StudentTimetablesTest {
         state,
         0,
         null,
+        null,
         null);
   }
 
@@ -312,6 +330,7 @@ class StudentTimetablesTest {
   private static final class MemoryRuns implements StudentTimetables.Runs {
     final List<TimetableRun> runs = new ArrayList<>();
     final Map<UUID, Timetable> solutions = new HashMap<>();
+    CancelledDates cancelled = CancelledDates.none();
 
     void add(TimetableRun run, @Nullable Timetable solution) {
       runs.add(run);
@@ -323,6 +342,11 @@ class StudentTimetablesTest {
     @Override
     public List<TimetableRun> list() {
       return List.copyOf(runs);
+    }
+
+    @Override
+    public Optional<List<Sheet>> sheets(TimetableRun run) {
+      return StudentTimetables.Runs.super.sheets(run).map(cancelled::mark);
     }
 
     @Override

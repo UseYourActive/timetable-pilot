@@ -32,6 +32,29 @@ class SubstitutionMappingTest {
   }
 
   @Test
+  void only_a_class_that_is_not_held_is_sent_as_cancelled() {
+    var held =
+        new Substitution(ABSENCE, "Име", 1, lesson().at(DayOfWeek.TUESDAY, 3).in(HALL).build());
+    assertThat(TimetablesResource.substitution(held).getCancelled()).isNull();
+    SubstitutionNeed cancelled = TimetablesResource.substitution(held.withCancelled(true));
+    assertThat(cancelled.getCancelled()).isTrue();
+    assertThat(cancelled.getStatus()).isEqualTo(SubstitutionNeed.StatusEnum.NEEDED);
+  }
+
+  @Test
+  void a_part_time_class_before_the_term_needs_a_substitute_at_the_hours_of_its_sheet() {
+    LocalDate date = LocalDate.of(2026, 9, 5);
+    var absence = new DatedAbsence("t1", date, LocalTime.of(9, 0), LocalTime.of(17, 0), "ДЗ");
+    var lesson = lesson().on(date, 5).in(HALL).build();
+    SubstitutionNeed need =
+        TimetablesResource.substitution(new Substitution(absence, "Име", 0, lesson));
+    assertThat(need.getStatus()).isEqualTo(SubstitutionNeed.StatusEnum.NEEDED);
+    assertThat(need.getWeek()).isZero();
+    assertThat(need.getStart()).isEqualTo("11:15");
+    assertThat(need.getEnd()).isEqualTo("13:00");
+  }
+
+  @Test
   void no_class_or_outside_the_term() {
     assertThat(
             TimetablesResource.substitution(new Substitution(ABSENCE, "Име", 1, null)).getStatus())
