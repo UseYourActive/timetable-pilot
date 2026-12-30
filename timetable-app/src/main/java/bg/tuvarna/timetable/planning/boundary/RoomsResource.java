@@ -7,15 +7,11 @@ import bg.tuvarna.timetable.api.RoomsApi;
 import bg.tuvarna.timetable.api.model.Room;
 import bg.tuvarna.timetable.api.model.RoomType;
 import bg.tuvarna.timetable.api.model.RoomUpdate;
-import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.CatalogRoom;
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.core.Response;
 import java.util.List;
-import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 /** The room catalog: reading, and correcting, confirming or closing one room. */
 @RolesAllowed({STAFF, ADMIN})
@@ -46,12 +42,6 @@ public class RoomsResource implements RoomsApi {
         .update(roomId, update)
         .map(RoomsResource::dto)
         .orElseThrow(() -> new NotFoundException("Няма зала " + roomId));
-  }
-
-  /** The limits of the contract are checked before {@link #updateRoom}; the reason is shown. */
-  @ServerExceptionMapper
-  public Response outOfLimits(ConstraintViolationException e) {
-    return ProblemMappers.problem(Response.Status.BAD_REQUEST, ProblemMappers.describe(e));
   }
 
   private static Room dto(CatalogRoom entry) {
