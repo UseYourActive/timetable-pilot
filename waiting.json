@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:11:18.712Z",
+  "at": "2026-12-30T14:12:19.735Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "pr",
-      "reason": "PR #962 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,962,null,null,null,null,null]",
-      "since": "2026-12-30T13:58:20.339Z"
+      "state": "[\"next\",null,null,962,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T14:12:19.735Z"
     },
     {
       "issue": 961,
@@ -221,15 +221,6 @@
       "since": "2026-12-30T14:03:35.063Z"
     },
     {
-      "issue": 968,
-      "title": "Student lookup of exams: do not rebuild every published exam schedule on each request",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T14:05:50.214Z"
-    },
-    {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
       "kind": "waits-for",
@@ -237,6 +228,15 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[960],null,null,null]",
       "since": "2026-12-30T14:04:54.491Z"
+    },
+    {
+      "issue": 970,
+      "title": "Exams by faculty number: build each published exam schedule once, so the lookup does not get slower with every session",
+      "kind": "same-file",
+      "reason": "same file as PR #967: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentExamsResourceTest.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/StudentExamsResourceTest.java\",967,null,null,null,null,null]",
+      "since": "2026-12-30T14:12:19.735Z"
     }
   ]
 }
