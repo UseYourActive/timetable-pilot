@@ -50,9 +50,9 @@ counted from the schedule and not from the rules, so the counter is the same for
 | Score | 0hard/-177soft | 0hard/-208soft |
 | Days apart for a group's exams (0, 1, … 7+) | 0, 24, 0, 0, 0, 0, 206, 4602 | 0, 34, 0, 0, 0, 0, 197, 4601 |
 
-With the rules on, the soft score is 31 points worse: the exams give way to classes, so ten more pairs (a regular exam or resit
-next to another resit) are one day apart. Both scores leave out nothing that is broken: E18 is 0 on the right and switched off on the left.
-The number of teacher clashes is what this run gave, not a goal.
+With the rules on, the soft score is 31 points worse: the exams give way to the classes, so ten more pairs of exams of one
+group are only a day apart (E13). E17 and E18 cost nothing in either score: on the left they are off, on the right nothing
+breaks them. The number of teacher clashes is what this run gave, not a goal.
 
 - **Examiners found:** 125 of 176 (71%). The other 51 fit no teacher of that file; none fits several. Their classes are not
   known, so an exam can still meet one. The file has 167 named teachers, some with only a last name.
