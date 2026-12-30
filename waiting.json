@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T23:04:17.086Z",
+  "at": "2026-12-30T23:05:06.322Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 991,
       "title": "Fix SonarQube rule shell:S7688: Use '[[' instead of '[' for conditional tests. The '[[' construct is safer and more feat",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T23:04:17.086Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T23:05:06.322Z"
     }
   ]
 }
