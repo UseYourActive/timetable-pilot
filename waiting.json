@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:32:56.493Z",
+  "at": "2026-12-30T01:33:53.240Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,13 @@
     {
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,938,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T01:32:56.493Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #938",
+      "also": [
+        "PR #938 is being changed"
+      ],
+      "state": "[\"running\",null,null,938,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T01:33:53.240Z"
     },
     {
       "issue": 897,
@@ -185,11 +187,11 @@
     {
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-30T01:32:56.493Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-30T01:33:53.240Z"
     },
     {
       "issue": 902,
