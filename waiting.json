@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:58:09.015Z",
+  "at": "2026-12-30T00:59:58.576Z",
   "limit": null,
   "tickets": [
     {
@@ -150,10 +150,10 @@
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
       "kind": "same-file",
-      "reason": "same file as ticket #896: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/LessonSpec.java`",
+      "reason": "same file as PR #936: `timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/LessonSpec.java\",null,896,null,null,null,null]",
-      "since": "2026-12-30T00:48:06.920Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint\",936,null,null,null,null,null]",
+      "since": "2026-12-30T00:59:58.576Z"
     },
     {
       "issue": 892,
@@ -203,11 +203,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #936 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-30T00:35:33.627Z"
+      "state": "[\"pr\",\"checks\",null,936,null,null,null,null,null]",
+      "since": "2026-12-30T00:59:58.576Z"
     },
     {
       "issue": 903,
