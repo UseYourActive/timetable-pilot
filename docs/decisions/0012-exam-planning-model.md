@@ -50,6 +50,7 @@ New BCE component `bg.tuvarna.timetable.exams` (built by #34, #36, #37, #39):
 | Problem fact | `ExamSession` | kind (`REGULAR`, `RESIT`), study form, first and last date, exam days, start times, minimum gap |
 | Problem fact | `ExamSlot` | date + start time (+ derived end) |
 | Problem fact | `TeacherPreference` (kind `PreferenceKind`) | teacher, dates or weekdays, time window, `PREFERRED` / `UNWANTED` / `UNAVAILABLE` |
+| Problem fact | `WeeklyClass` | one class of the weekly timetable on one exam day: start, end, room, discipline, type, teacher, and the examiners who are that teacher (#902) |
 | Shared facts | `Room`, `StudentGroup`, `Teacher` | from `planning.entity`, unchanged |
 
 ### Time grid
@@ -61,6 +62,14 @@ New BCE component `bg.tuvarna.timetable.exams` (built by #34, #36, #37, #39):
 * Default start times are **09:00, 11:00 and 13:00**, the hours of the official schedules. Start times are configurable per session.
 * An exam lasts its `durationHours` academic hours (default 2, the shortest time between two official exams in one room) and must end by
   20:00. Two exams overlap when they are on the same date and their time ranges intersect.
+
+### Weekly classes on exam days (#902)
+
+Part-time exams fall in the term. The exam solver still does not plan classes: a solved weekly timetable is turned into
+facts with a date and clock times (`WeeklyClasses`), and the rules E17 (room, hard) and E18 (examiner, soft) join them. The
+exam gives way, the class never moves. The facts exist only for the exam days, so a session outside the term is planned as
+before. Examiners are plain text, so they are matched to teachers by name (`ExaminerNames`); this can fail, so E18 is
+soft and the examiners who were not matched are listed.
 
 ### Input format
 
@@ -105,6 +114,9 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   writes an `exam-planning-finished` event to the shared outbox (`exam_schedule_id` instead of
   `timetable_id`). An exam moved by hand is saved into the same placements, raises the column
   `version` (V21) and writes such an event again (#868).
+
+* **Speed**: which exams share students depends on no planning variable, so `ExamStreams.groupPairs` finds these pairs once per
+  run with `ConstraintFactory.precompute` (#902, measured in [Q006](../quality/Q006-exam-solver-quality.md)).
 
 ### Consequences
 

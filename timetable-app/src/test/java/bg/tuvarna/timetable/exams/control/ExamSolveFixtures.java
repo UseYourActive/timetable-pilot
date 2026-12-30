@@ -61,6 +61,9 @@ final class ExamSolveFixtures {
                 bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 10),
             "exam-teacher-preferred",
             new bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting(
-                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 5)));
+                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 5),
+            "exam-teacher-weekly-class",
+            new bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting(
+                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 20)));
   }
 }
