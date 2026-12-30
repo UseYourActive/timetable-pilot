@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:59:06.641Z",
+  "at": "2026-12-30T15:01:46.604Z",
   "limit": null,
   "tickets": [
     {
@@ -168,12 +168,12 @@
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #971",
+      "reason": "running: thesis-reviewer on PR #971",
       "also": [
         "PR #971 is being changed"
       ],
-      "state": "[\"running\",null,null,971,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-30T14:59:06.641Z"
+      "state": "[\"running\",null,null,971,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-30T15:01:46.604Z"
     },
     {
       "issue": 954,
@@ -214,11 +214,11 @@
     {
       "issue": 973,
       "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
-      "kind": "pr",
-      "reason": "PR #975 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,975,null,null,null,null,null]",
-      "since": "2026-12-30T14:45:39.235Z"
+      "state": "[\"next\",null,null,975,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T15:01:46.604Z"
     },
     {
       "issue": 977,
