@@ -200,7 +200,8 @@ public class TimetablesResource implements TimetablesApi {
     if (datasetId == null) {
       throw new BadRequestException(
           ProblemMappers.problem(
-              Response.Status.BAD_REQUEST, "Посочете импорт (datasetId), чиито занятия да се търсят"));
+              Response.Status.BAD_REQUEST,
+              "Посочете импорт (datasetId), чиито занятия да се търсят"));
     }
     return timetables
         .classMatches(timetableId, datasetId)
@@ -211,8 +212,8 @@ public class TimetablesResource implements TimetablesApi {
                 .recognised(matches.recognised())
                 .added(matches.added())
                 .removed(matches.removed()))
-        .orElseThrow(() ->
-            new NotFoundException("Няма разпис " + timetableId + " или импорт " + datasetId));
+        .orElseThrow(
+            () -> new NotFoundException("Няма разпис " + timetableId + " или импорт " + datasetId));
   }
 
   static TimetableChanges changes(UUID timetableId, TimetableDiff diff) {

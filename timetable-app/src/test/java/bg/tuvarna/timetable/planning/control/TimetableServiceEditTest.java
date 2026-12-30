@@ -21,7 +21,9 @@ import bg.tuvarna.timetable.datasets.entity.ImportResult;
 import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
+import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonChange;
+import bg.tuvarna.timetable.planning.entity.LessonMatches;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.MoveResult;
@@ -44,7 +46,9 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.jspecify.annotations.Nullable;
@@ -68,6 +72,19 @@ class TimetableServiceEditTest {
 
   private static final LessonSpec DATABASES = lesson().teacher(T1).groups(B).spec();
   private static final LessonSpec NETWORKS = lesson().teacher(T2).groups(OTHER).spec();
+
+  /** Two imports with a part-time class; in the second one the ids moved on to other classes. */
+  private static final UUID BEFORE = UUID.randomUUID();
+
+  private static final UUID CORRECTED = UUID.randomUUID();
+
+  private static final LessonSpec PART_TIME = lesson().teacher(T2).groups(B).hours(3).spec();
+  private static final LessonSpec ADDED =
+      lesson().teacher(T2).groups(A).subject("Нова").id(ALGORITHMS.id()).spec();
+  private static final LessonSpec SAME_ALGORITHMS =
+      lesson().teacher(T1).groups(A).id(DATABASES.id()).spec();
+  private static final LessonSpec SAME_DATABASES =
+      lesson().teacher(T1).groups(B).id(NETWORKS.id()).spec();
 
   private static final Timeslot MONDAY = new Timeslot(DayOfWeek.MONDAY, 1);
   private static final Timeslot TUESDAY = new Timeslot(DayOfWeek.TUESDAY, 1);
@@ -358,13 +375,64 @@ class TimetableServiceEditTest {
   }
 
   @Test
-  void a_run_of_another_dataset_is_not_compared() {
-    TimetableRun run = draft(PLACES);
-    TimetableRun foreign = draft(OTHER_DATASET, PLACES);
+  void a_run_of_another_import_is_compared_by_the_content_of_its_weekly_classes() {
+    TimetableRun source = draft(BEFORE, withPartTime(PLACES, 1));
+    TimetableRun run =
+        stored(
+            CORRECTED,
+            RunStatus.SOLVED,
+            PublicationState.draft(),
+            source.id(),
+            withPartTime(
+                List.of(
+                    at(ADDED, WEDNESDAY, HALL),
+                    at(SAME_ALGORITHMS, MONDAY, HALL),
+                    at(SAME_DATABASES, FRIDAY_LATE, HALL)),
+                2));
 
-    assertThatThrownBy(() -> service.changes(run.id(), foreign.id()))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining(foreign.id() + " е за друг импорт");
+    TimetableDiff diff = service.changes(run.id(), null).orElseThrow();
+
+    assertThat(diff.against()).as("the source of the run").isEqualTo(source.id());
+    assertThat(diff.lines())
+        .extracting(LessonChange::kind, line -> line.spec().id())
+        .containsExactlyInAnyOrder(
+            tuple(LessonChange.Kind.ADDED, ADDED.id()),
+            tuple(LessonChange.Kind.MOVED, SAME_DATABASES.id()),
+            tuple(LessonChange.Kind.REMOVED, NETWORKS.id()));
+    assertThat(service.changes(run.id(), source.id())).contains(diff);
+  }
+
+  @Test
+  void a_run_whose_import_is_gone_has_no_comparison_with_one_of_another_import() {
+    TimetableRun run = draft(PLACES);
+    TimetableRun orphan = draft(OTHER_DATASET, PLACES);
+
+    assertThat(service.changes(run.id(), orphan.id())).isEmpty();
+    assertThat(service.changes(orphan.id(), run.id())).isEmpty();
+  }
+
+  @Test
+  void the_recognised_new_and_removed_classes_are_counted_before_the_start() {
+    TimetableRun run = draft(BEFORE, PLACES);
+
+    LessonMatches other = service.classMatches(run.id(), CORRECTED).orElseThrow();
+    assertThat(List.of(other.recognised(), other.added(), other.removed()))
+        .containsExactly(2, 1, 1);
+    LessonMatches same = service.classMatches(run.id(), BEFORE).orElseThrow();
+    assertThat(List.of(same.recognised(), same.added(), same.removed())).containsExactly(3, 0, 0);
+
+    assertThat(service.classMatches(UNKNOWN, CORRECTED)).isEmpty();
+    assertThat(service.classMatches(run.id(), UNKNOWN)).isEmpty();
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = RunStatus.class, names = "SOLVED", mode = EnumSource.Mode.EXCLUDE)
+  void the_classes_of_an_unfinished_run_are_not_counted(RunStatus status) {
+    TimetableRun run = stored(BEFORE, status, null, null, PLACES);
+
+    assertRefused(
+        run, () -> service.classMatches(run.id(), CORRECTED), "само от успешно завършен разпис");
+    assertThat(service.classMatches(run.id(), UNKNOWN)).isEmpty();
   }
 
   @ParameterizedTest
@@ -416,6 +484,58 @@ class TimetableServiceEditTest {
   }
 
   @Test
+  void a_run_from_another_import_begins_with_the_places_and_pins_of_the_recognised_classes() {
+    TimetableRun source =
+        draft(
+            BEFORE,
+            withPartTime(
+                List.of(
+                    pinned(ALGORITHMS, FRIDAY_LATE, HALL_2),
+                    at(DATABASES, TUESDAY, HALL),
+                    pinned(NETWORKS, WEDNESDAY, HALL)),
+                1));
+    // The only solver is busy, so the second run still shows what it begins with.
+    try (SolverManager<Timetable, UUID> oneSolver =
+        SolverManager.create(
+            SolverConfig.createFromXmlResource("solverConfig.xml"),
+            new SolverManagerConfig().withParallelSolverCount("1"))) {
+      TimetableService queued = serviceWith(oneSolver);
+      TimetableRun busy = queued.start(DATASET, 30).orElseThrow();
+
+      TimetableRun run = queued.start(CORRECTED, 30, source.id()).orElseThrow();
+
+      assertThat(run.sourceTimetableId()).isEqualTo(source.id());
+      assertThat(run.lessonCount()).isEqualTo(4);
+      assertThat(run.unassigned()).as("the new and the part-time class").isEqualTo(2);
+      Timetable start = queued.solution(run.id()).orElseThrow();
+      assertThat(Assignments.of(start))
+          .containsExactly(
+              pinned(SAME_ALGORITHMS, FRIDAY_LATE, HALL_2), at(SAME_DATABASES, TUESDAY, HALL));
+      assertThat(start.getLessons())
+          .filteredOn(lesson -> !lesson.isAssigned())
+          .hasSize(2)
+          .noneMatch(Lesson::isPinned);
+
+      queued.stop(run.id());
+      assertThat(store.runs.get(run.id()).moved()).isZero();
+      queued.stop(busy.id());
+    }
+  }
+
+  @Test
+  void a_solved_run_from_another_import_keeps_the_pinned_classes_and_counts_the_moved_ones() {
+    TimetableRun source =
+        draft(BEFORE, List.of(pinned(ALGORITHMS, FRIDAY_LATE, HALL_2), PLACES.get(1)));
+
+    TimetableRun run = service.start(CORRECTED, 1, source.id()).orElseThrow();
+    TimetableRun solved = awaitEnd(run.id());
+
+    assertThat(solved.status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(solved.moved()).isNotNull();
+    assertThat(places(run)).hasSize(4).contains(pinned(SAME_ALGORITHMS, FRIDAY_LATE, HALL_2));
+  }
+
+  @Test
   void a_solved_run_from_a_source_keeps_its_pinned_classes_and_counts_the_moved_ones() {
     Assignment pinned = pinned(ALGORITHMS, FRIDAY_LATE, HALL_2);
     // The second class has the same teacher at the same time, so the solver has to move it (R10).
@@ -436,20 +556,21 @@ class TimetableServiceEditTest {
   @Test
   void a_source_that_cannot_be_used_starts_no_run() {
     TimetableRun foreign = draft(OTHER_DATASET, PLACES);
+    TimetableRun foreignFailed = stored(BEFORE, RunStatus.FAILED, null, null, PLACES);
     TimetableRun solving = stored(DATASET, RunStatus.SOLVING, null, null, PLACES);
     TimetableRun failed = stored(DATASET, RunStatus.FAILED, null, null, PLACES);
 
     assertThat(service.start(DATASET, 1, UNKNOWN)).isEmpty();
-    assertThatThrownBy(() -> service.start(DATASET, 1, foreign.id()))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining(foreign.id() + " е за друг импорт");
-    for (TimetableRun unfinished : List.of(solving, failed)) {
+    assertThat(service.start(UNKNOWN, 1, solving.id())).isEmpty();
+    assertThat(service.start(DATASET, 1, foreign.id())).as("its import is gone").isEmpty();
+    for (TimetableRun unfinished : List.of(solving, failed, foreignFailed)) {
       assertThatThrownBy(() -> service.start(DATASET, 1, unfinished.id()))
           .isInstanceOf(EditConflictException.class)
           .hasMessageContaining("само от успешно завършен разпис");
     }
 
-    assertThat(store.runs).containsOnlyKeys(foreign.id(), solving.id(), failed.id());
+    assertThat(store.runs)
+        .containsOnlyKeys(foreign.id(), foreignFailed.id(), solving.id(), failed.id());
   }
 
   /** What is stored of a run: its row and its assignments. */
@@ -493,6 +614,14 @@ class TimetableServiceEditTest {
 
   private static Assignment pinned(LessonSpec spec, Timeslot slot, Room room) {
     return new Assignment(spec.id(), slot.day(), slot.startHour(), room.id(), true);
+  }
+
+  /** These places and the part-time class on a day of September. */
+  private static List<Assignment> withPartTime(List<Assignment> weekly, int day) {
+    LocalDate date = LocalDate.of(2026, 9, day);
+    List<Assignment> all = new ArrayList<>(weekly);
+    all.add(new Assignment(PART_TIME.id(), date.getDayOfWeek(), 2, HALL.id(), true, date));
+    return all;
   }
 
   private String scoreOf(TimetableRun run) {
@@ -578,18 +707,16 @@ class TimetableServiceEditTest {
   }
 
   private TimetableService serviceWith(SolverManager<Timetable, UUID> solvers) {
-    ImportResult dataset =
-        new ImportResult(
-            List.of(ALGORITHMS, DATABASES, NETWORKS),
-            List.of(T1, T2),
-            List.of(),
-            new ImportCounts(2, 2, 3, 3, 0, 3, 0, 0),
-            List.of(),
-            List.of(),
-            List.of());
+    List<LessonSpec> weekly = List.of(ALGORITHMS, DATABASES, NETWORKS);
+    List<LessonSpec> corrected = List.of(ADDED, SAME_ALGORITHMS, SAME_DATABASES);
+    Map<UUID, ImportResult> imports =
+        Map.of(
+            DATASET, dataset(weekly, List.of()),
+            BEFORE, dataset(weekly, List.of(PART_TIME)),
+            CORRECTED, dataset(corrected, List.of(PART_TIME)));
     return new TimetableService(
         solvers,
-        new OneDataset(DATASET, dataset),
+        new Datasets(imports),
         FixedRooms.of(List.of(HALL, HALL_2)),
         ConstraintWeights.defaults(),
         store,
@@ -600,5 +727,17 @@ class TimetableServiceEditTest {
         FixedCommitments.none(),
         PlanningMetrics.unregistered(),
         30);
+  }
+
+  private static ImportResult dataset(List<LessonSpec> weekly, List<LessonSpec> partTime) {
+    return new ImportResult(
+        weekly,
+        List.of(T1, T2),
+        List.of(),
+        new ImportCounts(2, 2, 3, 3, 0, 3, 0, 0),
+        List.of(),
+        List.of(),
+        List.of(),
+        partTime);
   }
 }

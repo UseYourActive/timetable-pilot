@@ -22,15 +22,10 @@ public final class LessonMatcher {
 
   /** What makes two classes the same; the groups of a class are sorted. */
   private record Content(
-      String teacher,
-      String subject,
-      LessonType type,
-      List<StudentGroup> groups,
-      WeekSet weeks) {
+      String teacher, String subject, LessonType type, List<StudentGroup> groups, WeekSet weeks) {
 
     static Content of(LessonSpec spec) {
-      return new Content(
-          teacherOf(spec), spec.subject(), spec.type(), spec.groups(), spec.weeks());
+      return new Content(teacherOf(spec), spec.subject(), spec.type(), spec.groups(), spec.weeks());
     }
 
     /**

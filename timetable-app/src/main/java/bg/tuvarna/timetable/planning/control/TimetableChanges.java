@@ -40,19 +40,21 @@ public final class TimetableChanges {
   public static TimetableDiff compare(
       Timetable older, Timetable newer, LessonMatches matches, UUID against) {
     Map<String, Lesson> before = new LinkedHashMap<>();
-    placed(older).forEach((id, lesson) -> {
-      if (lesson.slot().date() == null) {
-        before.put("older|" + id, lesson);
-      }
-    });
+    placed(older)
+        .forEach((id, lesson) -> {
+          if (lesson.slot().date() == null) {
+            before.put("older|" + id, lesson);
+          }
+        });
     Map<String, Lesson> after = new LinkedHashMap<>();
-    placed(newer).forEach((id, lesson) -> {
-      if (lesson.slot().date() == null) {
-        // The same id can be another class in each import, so only a pair shares its key.
-        String olderId = matches.olderId(id);
-        after.put(olderId == null ? "newer|" + id : "older|" + olderId, lesson);
-      }
-    });
+    placed(newer)
+        .forEach((id, lesson) -> {
+          if (lesson.slot().date() == null) {
+            // The same id can be another class in each import, so only a pair shares its key.
+            String olderId = matches.olderId(id);
+            after.put(olderId == null ? "newer|" + id : "older|" + olderId, lesson);
+          }
+        });
     return compare(before, after, against);
   }
 

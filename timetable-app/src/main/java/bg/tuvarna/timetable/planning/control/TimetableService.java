@@ -218,8 +218,7 @@ public class TimetableService {
     }
     Optional<LessonMatches> matches = matches(run.get().datasetId(), datasetId);
     if (matches.isPresent() && run.get().status() != RunStatus.SOLVED) {
-      throw new EditConflictException(
-          "Занятията се разпознават само от успешно завършен разпис");
+      throw new EditConflictException("Занятията се разпознават само от успешно завършен разпис");
     }
     return matches;
   }
@@ -462,10 +461,10 @@ public class TimetableService {
   }
 
   /**
-   * The classes of a solved run that differ from another solved run (F2, F14). For a run of
-   * another import the weekly classes are recognised by content and part-time ones are left out.
-   * Without {@code against} the run is compared with its source (a re-solve), else with the
-   * published timetable of its dataset; with neither, or against itself, the answer is empty.
+   * The classes of a solved run that differ from another solved run (F2, F14). For a run of another
+   * import the weekly classes are recognised by content and part-time ones are left out. Without
+   * {@code against} the run is compared with its source (a re-solve), else with the published
+   * timetable of its dataset; with neither, or against itself, the answer is empty.
    *
    * @return the comparison, or empty when the run, the other run or their dataset does not exist
    * @throws IllegalArgumentException when a run is not solved
