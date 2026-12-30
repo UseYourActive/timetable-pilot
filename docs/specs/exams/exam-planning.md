@@ -91,9 +91,11 @@ compared as written. Shared sittings, part-time studies, resits and wishes of te
   moment. A solved schedule keeps the dates, starts and rooms it was solved with: reading it (exams, violations,
   status, a student's exams) uses its stored placements and the session document only, so a non-teaching day added later
   changes nothing in it. To move its exams off such a day, staff start a new run from the old schedule with
-  `fromExamScheduleId` and publish it (see [below](#starting-from-an-earlier-schedule), #951); the other exams then mostly stay
-  where they are. An agreed date (E10) on such a day refuses every new run, because the solver may not change an agreement:
-  the 400 names all these exams, and staff correct the dates in the session file and import it again. The reasons for ignored
+  „Започни от“ on the tab „Изпити“ and publish it (see [below](#starting-from-an-earlier-schedule), #952); the other exams then
+  mostly stay where they are. An agreed date (E10) on such a day refuses every new run, because the solver may not change an agreement:
+  the 400 names all these exams, and staff correct the dates in the session file and import it again.
+  The import creates a new session: its schedule can only start from „Празен график“, so the other exams may move too, and
+  publishing it does not cancel the published schedule of the old session, which staff cancel themselves. The reasons for ignored
   wishes never name a day that is non-teaching today as the better one.
 * An exam occupies `[start, start + durationHours × 45 min + (durationHours − 1) × 15 min)`. Two exams
   overlap when they share a date and their ranges intersect.
@@ -224,7 +226,17 @@ is more than a wish.
 
 A fresh run knows nothing of an older schedule, so one day closed late gives almost every exam another date. The solver
 can start from the stored places of an earlier schedule of the same session instead (#950). Staff ask for it with the
-optional `fromExamScheduleId` of `POST /api/exam-schedules` (#951); the field on the tab „Изпити“ comes with #952.
+optional `fromExamScheduleId` of `POST /api/exam-schedules` (#951), in the client with „Започни от“ on the tab „Изпити“ (#952).
+
+When a day is closed late, staff:
+
+1. add the day under „Настройки“;
+2. choose on „Изпити“ the session and in „Започни от“ its published schedule, and press „Генерирай“;
+3. read in the solved run „Преместени изпити: N от M“ (`moved` and `exams` of the run) and the broken rules, and publish it.
+
+The field offers the published schedule and the solved drafts of the chosen session (`startSchedules` in
+`frontend/src/lib/exams.ts`); the server also accepts a cancelled one, which the client leaves out. Visitors see neither
+the field nor the number.
 
 | Source | Answer |
 | --- | --- |
@@ -386,6 +398,7 @@ On the tab „Изпити“ the button „HTML експорт“ stands beside
 | 14l | Given an unknown source, one of another session, or one that is solving or has failed, when a run starts from it, then 404, 400 or 409 says why and nothing is stored | `ExamFromScheduleResourceTest`, `ExamRunsTest` (#951) |
 | 14m | Given a finished run from a source, then its score is the sum of the entries of `GET .../violations`, the reward E12 for met preferred times included, and the `scoreBefore` of a preview | `ExamFromScheduleResourceTest`, `ExamRunsTest`, `ExamExplainerTest` (#951) |
 | 14n | Given agreed dates that were closed later, when a new run starts, then 400 names every such exam in Bulgarian, and the solved schedule still opens | `ExamProblemBuilderTest`, `ExamFromScheduleResourceTest` (#951) |
+| 14o | Given a session with solved schedules, when staff choose one in „Започни от“ and generate, then the run starts from it and, once solved, says how many exams were moved, also 0; another session or a cancelled schedule sets the field back, a refusal shows its reason, and visitors see none of it | `exams.test.ts`, `ExamsPage.test.tsx`, `frontend/e2e/exams-start-from.spec.ts`, `frontend/e2e/exams.spec.ts` (#952) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |

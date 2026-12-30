@@ -10,12 +10,14 @@ import {
   parseSessionDocument,
   proposalOptions,
   sessionFromChoice,
+  startSchedules,
   validateExam,
   withEdit,
   withTicks,
   type ExamScheduleStatus,
   type ProposedExam,
 } from './exams';
+import { formatDateTime, runLabel } from './format';
 
 const run = (over: Partial<ExamScheduleStatus>): ExamScheduleStatus => ({
   id: 'r',
@@ -46,6 +48,35 @@ describe('examStatusLabel', () => {
   it('labels a run that is not solved', () => {
     expect(examStatusLabel(run({ status: 'SOLVING' }))).toBe('Генерира се');
     expect(examStatusLabel(run({ status: 'FAILED' }))).toBe('Грешка');
+  });
+});
+
+describe('startSchedules', () => {
+  const at = (id: string, day: string, over: Partial<ExamScheduleStatus> = {}) =>
+    run({ id, createdAt: `2026-12-${day}T10:00:00Z`, publication: 'DRAFT', ...over });
+  const offered = (runs: ExamScheduleStatus[]) => startSchedules(runs, 's').map((r) => r.id);
+
+  it('offers the published schedule first, then the solved drafts, the newest first', () => {
+    const runs = [at('old', '01'), at('new', '09'), at('published', '02', { publication: 'PUBLISHED' }), at('middle', '05')];
+    expect(offered(runs)).toEqual(['published', 'new', 'middle', 'old']);
+    expect(offered([...runs].reverse())).toEqual(['published', 'new', 'middle', 'old']);
+  });
+
+  it('leaves out solving, failed and cancelled runs and those of another session', () => {
+    expect(
+      offered([
+        at('solving', '04', { status: 'SOLVING', publication: undefined }),
+        at('failed', '03', { status: 'FAILED', publication: undefined }),
+        at('cancelled', '02', { publication: 'CANCELLED' }),
+        at('other', '01', { sessionId: 'other' }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('names each by creation time, score and state', () => {
+    const published = at('p', '02', { publication: 'PUBLISHED', score: '0hard/-182soft' });
+    expect(runLabel(published)).toBe(`${formatDateTime(published.createdAt)} — 0hard/-182soft (Публикуван)`);
+    expect(runLabel(at('d', '03'))).toBe(`${formatDateTime('2026-12-03T10:00:00Z')} — без оценка (Чернова)`);
   });
 });
 

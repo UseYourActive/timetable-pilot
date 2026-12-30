@@ -27,10 +27,11 @@ import { ExamSessionForm } from '../components/ExamSessionForm';
 import { IgnoredWishes } from '../components/IgnoredWishes';
 import { PublicationActions } from '../components/PublicationActions';
 import { SecondsField } from '../components/SecondsField';
+import { StartFromField } from '../components/StartFromField';
 import { useShowMore } from '../components/ShowMore';
 import { ViolationsList } from '../components/ViolationsList';
 import { WeeklyCheck } from '../components/WeeklyCheck';
-import { describeDetail, describeError, keepNumber } from '../lib/errors';
+import { describeDetail, describeError, describeRefusal, keepNumber } from '../lib/errors';
 import {
   examStatusLabel,
   FORM_LABEL,
@@ -38,10 +39,11 @@ import {
   publishedLabel,
   sessionLabel,
   shortDate,
+  startSchedules,
   type ExamScheduleStatus,
   type ScheduledExam,
 } from '../lib/exams';
-import { progress, publicationLabel } from '../lib/format';
+import { progress, publicationLabel, runLabel } from '../lib/format';
 import { useRunDetail } from '../lib/runDetail';
 
 type Session = Schemas['ExamSessionSummary'];
@@ -135,6 +137,16 @@ export function ExamsPage({ staff }: Props) {
     keep,
   ] = useRunDetail<Detail>(failed ? undefined : runId);
   const chosenSession = sessionId || sessions?.[0]?.id || '';
+  /** The schedule the new run starts from, with the session it was chosen for; undefined starts from nothing. */
+  const [startFrom, setStartFrom] = useState<{ examScheduleId: string; sessionId: string }>();
+  const startOptions = staff ? startSchedules(runs ?? [], chosenSession) : [];
+  // Another session, or a list without the chosen schedule: back to „Празен график“, also when it is offered again later.
+  if (
+    startFrom &&
+    (startFrom.sessionId !== chosenSession || !startOptions.some((o) => o.id === startFrom.examScheduleId))
+  ) {
+    setStartFrom(undefined);
+  }
 
   useEffect(() => {
     if (!runId || runStatus === 'FAILED') return;
@@ -212,13 +224,19 @@ export function ExamsPage({ staff }: Props) {
     setStarting(true);
     try {
       const started = unwrap(
-        await api.POST('/api/exam-schedules', { body: { sessionId: chosenSession, timeLimitSeconds: seconds } }),
+        await api.POST('/api/exam-schedules', {
+          body: {
+            sessionId: chosenSession,
+            timeLimitSeconds: seconds,
+            ...(startFrom && { fromExamScheduleId: startFrom.examScheduleId }),
+          },
+        }),
       );
       setSelected(started.id);
       await refresh();
     } catch (e) {
       setStartError(
-        `Изпитният график не беше стартиран. ${describeError(e, { 404: 'Сесията не е намерена. Обновете страницата.' })}`,
+        `Изпитният график не беше стартиран. ${describeRefusal(e, { 404: 'Сесията не е намерена. Обновете страницата.' })}`,
       );
     } finally {
       setStarting(false);
@@ -334,12 +352,24 @@ export function ExamsPage({ staff }: Props) {
                   </MenuItem>
                 ))}
               </TextField>
+              <StartFromField
+                size="small"
+                emptyLabel="Празен график"
+                options={startOptions.map((o) => ({ id: o.id, label: runLabel(o) }))}
+                value={startFrom?.examScheduleId}
+                disabled={!sessions}
+                onChange={(examScheduleId) =>
+                  setStartFrom(examScheduleId ? { examScheduleId, sessionId: chosenSession } : undefined)
+                }
+              />
               <SecondsField value={seconds} onChange={setSeconds} disabled={!sessions} />
               <Button
                 type="submit"
                 variant="contained"
                 disabled={!sessions || starting || seconds === undefined}
                 startIcon={starting ? <CircularProgress size={16} color="inherit" aria-label="Стартиране" /> : <PlayArrowIcon />}
+                // The two selects give way on a narrow screen, not the button.
+                sx={{ flexShrink: 0 }}
               >
                 Генерирай
               </Button>
@@ -443,6 +473,16 @@ export function ExamsPage({ staff }: Props) {
             {staff && run.unassigned ? (
               <Alert severity="warning">Неразпределени изпити: {run.unassigned}</Alert>
             ) : null}
+            {staff && run.status === 'SOLVED' && typeof run.moved === 'number' && (
+              <div>
+                <Typography>
+                  Преместени изпити: {run.moved} от {run.exams}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Преместен е изпит с друга дата, час или зала.
+                </Typography>
+              </div>
+            )}
             {staff && violationsError && <Alert severity="error">{violationsError}</Alert>}
             {staff && violations && (
               <>

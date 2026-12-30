@@ -24,6 +24,8 @@ const GROUP_EXAMS = SESSION.exams.filter((e) =>
 
 /** The run this test started, for the visitor and the clean-up. */
 let scheduleId: string | undefined;
+/** The name under which this test imported the session. */
+let sessionName = '';
 
 const auth = () => ({ authorization: `Bearer ${staffToken()}` });
 
@@ -164,6 +166,7 @@ test.describe.serial('an exam session from the file to the visitor', () => {
     test.setTimeout(PLAN_LIMIT_MS + 60_000);
     const onlyServer = watchApi(page);
     const name = `e2e ${Date.now()}`;
+    sessionName = name;
     await loginAsStaff(page);
     await page.getByRole('tab', { name: 'Изпити' }).click();
 
@@ -271,6 +274,34 @@ test.describe.serial('an exam session from the file to the visitor', () => {
       await expectNoSeriousViolations(page);
       await onlyServer();
     });
+  });
+
+  test('staff start a new run from the published schedule and read how many exams were moved', async ({ page, request }) => {
+    test.setTimeout(PLAN_LIMIT_MS + 60_000);
+    const onlyServer = watchApi(page);
+    await loginAsStaff(page);
+    await page.getByRole('tab', { name: 'Изпити' }).click();
+    await page.getByRole('combobox', { name: 'Сесия' }).click();
+    await page.getByRole('option', { name: new RegExp(`^${sessionName} `) }).click();
+    const from = page.getByRole('combobox', { name: 'Започни от' });
+    await expect(from).toHaveText('Празен график');
+    await from.click();
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await page.getByRole('option', { name: /\(Публикуван\)$/ }).click();
+    await page.getByLabel('Време (секунди)').fill(String(PLAN_SECONDS));
+    const answer = page.waitForResponse(posted('/api/exam-schedules'));
+    await page.getByRole('button', { name: 'Генерирай' }).click();
+    const response = await answer;
+    expect(response.status(), 'POST /api/exam-schedules').toBe(202);
+    const started = (await response.json()) as Schemas['ExamScheduleStatus'];
+    expect(started.sourceExamScheduleId).toBe(scheduleId);
+    await expect(page.getByText('Графикът се генерира; показан е най-добрият досега.')).toBeVisible();
+    await expect(page.getByText(/^Преместени изпити/)).toHaveCount(0);
+    const run = await untilSolved('exam schedule', started, () => schedule(request, started.id));
+    expect(run.exams).toBe(SESSION.exams.length);
+    expect(typeof run.moved, `moved: ${run.moved}`).toBe('number');
+    await expect(page.getByText(`Преместени изпити: ${run.moved} от ${run.exams}`, { exact: true })).toBeVisible();
+    await onlyServer();
   });
 });
 
