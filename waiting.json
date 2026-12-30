@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T05:48:01.070Z",
+  "at": "2026-12-30T05:48:54.566Z",
   "limit": null,
   "tickets": [
     {
@@ -156,22 +156,13 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 903,
-      "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T05:48:01.070Z"
-    },
-    {
       "issue": 904,
       "title": "Изпити: say which weekly timetable a schedule was planned around and which examiners were not checked",
-      "kind": "waits-for",
-      "reason": "waits for ticket #903",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[903],null,null,null]",
-      "since": "2026-12-29T18:27:52.960Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T05:48:54.566Z"
     }
   ]
 }
