@@ -7,7 +7,9 @@ import static org.hamcrest.Matchers.equalTo;
 
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.SimultaneousSaves;
+import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.control.ExamStore;
+import bg.tuvarna.timetable.exams.entity.ExamMove;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.planning.control.ChangedRooms;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
@@ -32,13 +34,19 @@ import io.restassured.response.Response;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -55,7 +63,11 @@ class ExamMoveResourceTest {
 
   private static final String SCHEDULES = "/api/exam-schedules/";
 
+  /** One for each core of a CI runner. */
+  private static final int THREADS = 4;
+
   @Inject ExamStore store;
+  @Inject ExamScheduleService service;
   @Inject RoomCatalog catalog;
   @Inject AgroalDataSource dataSource;
   @Inject CalendarStore calendar;
@@ -523,6 +535,31 @@ class ExamMoveResourceTest {
     return move(id, with(body, "preview", true)).statusCode();
   }
 
+  /**
+   * Whether a preview of each move is accepted. The service answers here without HTTP, by {@link
+   * #THREADS} threads at once: a preview stores nothing, and there are more than a thousand (#964).
+   */
+  private Map<ExamMove, Boolean> accepted(UUID id, Set<ExamMove> moves) throws Exception {
+    Map<ExamMove, Future<Boolean>> answers = new LinkedHashMap<>();
+    try (ExecutorService threads = Executors.newFixedThreadPool(THREADS)) {
+      moves.forEach(move -> answers.put(move, threads.submit(() -> accepted(id, move))));
+    }
+    Map<ExamMove, Boolean> accepted = new LinkedHashMap<>();
+    for (var answer : answers.entrySet()) {
+      accepted.put(answer.getKey(), answer.getValue().get());
+    }
+    return accepted;
+  }
+
+  private boolean accepted(UUID id, ExamMove move) {
+    try {
+      assertThat(service.move(id, move, true)).as("%s", move).isPresent();
+      return true;
+    } catch (IllegalArgumentException refused) {
+      return false;
+    }
+  }
+
   @Test
   void the_places_are_exactly_what_a_move_accepts_and_asking_changes_nothing() throws Exception {
     ObjectNode document = document();
@@ -532,6 +569,7 @@ class ExamMoveResourceTest {
     String statusBefore = given().get(SCHEDULES + id).asString();
     int events = store.eventTypes(id).size();
 
+    Map<ExamMove, Boolean> expected = new LinkedHashMap<>();
     for (String exam : places.keySet()) {
       JsonPath answer = offered(id, exam);
       List<String> times = times(answer);
@@ -548,17 +586,29 @@ class ExamMoveResourceTest {
           day = day.plusDays(1)) {
         for (String start : List.of("08:00", "13:30", "18:00")) {
           String time = day + " " + start;
-          int expected = times.contains(time) && !time.equals(present) ? 200 : 400;
-          assertThat(preview(id, time(exam, day.toString(), start, 0)))
-              .as("%s at %s", exam, time)
-              .isEqualTo(expected);
+          expected.put(
+              new ExamMove(exam, day, LocalTime.parse(start), null, 0),
+              times.contains(time) && !time.equals(present));
         }
       }
       for (String room : rooms) {
-        int expected = room.equals(places.get(exam).get("roomId")) ? 400 : 200;
-        assertThat(preview(id, room(exam, room, 0))).as("%s in %s", exam, room).isEqualTo(expected);
+        expected.put(
+            new ExamMove(exam, null, null, room, 0), !room.equals(places.get(exam).get("roomId")));
       }
+      // The endpoint answers like the service: one time it accepts, and the present one refused.
+      if (!agreed) {
+        String[] free =
+            times.stream().filter(t -> !t.equals(present)).findFirst().orElseThrow().split(" ");
+        assertThat(preview(id, time(exam, free[0], free[1], 0))).as(exam).isEqualTo(200);
+      }
+      String[] now = present.split(" ");
+      assertThat(preview(id, time(exam, now[0], now[1], 0))).as(exam).isEqualTo(400);
     }
+
+    Map<ExamMove, Boolean> accepted = accepted(id, expected.keySet());
+    assertThat(accepted).hasSizeGreaterThan(places.size() * 57);
+    expected.forEach(
+        (move, offered) -> assertThat(accepted.get(move)).as("%s", move).isEqualTo(offered));
 
     assertThat(exams(id)).isEqualTo(before);
     assertThat(given().get(SCHEDULES + id).asString()).isEqualTo(statusBefore);

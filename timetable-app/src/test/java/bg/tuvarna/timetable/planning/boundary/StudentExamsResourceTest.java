@@ -7,7 +7,6 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
@@ -22,9 +21,14 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
+import bg.tuvarna.timetable.planning.control.TimetableService;
+import bg.tuvarna.timetable.planning.control.TimetableStore;
+import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
+import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.students.control.LookupLimiter;
 import bg.tuvarna.timetable.students.control.StudentExamLookup;
 import bg.tuvarna.timetable.students.entity.StudentList;
@@ -65,6 +69,8 @@ class StudentExamsResourceTest {
   @Inject ExamStore store;
   @Inject ExamCalendarFileStore calendars;
   @Inject LookupLimiter limiter;
+  @Inject TimetableStore timetableStore;
+  @Inject TimetableService timetables;
 
   private String specialty;
   private UUID datasetId;
@@ -262,22 +268,27 @@ class StudentExamsResourceTest {
   }
 
   @Test
-  void timetable_and_exam_lookups_count_against_one_limit_without_a_login() {
+  void timetable_and_exam_lookups_count_against_one_limit_without_a_login() throws Exception {
     published(fullTimeSession("ft"));
-
-    for (int i = 0; i < 30; i++) {
+    // Without a timetable of the group each lookup reads every one that earlier classes published.
+    UUID timetable = publishedTimetable();
+    try {
+      for (int i = 0; i < 30; i++) {
+        given()
+            .get("/api/students/" + FULL + (i % 2 == 0 ? "/exams" : "/timetable"))
+            .then()
+            .statusCode(200);
+      }
       given()
-          .get("/api/students/" + FULL + (i % 2 == 0 ? "/exams" : "/timetable"))
+          .get("/api/students/" + FULL + "/exams")
           .then()
-          .statusCode(not(equalTo(429)));
+          .statusCode(429)
+          .header("Retry-After", notNullValue())
+          .body("status", equalTo(429));
+      given().get("/api/students/" + FULL + "/timetable").then().statusCode(429);
+    } finally {
+      timetables.cancel(timetable);
     }
-    given()
-        .get("/api/students/" + FULL + "/exams")
-        .then()
-        .statusCode(429)
-        .header("Retry-After", notNullValue())
-        .body("status", equalTo(429));
-    given().get("/api/students/" + FULL + "/timetable").then().statusCode(429);
   }
 
   // ------------------------------------------------------------------ fixtures
@@ -414,6 +425,41 @@ class StudentExamsResourceTest {
   private UUID published(Map<String, Object> document) {
     UUID id = solved(document);
     service.publish(id, "maria");
+    return id;
+  }
+
+  /** A published weekly timetable with only the classes of the group of {@link #FULL}. */
+  private UUID publishedTimetable() throws Exception {
+    UUID id = UUID.randomUUID();
+    timetableStore.create(
+        new TimetableRun(id, datasetId, RunStatus.SOLVING, now(), null, 60, 0, 0, null, null));
+    List<Assignment> assignments =
+        timetables.assignments(id).orElseThrow().getLessons().stream()
+            .filter(lesson ->
+                lesson.getGroups().stream()
+                    .anyMatch(g ->
+                        g.cohortKey().equals(groupB.cohortKey())
+                            && g.group().equals(groupB.group())
+                            && g.subgroup().equals("а")))
+            .map(lesson -> {
+              Timeslot slot = lesson.getCandidateTimeslots().getFirst();
+              return new Assignment(
+                  lesson.getId(),
+                  slot.day(),
+                  slot.startHour(),
+                  lesson.getCandidateRooms().getFirst().id(),
+                  false,
+                  slot.date());
+            })
+            .toList();
+    timetableStore.finish(
+        id,
+        RunStatus.SOLVED,
+        now(),
+        "0hard/0soft",
+        Fixtures.mapper().writeValueAsString(assignments),
+        null);
+    timetables.publish(id);
     return id;
   }
 
