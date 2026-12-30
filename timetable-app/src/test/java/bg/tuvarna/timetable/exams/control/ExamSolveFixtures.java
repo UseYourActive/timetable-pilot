@@ -93,6 +93,6 @@ final class ExamSolveFixtures {
                 bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 20),
             "exam-keep-placement",
             new bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting(
-                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 10)));
+                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 2)));
   }
 }

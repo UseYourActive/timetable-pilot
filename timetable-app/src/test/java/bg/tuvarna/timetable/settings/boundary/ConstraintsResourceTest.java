@@ -52,7 +52,7 @@ class ConstraintsResourceTest {
 
   @Test
   void the_rule_that_keeps_exams_in_place_has_its_number_level_weight_and_description() {
-    // application.properties: timetable.constraints.exam-keep-placement.weight=10
+    // application.properties: timetable.constraints.exam-keep-placement.weight=2
     given()
         .get("/api/constraints")
         .then()
@@ -60,7 +60,7 @@ class ConstraintsResourceTest {
         .body("find { it.id == 'exam-keep-placement' }.specRule", equalTo("E19"))
         .body("find { it.id == 'exam-keep-placement' }.solver", equalTo("EXAM"))
         .body("find { it.id == 'exam-keep-placement' }.level", equalTo("SOFT"))
-        .body("find { it.id == 'exam-keep-placement' }.weight", equalTo(10))
+        .body("find { it.id == 'exam-keep-placement' }.weight", equalTo(2))
         .body(
             "find { it.id == 'exam-keep-placement' }.description",
             equalTo("Изпит, преместен от предишното си място"));
