@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T03:06:44.697Z",
+  "at": "2026-12-30T03:07:28.510Z",
   "limit": null,
   "tickets": [
     {
@@ -150,12 +150,12 @@
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #941",
+      "reason": "running: thesis-reviewer on PR #941",
       "also": [
         "PR #941 is being changed"
       ],
-      "state": "[\"running\",null,null,941,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-30T03:06:44.697Z"
+      "state": "[\"running\",null,null,941,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-30T03:07:28.510Z"
     },
     {
       "issue": 892,
@@ -197,12 +197,12 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #942",
+      "reason": "running: thesis-reviewer on PR #942",
       "also": [
         "PR #942 is being changed"
       ],
-      "state": "[\"running\",null,null,942,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-30T03:05:42.837Z"
+      "state": "[\"running\",null,null,942,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-30T03:07:28.510Z"
     }
   ]
 }
