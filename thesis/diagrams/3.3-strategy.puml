@@ -19,7 +19,7 @@ interface PlanningConstraint <<interface>> {
 class RoomConflict
 class StudentGaps
 ConstraintProvider <|.. TimetableConstraintProvider
-TimetableConstraintProvider o-- "23" PlanningConstraint
+TimetableConstraintProvider o-- "24" PlanningConstraint
 PlanningConstraint <|.. RoomConflict
 PlanningConstraint <|.. StudentGaps
 note right of TimetableConstraintProvider
