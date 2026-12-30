@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:49:30.306Z",
+  "at": "2026-12-30T14:51:23.448Z",
   "limit": null,
   "tickets": [
     {
@@ -219,13 +219,22 @@
       "since": "2026-12-30T14:45:39.235Z"
     },
     {
-      "issue": 976,
-      "title": "Nightly: the mutation job saves a Maven cache that has not run the plugin pre-fetch",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 977,
+      "title": "CI: the jobs that only restore the Maven cache never find it, because the path is written differently",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T14:47:04.493Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-30T14:51:23.448Z"
+    },
+    {
+      "issue": 978,
+      "title": "Nightly: the mutation job only restores the Maven cache, and a test checks who saves it in every workflow",
+      "kind": "waits-for",
+      "reason": "waits for ticket #973",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[973],null,null,null]",
+      "since": "2026-12-30T14:51:23.448Z"
     }
   ]
 }
