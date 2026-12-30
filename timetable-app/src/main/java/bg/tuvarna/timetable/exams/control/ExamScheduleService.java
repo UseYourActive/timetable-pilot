@@ -301,16 +301,31 @@ public class ExamScheduleService {
     return store.find(id).flatMap(this::storedSchedule);
   }
 
+  /**
+   * The stored schedule of a run with its placements only: no score and no weekly classes (#970). A
+   * new object, which only the caller has.
+   */
+  public Optional<ExamSchedule> placements(UUID id) {
+    return store
+        .find(id)
+        .flatMap(run -> document(run.sessionId()).map(input -> placements(run, input)));
+  }
+
+  private ExamSchedule placements(ExamRun run, ExamSessionInput input) {
+    ExamSchedule schedule = exams.problemToRead(input, rooms.rooms());
+    store
+        .solutionJson(run.id())
+        .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
+    return schedule;
+  }
+
   /** The stored schedule of a run as a new object, which only the caller has. */
   private Optional<ExamSchedule> storedSchedule(ExamRun run) {
     return document(run.sessionId()).map(input -> storedSchedule(run, input));
   }
 
   private ExamSchedule storedSchedule(ExamRun run, ExamSessionInput input) {
-    ExamSchedule schedule = exams.problemToRead(input, rooms.rooms());
-    store
-        .solutionJson(run.id())
-        .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
+    ExamSchedule schedule = placements(run, input);
     usedTimetable(run.id()).ifPresent(used -> schedule.setWeeklyClasses(used.weeklyClasses()));
     solutionManager.update(schedule);
     return schedule;
