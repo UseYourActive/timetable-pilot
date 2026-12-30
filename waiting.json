@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:22:51.680Z",
+  "at": "2026-12-30T16:25:07.367Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "pr",
-      "reason": "PR #982 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,982,null,null,null,null,null]",
-      "since": "2026-12-30T16:17:26.431Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T16:25:07.367Z"
     }
   ]
 }
