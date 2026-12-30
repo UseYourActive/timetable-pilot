@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:19:29.955Z",
+  "at": "2026-12-30T14:25:10.357Z",
   "limit": null,
   "tickets": [
     {
@@ -203,11 +203,11 @@
     {
       "issue": 963,
       "title": "Tests of timetable-auth: start Keycloak once per run, not twice",
-      "kind": "pr",
-      "reason": "PR #965 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,965,null,null,null,null,null]",
-      "since": "2026-12-30T14:15:37.491Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T14:25:10.357Z"
     },
     {
       "issue": 964,
