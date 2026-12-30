@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:25:50.614Z",
+  "at": "2026-12-30T16:33:44.257Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "resting",
+      "reason": "pauses after a crashed run until about 16:43 UTC",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T16:17:26.431Z"
+      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T16:33:44.257Z"
     },
     {
       "issue": 952,
@@ -167,11 +167,11 @@
     {
       "issue": 954,
       "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
-      "kind": "pr",
-      "reason": "PR #983 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,983,null,null,null,null,null]",
-      "since": "2026-12-30T16:25:50.614Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T16:33:44.257Z"
     }
   ]
 }
