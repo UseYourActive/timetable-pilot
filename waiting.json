@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T11:41:23.794Z",
+  "at": "2026-12-30T11:42:18.251Z",
   "limit": null,
   "tickets": [
     {
@@ -158,20 +158,20 @@
     {
       "issue": 949,
       "title": "Download an exam schedule as HTML in the official layout (F12)",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T11:35:52.224Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-30T11:42:18.251Z"
     },
     {
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-30T11:41:23.794Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-30T11:42:18.251Z"
     },
     {
       "issue": 951,
