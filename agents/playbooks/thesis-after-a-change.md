@@ -23,7 +23,7 @@ the text are in `thesis/rules.md`.
 8. Is something only in the API? Say that the client has no view for it yet. Does your PR add that view?
    Then remove the old „Клиентът още няма изглед…“ (third command).
 9. Read your own new sentences against the code once more. For each „само“, „всеки“, „винаги“, „запазва“, „не се“
-   look for the branch or test in which it is false, and say what the sentence next to it says about the same thing.
+   look for the branch or test in which it is false, and compare it with what the section says elsewhere.
 
 ## Commands
 ```bash
@@ -46,7 +46,7 @@ other places that the first command finds: `thesis/chapters/4.1-physical-model.m
 event keeps), `thesis/chapters/3.6-data-model.md` (why there is an event) and the state diagram
 `thesis/diagrams/3.4-state-timetable.puml`. PR #797 added a third cause and missed 3.6 again.
 
-PR #898 added `LessonCancellationsResource`: only a search for its sibling `StudentsResource` finds the list of
+PR #898 added `LessonCancellationsResource`: a search for its sibling `StudentsResource` finds the list of
 resources in `thesis/chapters/4.2-modules.md` that was now incomplete.
 
 ## Known mistakes
@@ -58,4 +58,5 @@ resources in `thesis/chapters/4.2-modules.md` that was now incomplete.
 
 ## Check
 `node tools/workspace/check.mjs` tests the listings, the schema, the range of migrations and the
-numbers of operations and of Timefold files. No check reads the prose: name in the PR summary the words you searched for and the places you corrected.
+numbers of operations and of Timefold files. No check reads the prose: name in the PR summary the words
+you searched for and the places you corrected.
