@@ -90,6 +90,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | cancelExamSchedule | POST | /api/exam-schedules/{examScheduleId}/cancel | staff |
 | moveExam | POST | /api/exam-schedules/{examScheduleId}/moves | staff |
 | listExamPlaces | GET | /api/exam-schedules/{examScheduleId}/places | staff |
+| exportExamHtml | GET | /api/exam-schedules/{examScheduleId}/export | published |
 | listExamCalendars | GET | /api/exam-schedules/{examScheduleId}/calendars | published |
 | getExamCalendar | GET | /api/exam-calendars/{calendarKey} | public |
 | importStudents | PUT | /api/datasets/{datasetId}/students | staff |

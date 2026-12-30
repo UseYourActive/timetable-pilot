@@ -280,6 +280,34 @@ each changed rule; for E12 it says how many preferred times are met. When a hard
 in the dialog. After a 409 „Зареди отново“ reads the schedule and its version again. After a save the exams, the broken
 rules and the ignored wishes are read again, also when the score is the same.
 
+## HTML export
+
+`GET /api/exam-schedules/{examScheduleId}/export` (F12, #953) returns a schedule as one HTML file laid out like the
+official exam pages (`data/umo/exams/html.tar.gz`), ready to publish or print. A published schedule is public, any other
+only for staff. The file is rendered on request, so it always shows the present places.
+
+The heading has the kind of session, the study form, the first and last day and, when the session names them, the
+academic year and the semester. Without an academic year that line is missing.
+
+| Exams | Tables | Columns |
+| --- | --- | --- |
+| Full-time, with groups | one per group (specialty, course, language, group, subgroup) | Дисциплина, Преподавател, Дата, Зала, Час |
+| Part-time, with groups | one per specialty, course and language | the same; when the schedule holds regular exams and resits, Дата, Зала, Час twice: „Редовна сесия“ and „Поправителна сесия“ |
+| Without groups | one for the whole file, a row per exam | №, Преподавател, Дата, Зала, Час |
+
+* A resit without groups takes those of its regular exam (`resitOf`). In a part-time table a resit stands in the row of
+  its regular exam; when that exam is not in the table, or already has a resit beside it, the resit has its own row. A
+  row with both names the examiners of both, each once.
+* Tables are sorted by course, specialty, language and group, with numbers compared as numbers (`1.2` before `1.10`);
+  rows by date, hour and discipline, in a part-time table by the regular date, rows without one last.
+* An exam without a slot or room is in no table. It is listed once at the end under „Неразпределени изпити“.
+* `group` and `teacher` are the exact texts of `groups` and `examiners` in `GET .../exams`; a resit without groups
+  counts for those of its regular exam. Both together narrow further, a blank value does not filter, and they apply to
+  the unplaced exams too. The columns do not depend on them. Without a match the file says „Няма изпити, отговарящи на
+  търсенето.“
+* In print a group's table stays on one page; the long table without groups breaks only between rows and repeats its header.
+* The stream (Поток) and the department of the official pages are left out, because a session document has neither.
+
 ## Requirements (EARS)
 
 | ID | Requirement |
@@ -293,6 +321,7 @@ rules and the ignored wishes are read again, also when the score is the same.
 | EX-7 | Where the input is marked synthetic, the system shall show that on every view and export of its schedule. |
 | EX-8 | When staff move one exam of a solved draft, the system shall show which rules change before saving, and shall change only that exam and, for a new time, its sitting (F2, F8, F15). |
 | EX-9 | When staff ask for the exams of a semester of an imported dataset, the system shall propose one exam per discipline and whole group with a full-time lecture, without storing anything (F8). |
+| EX-10 | When somebody who may see an exam schedule asks for its export, the system shall return it as one HTML file in the official layout, whole or for one group or examiner (F12). |
 
 ## Acceptance criteria
 
@@ -338,3 +367,6 @@ rules and the ignored wishes are read again, also when the score is the same.
 | 17b | Given a solved draft on the tab „Изпити“, when staff move one exam in the dialog, then they read the changed rules before the save, and afterwards exactly that exam has the chosen place; visitors, students and other states have no button | `ExamMoveDialog.test.tsx`, `ExamsPage.test.tsx`, `frontend/e2e/exams.spec.ts` (#870) |
 | 18 | Given the sample dataset, when staff ask for the exams of `ZIMEN`, then 104 exams are proposed, nothing is stored, and with a first and last day they are imported unchanged | `ExamProposalsTest`, `ExamProposalResourceTest` (#883) |
 | 19 | Given the proposed exams, when staff tick those of one specialty and course and give the dates, then exactly these exams become a session whose schedule is solved | `ExamProposalPicker.test.tsx`, `ExamSessionForm.test.tsx`, `frontend/e2e/exams.spec.ts` (#884) |
+| 20 | Given the official sessions with every exam placed, when they are exported, then the full-time file has 182 group tables with 537 rows, the part-time file 111 tables with 536 rows of a regular exam and its resit, and the full-time resit file one table with 198 teachers | `ExamDocumentsTest` (#953) |
+| 20a | Given a schedule, when it is exported, then each placed exam has the date, hour and room of `GET .../exams` in the table of each of its groups, also after a move by hand, and unplaced exams are listed once | `ExamExportResourceTest`, `ExamDocumentsTest`, `ExamHtmlRendererTest` (#953) |
+| 20b | Given a group, a teacher or both, when a schedule is exported, then only their exams are in the file; visitors get only published schedules | `ExamDocumentsTest`, `ExamExportResourceTest` (#953) |
