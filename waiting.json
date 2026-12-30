@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T19:26:43.972Z",
+  "at": "2026-12-30T19:30:54.414Z",
   "limit": null,
   "tickets": [
     {
@@ -150,12 +150,12 @@
       "issue": 952,
       "title": "Изпити: the field „Започни от“ and the line „Преместени изпити“",
       "kind": "running",
-      "reason": "running: designer on PR #990",
+      "reason": "running: code-reviewer on PR #990",
       "also": [
         "PR #990 is being changed"
       ],
-      "state": "[\"running\",null,null,990,null,null,null,\"designer\",null]",
-      "since": "2026-12-30T19:26:43.972Z"
+      "state": "[\"running\",null,null,990,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T19:30:54.414Z"
     }
   ]
 }
