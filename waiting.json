@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T03:38:17.009Z",
+  "at": "2026-12-30T03:39:06.598Z",
   "limit": null,
   "tickets": [
     {
@@ -165,15 +165,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T21:46:17.145Z"
-    },
-    {
-      "issue": 897,
-      "title": "Генериране: a field „Започни от“ that continues from the timetable of an older import, with the count of recognised classes",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T03:38:17.009Z"
     },
     {
       "issue": 903,
