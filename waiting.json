@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:34:28.751Z",
+  "at": "2026-12-30T16:50:12.558Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "resting",
-      "reason": "pauses after a crashed run until about 16:43 UTC",
+      "kind": "next",
+      "reason": "next: backend-developer starts to continue",
       "also": [],
-      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T16:33:44.257Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T16:50:12.558Z"
     },
     {
       "issue": 952,
