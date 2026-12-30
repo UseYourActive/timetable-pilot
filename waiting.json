@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:15:21.272Z",
+  "at": "2026-12-30T02:16:06.927Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-30T02:15:21.272Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-30T02:16:06.927Z"
     },
     {
       "issue": 892,
@@ -165,31 +165,22 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 896,
-      "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T02:15:21.272Z"
-    },
-    {
       "issue": 897,
       "title": "Генериране: a field „Започни от“ that continues from the timetable of an older import, with the count of recognised classes",
-      "kind": "waits-for",
-      "reason": "waits for ticket #896",
+      "kind": "same-file",
+      "reason": "same file as PR #940: `frontend/src/lib/format.ts`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[896],null,null,null]",
-      "since": "2026-12-29T18:16:43.076Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",940,null,null,null,null,null]",
+      "since": "2026-12-30T02:16:06.927Z"
     },
     {
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
-      "kind": "pr",
-      "reason": "PR #940 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,940,null,null,null,null,null]",
-      "since": "2026-12-30T02:11:11.031Z"
+      "state": "[\"next\",null,null,940,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T02:16:06.927Z"
     },
     {
       "issue": 903,
