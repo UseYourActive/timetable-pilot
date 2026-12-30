@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:44:10.355Z",
+  "at": "2026-12-30T15:45:38.431Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 954,
       "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #983 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-30T15:37:00.700Z"
+      "state": "[\"pr\",\"checks\",null,983,null,null,null,null,null]",
+      "since": "2026-12-30T15:45:38.431Z"
     },
     {
       "issue": 969,
