@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T11:42:18.251Z",
+  "at": "2026-12-30T11:43:10.062Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 949,
       "title": "Download an exam schedule as HTML in the official layout (F12)",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T11:42:18.251Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T11:43:10.062Z"
     },
     {
       "issue": 950,
