@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:03:35.063Z",
+  "at": "2026-12-30T14:04:54.491Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T14:03:35.063Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T14:04:54.491Z"
     },
     {
       "issue": 954,
@@ -221,22 +221,22 @@
       "since": "2026-12-30T14:03:35.063Z"
     },
     {
-      "issue": 966,
-      "title": "Quick check: run the tests that guard ci.yml when a workflow changes",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T13:59:09.034Z"
-    },
-    {
       "issue": 968,
       "title": "Student lookup of exams: do not rebuild every published exam schedule on each request",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T14:03:35.063Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-30T14:04:54.491Z"
+    },
+    {
+      "issue": 969,
+      "title": "Quick check: run every test that reads a workflow when a workflow changes",
+      "kind": "waits-for",
+      "reason": "waits for ticket #960",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[960],null,null,null]",
+      "since": "2026-12-30T14:04:54.491Z"
     }
   ]
 }
