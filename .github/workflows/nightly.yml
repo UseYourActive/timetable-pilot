@@ -4,8 +4,8 @@ on:
 permissions:
   contents: read
 jobs:
-  # All jobs of CI on main. The event is the one of this workflow, a manual run, so container, monitoring and e2e run
-  # also for files with which they have passed (#625): a fault from outside is found within a day.
+  # All jobs of CI on main. The event is the one of this workflow, a manual run, so container, monitoring, e2e and
+  # design run also for files with which they have passed (#625, #960): a fault from outside is found within a day.
   ci:
     permissions:
       contents: read

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as reuse from './reuse.mjs';
 
-const { CONTAINER, E2E, MONITORING, MUTATION, REUSED, SERVER_INSTALL } = reuse;
+const { CONTAINER, DESIGN, E2E, MONITORING, MUTATION, REUSED, SERVER_INSTALL } = reuse;
 // The mutation tests.
 const fingerprint = (tree, yaml) => reuse.fingerprint(MUTATION, tree, yaml);
 const relevantCi = (yaml) => reuse.relevantText(MUTATION, yaml);
@@ -93,16 +93,16 @@ test('the real repository has a fingerprint, and no name in quotes', () => {
   assert.match(reuse.treeOfHead(), /\tthesis\/chapters\/Б-manual\.md\n/, 'a quoted name would fit no pattern and count as read');
 });
 
-// The jobs that start the whole stack (#625): container, monitoring and e2e.
-const STACK = [CONTAINER, MONITORING, E2E];
+// The jobs that start the whole stack: container, monitoring and e2e (#625), design (#960).
+const STACK = [CONTAINER, MONITORING, E2E, DESIGN];
 const printsOf = (more = [], yaml = ci) => STACK.map((check) => reuse.fingerprint(check, tree(...more), yaml));
 const stackBase = printsOf();
 /** The names of the stack jobs whose fingerprint differs from the one of the unchanged files. */
 const changedBy = (more, yaml) => STACK.filter((_, i) => printsOf(more, yaml)[i] !== stackBase[i]).map((check) => check.name);
-const ALL_THREE = ['container', 'monitoring', 'e2e'];
+const ALL_STACK = ['container', 'monitoring', 'e2e', 'design'];
 const ciJob = (name) => ci.match(new RegExp(`\\n {2}${name}:\\n[\\s\\S]*?(?=\\n {2}[\\w-]+:\\n)`))[0];
 
-test('a changed document keeps the fingerprints of container, monitoring and e2e', () => {
+test('a changed document keeps the fingerprints of container, monitoring, e2e and design', () => {
   for (const path of ['docs/spec.md', 'docs/agents/README.md', 'README.md', 'thesis/chapters/Б-manual.md', 'site/index.md', 'agents/roles/tester.md',
     'tools/orchestrator/run.mjs', '.github/workflows/nightly.yml']) {
     assert.deepEqual(changedBy([file(path)]), [], path);
@@ -110,16 +110,24 @@ test('a changed document keeps the fingerprints of container, monitoring and e2e
   }
 });
 
-test('whatever container, monitoring and e2e read gives each of them another fingerprint', () => {
+test('whatever container, monitoring, e2e and design read gives each of them another fingerprint', () => {
   const modules = ['api', 'render', 'requests', 'app', 'export', 'auth', 'it'].map((name) => `timetable-${name}/src/main/java/B.java`);
   for (const path of [...modules, 'frontend/src/App.tsx', 'frontend/e2e/main-path.e2e.ts', 'keycloak/realm/timetable-realm.json', 'data/ai-sit.json', 'compose.yaml',
-    'compose.ci.yaml', 'monitoring/loki/loki.yaml', 'scripts/smoke.ps1', 'tools/ci/reuse.mjs', 'something-new/a.txt', 'new.yaml']) {
-    assert.deepEqual(changedBy([file(path)]), ALL_THREE, path);
+    'compose.ci.yaml', '.nvmrc', 'monitoring/loki/loki.yaml', 'scripts/smoke.ps1', 'tools/ci/reuse.mjs', 'something-new/a.txt', 'new.yaml']) {
+    assert.deepEqual(changedBy([file(path)]), ALL_STACK, path);
     const [one, other] = [printsOf([file(path)]), printsOf([file(path, 'b')])];
     for (const i of STACK.keys()) assert.notEqual(one[i], other[i], `${path}: other content (${STACK[i].name})`);
   }
   for (const check of STACK) {
     assert.notEqual(reuse.fingerprint(check, file('pom.xml'), ci), reuse.fingerprint(check, file('pom.xml', 'b'), ci), 'pom.xml');
+  }
+});
+
+test('the tools of the browser tests count for e2e and design, those of the scan for design only (#960)', () => {
+  assert.deepEqual(changedBy([file('tools/e2e/stack.mjs')]), ['e2e', 'design']);
+  for (const path of ['tools/design/rules.mjs', 'tools/design/something-new.mjs']) assert.deepEqual(changedBy([file(path)]), ['design'], path);
+  for (const path of ['tools/e2e/stack.mjs', 'tools/design/rules.mjs']) {
+    assert.notEqual(reuse.fingerprint(DESIGN, tree(file(path)), ci), reuse.fingerprint(DESIGN, tree(file(path, 'b')), ci), `${path}: other content`);
   }
 });
 
@@ -130,7 +138,7 @@ test('the text of one of these jobs in ci.yml counts for this job only, the line
     assert.notEqual(changed, ci);
     assert.deepEqual(changedBy([], changed), [name]);
   }
-  assert.deepEqual(changedBy([], ci.replace('permissions:\n', 'env:\n  MAVEN_ARGS: -q\npermissions:\n')), ALL_THREE);
+  assert.deepEqual(changedBy([], ci.replace('permissions:\n', 'env:\n  MAVEN_ARGS: -q\npermissions:\n')), ALL_STACK);
   assert.deepEqual(changedBy([], ci.replace('  docs:\n', '  new-job:\n    runs-on: ubuntu-latest\n  docs:\n')), []);
 });
 
@@ -141,17 +149,19 @@ const readRepo = (path) => {
     return null;
   }
 };
-/** Every script of tools/ and scripts/ that the jobs of a check call, also through another script; tests are not called. */
+/** Every script of tools/ and scripts/ that the jobs of a check call, also through another script or npm. Only a job itself runs a test. */
 function scriptsOf(check, yaml) {
   const found = new Set();
+  const npm = JSON.parse(readRepo('frontend/package.json')).scripts;
   const visit = (text, from) => {
     // The help of a PowerShell script, <# ... #>, names commands without calling them.
     const code = text.replace(/^<#[\s\S]*?^#>/gm, '').split('\n').filter((l) => !/^\s*(#|\/\/|\*)/.test(l)).join('\n');
-    const named = [...code.matchAll(/(?:tools|scripts)\/[\w./-]+\.(?:mjs|sh|ps1)/g)].map((m) => m[0]);
+    const viaNpm = [...code.matchAll(/npm run ([\w:-]+)/g)].map((m) => npm[m[1]] ?? '').join('\n');
+    const named = [...`${code}\n${viaNpm}`.matchAll(/(?:tools|scripts)\/[\w./-]+\.(?:mjs|sh|ps1)/g)].map((m) => m[0]);
     const beside = [...code.matchAll(/(?:from '\.\/|import\('\.\/|\$PSScriptRoot\/)([\w./-]+)/g)].map((m) => posix.join(posix.dirname(from), m[1]));
     const above = [...code.matchAll(/from '(\.\.\/[\w./-]+)'/g)].map((m) => posix.join(posix.dirname(from), m[1]));
     for (const path of [...named, ...beside, ...above]) {
-      if (found.has(path) || path.endsWith('.test.mjs')) continue;
+      if (found.has(path) || (from !== 'ci.yml' && path.endsWith('.test.mjs'))) continue;
       const script = readRepo(path);
       if (script === null) continue;
       found.add(path);
@@ -163,11 +173,12 @@ function scriptsOf(check, yaml) {
 }
 const uncounted = (check, yaml) => scriptsOf(check, yaml).filter((path) => reuse.fingerprint(check, tree(file(path)), yaml) === reuse.fingerprint(check, tree(), yaml));
 
-test('every script that container, monitoring or e2e calls, also through another script, counts for it', () => {
+test('every script that container, monitoring, e2e or design calls, also through another script, counts for it', () => {
   const expected = {
     container: ['tools/ci/changes.mjs', 'tools/ci/paths.mjs', 'tools/ci/background.sh', 'tools/ci/maven-plugins.sh', 'tools/ci/trivy-libs.sh', 'scripts/smoke.ps1', 'scripts/_lib.ps1'],
     monitoring: ['tools/ci/background.sh', 'scripts/smoke.ps1', 'tools/monitoring/alert-status.mjs', 'tools/monitoring/dashboards.mjs'],
     e2e: ['tools/ci/maven-plugins.sh', 'tools/e2e/stack.mjs'],
+    design: ['tools/ci/maven-plugins.sh', 'tools/design/planted.test.mjs', 'tools/design/report.mjs', 'tools/design/rules.mjs', 'tools/design/scan.mjs', 'tools/e2e/stack.mjs'],
   };
   for (const check of STACK) {
     const scripts = scriptsOf(check, ci);
@@ -188,6 +199,7 @@ test('the marker of each of these jobs is stored after its last step, only when 
     const steps = job.split(/\n(?= {6}- )/).slice(1);
     const last = steps.at(-1);
     assert.match(last, /uses: actions\/upload-artifact@/, name);
+    if (name === 'design') assert.ok(steps.findIndex((s) => s.startsWith('      - name: Gate')) === steps.length - 3, 'only its text file is written between the gate and the marker');
     assert.ok(last.includes(`name: '${name}-passed-\${{ needs.changes.outputs.${name}-inputs }}'`), last);
     assert.match(last, /retention-days: 7,/);
     // Without a condition a step runs only when every step before it succeeded and the run was not cancelled.
@@ -198,43 +210,45 @@ test('the marker of each of these jobs is stored after its last step, only when 
   }
 });
 
-const chosenAll = { backend: true, container: true, monitoring: true, e2e: true, mutation: true };
+const chosenAll = { backend: true, container: true, monitoring: true, e2e: true, design: true, mutation: true };
 const leave = (event, chosen, hasPassed) => reuse.leaveOut(event, chosen, { printOf: (check) => `print-${check.name}`, hasPassed });
 
 test('a pull request and main leave out what has passed, and run what has not or is not known', async () => {
   for (const event of ['pull_request', 'push']) {
     const passed = await leave(event, chosenAll, async (check, print) => print === `print-${check.name}`);
-    assert.deepEqual(passed.chosen, { backend: true, container: false, monitoring: false, e2e: false, mutation: false }, event);
+    assert.deepEqual(passed.chosen, { backend: true, container: false, monitoring: false, e2e: false, design: false, mutation: false }, event);
     assert.deepEqual((await leave(event, chosenAll, async () => false)).chosen, chosenAll, event);
-    assert.deepEqual((await leave(event, chosenAll, async (check) => check === E2E)).chosen, { ...chosenAll, e2e: false }, event);
+    for (const one of [E2E, DESIGN]) {
+      assert.deepEqual((await leave(event, chosenAll, async (check) => check === one)).chosen, { ...chosenAll, [one.name]: false }, `${event}: ${one.name}`);
+    }
   }
 });
 
-test('expired, from a fork or no answer from GitHub: the three jobs run', async () => {
+test('expired, from a fork or no answer from GitHub: the stack jobs run', async () => {
   const artifact = (name, extra) => ({ name, expired: false, workflow_run: { repository_id: 1, head_repository_id: 1 }, ...extra });
   const answered = async (get) => {
     const { chosen } = await leave('push', chosenAll, (check, print) => reuse.passedBefore(check, print, { repository: 'a/b', token: 't', get }));
-    return ALL_THREE.filter((name) => chosen[name]);
+    return ALL_STACK.filter((name) => chosen[name]);
   };
   const listing = (extra) => async (url) => ({ ok: true, json: async () => ({ artifacts: [artifact(new URL(url).searchParams.get('name'), extra)] }) });
   assert.deepEqual(await answered(listing({})), [], 'a valid marker leaves them out');
-  assert.deepEqual(await answered(listing({ expired: true })), ALL_THREE);
-  assert.deepEqual(await answered(listing({ workflow_run: { repository_id: 1, head_repository_id: 2 } })), ALL_THREE);
-  assert.deepEqual(await answered(async () => ({ ok: false })), ALL_THREE);
-  assert.deepEqual(await answered(async () => { throw new Error('no network'); }), ALL_THREE);
+  assert.deepEqual(await answered(listing({ expired: true })), ALL_STACK);
+  assert.deepEqual(await answered(listing({ workflow_run: { repository_id: 1, head_repository_id: 2 } })), ALL_STACK);
+  assert.deepEqual(await answered(async () => ({ ok: false })), ALL_STACK);
+  assert.deepEqual(await answered(async () => { throw new Error('no network'); }), ALL_STACK);
 });
 
-test('a manual run runs the three jobs whatever the markers say, and still names their fingerprints', async () => {
+test('a manual run runs the stack jobs whatever the markers say, and still names their fingerprints', async () => {
   const { chosen, prints } = await leave('workflow_dispatch', chosenAll, async () => true);
   assert.deepEqual(chosen, { ...chosenAll, mutation: false });
-  assert.deepEqual(prints, { container: 'print-container', monitoring: 'print-monitoring', e2e: 'print-e2e', mutation: 'print-mutation' });
+  assert.deepEqual(prints, { container: 'print-container', monitoring: 'print-monitoring', e2e: 'print-e2e', design: 'print-design', mutation: 'print-mutation' });
 });
 
 test('a job that the changed files leave out stays out, without a question to GitHub', async () => {
   const none = Object.fromEntries(Object.keys(chosenAll).map((job) => [job, false]));
   const { chosen, prints } = await leave('pull_request', none, async () => assert.fail('asked'));
   assert.deepEqual(chosen, none);
-  assert.deepEqual(Object.values(prints), ['', '', '', '']);
+  assert.deepEqual(Object.values(prints), ['', '', '', '', '']);
 });
 
 test('the nightly runs ci.yml as the manual run that it is itself', () => {

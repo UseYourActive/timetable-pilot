@@ -74,13 +74,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(files.join('\n'));
   }
   // The same files have passed a check before: its result stands (reuse.mjs).
-  const { chosen, prints } = await leaveOut(EVENT, chosenFor(EVENT, files), {
+  const design = files.length ? designChanged(files) : true;
+  const { chosen, prints } = await leaveOut(EVENT, { ...chosenFor(EVENT, files), design }, {
     hasPassed: (check, print) => passedBefore(check, print, { repository: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN }),
   });
   for (const { name, title } of REUSED) if (prints[name] && !chosen[name]) console.log(`${title} passed before with exactly these files: ${prints[name]}`);
   const alerts = files.length ? alertsChanged(files) : true;
-  const design = files.length ? designChanged(files) : true;
-  const lines = [...Object.entries(chosen).map(([job, run]) => `${job}=${run}`), `alerts=${alerts}`, `design=${design}`,
+  const lines = [...Object.entries(chosen).map(([job, run]) => `${job}=${run}`), `alerts=${alerts}`,
     `sonar-github=${sonarGithub(chosen, files)}`,
     ...Object.entries(prints).map(([name, print]) => `${name}-inputs=${print}`)];
   console.log(lines.join('\n'));
