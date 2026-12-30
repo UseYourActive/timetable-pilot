@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:23:48.122Z",
+  "at": "2026-12-30T18:31:50.957Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #985",
-      "also": [
-        "PR #985 is being changed"
-      ],
-      "state": "[\"running\",null,null,985,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T18:23:48.122Z"
+      "kind": "pr",
+      "reason": "PR #985 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,985,null,null,null,null,null]",
+      "since": "2026-12-30T18:31:50.957Z"
     },
     {
       "issue": 952,
@@ -174,6 +172,15 @@
       "also": [],
       "state": "[\"pr\",\"checks\",null,988,null,null,null,null,null]",
       "since": "2026-12-30T18:20:23.715Z"
+    },
+    {
+      "issue": 989,
+      "title": "ci(maven): fetch the plugin of the black-box tests before the build",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-30T18:31:50.957Z"
     }
   ]
 }
