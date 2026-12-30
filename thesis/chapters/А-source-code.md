@@ -18,7 +18,7 @@ Listing: Общият интерфейс на правилата, `PlanningConst
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/PlanningConstraint.java from="public interface PlanningConstraint {" to="return false;"
 ```
 
-Класът от @lst:app-provider събира правилата. Той не съдържа нито едно правило, а ги намира чрез `ServiceLoader` по списъка във файла `META-INF/services`. Затова новото правило е нов клас и един нов ред в този файл, без промяна в съществуващ клас. Конструкторът отказва две правила с едно и също име, а методът `define` проверява, че потокът носи името на своето правило, защото по това име конфигурацията задава теглото, а обяснението на нарушенията показва правилото.
+Класът от @lst:app-provider събира правилата. Той не съдържа нито едно правило, а ги намира чрез `ServiceLoader` по списъка във файла `META-INF/services`. Затова новото правило е нов клас, един нов ред в този файл и, за вградено правило, запис в изброяването `Rule` или `ExamRule`, без промяна в съществуващ клас на правило. Конструкторът отказва две правила с едно и също име, а методът `define` проверява, че потокът носи името на своето правило, защото по това име конфигурацията задава теглото, а обяснението на нарушенията показва правилото.
 
 Listing: Събирането на правилата, `TimetableConstraintProvider.java` {#lst:app-provider}
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/TimetableConstraintProvider.java from="public class TimetableConstraintProvider" to="return built;"
