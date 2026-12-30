@@ -135,6 +135,8 @@ seats); soft penalties are multiplied by the weight.
 | E14 | `exam-teacher-daily-load` | An examiner has at most one exam per day | SOFT | 3 | each extra exam |
 | E15 | `exam-early-finish` | Prefer earlier exam days, so the last days stay free for rescheduling | SOFT | 1 | exam day index |
 | E16 | `exam-resit-after-regular` | A resit (`kind: RESIT`, `resitOf`) planned with its regular exam comes on a later day | HARD | 1 | days too early, plus 1 |
+| E17 | `exam-room-weekly-class` | The room of an exam has no weekly class at that time (#902) | HARD | 1 | overlapping minutes ÷ 15, rounded up, per exam and class |
+| E18 | `exam-teacher-weekly-class` | An examiner does not teach at that time (#902) | SOFT | 20 | each sitting × class |
 
 Notes:
 
@@ -168,6 +170,34 @@ Notes:
   `timetable.exams.min-days-between.<full-time|part-time>.<regular|resit>` (defaults 4 and 1);
   `session.minDaysBetween` overrides them for one session.
 
+## Weekly classes on exam days
+
+Part-time exams are held during the term, while the classes of the full-time students go on. For E17 and E18 the problem
+holds one fact `WeeklyClass` per class and exam day: start, end, room, discipline, type, the teacher's name and the
+examiners of the session who are that teacher. `WeeklyClasses.of(timetable, termStart, session)` makes them from a solved
+weekly timetable (#902). Runs started in the application do not pass a timetable yet (#903), so both rules find nothing there.
+
+* Only the exam days of the session count, and only classes with a time and a room.
+* A weekly class is held on a date when the weekday fits and its weeks contain the teaching week of the date (week 1 is
+  the Monday-to-Sunday week of the term start). Dates before the term or after the last week of the class give nothing, so
+  a session after the term has no such facts and keeps its score.
+* A part-time class is held on its own date only, inside or outside the term, with the hours of the part-time grid.
+* E17 waits for the room; E18 counts from the slot alone, and a sitting in several rooms once. An exam fixed in an
+  occupied room (E10) stays there and E17 reports it.
+
+Exams name examiners with titles and initials, perfokartas name teachers in full. `ExaminerNames` compares them without
+upper and lower case and without the leading words that begin with a small letter („гл.ас.“, „д-р“):
+
+1. The same whole name wins, so „Св. Димитрова“ is not „С. Димитрова“ when both teach.
+2. Otherwise the last names must be equal and the first names must fit: the same word, or an initial that is the beginning
+   of the other („Св.“ fits „СВЕТЛАНА“). Middle names are compared in the same way when both names have one. Two full
+   first names that differ are two people.
+3. Nobody fits: the examiner is `NOT_FOUND`. Several teachers fit: `AMBIGUOUS`, and none of them is counted. Both are
+   listed once in `WeeklyClasses.unchecked`; a name without a first name fits only the same name.
+
+E18 is soft because a name with an initial can be the wrong person. It costs twice an unwanted hour, because an own class
+is more than a wish.
+
 ## Moving an exam by hand
 
 `POST /api/exam-schedules/{examScheduleId}/moves` (staff and admin, #868) moves one exam (`examId`) of a solved draft
@@ -189,7 +219,7 @@ No other exam moves, except those of the sitting:
 | A closed room (#891) | — |
 | A room outside the exam's candidates: wrong type, not in `rooms[]`, or too small while others seat the students | E6, E7 |
 
-Every other rule (E2–E5, E8, E11–E14, E16) is only reported, so staff decide. E12 is a reward: its `matches` are wishes
+Every other rule (E2–E5, E8, E11–E14, E16–E18) is only reported, so staff decide. E12 is a reward: its `matches` are wishes
 that are met, so it comes with `reward: true` and is `worse` when there are fewer of them.
 
 A preview and a save are both 409 when the run is not a solved draft (solving, failed, published, cancelled) or when
@@ -246,6 +276,9 @@ rules and the ignored wishes are read again, also when the score is the same.
 | 12 | The synthetic example is marked synthetic and consistent with this spec | `ExamSessionExampleTest` (#33, done) |
 | 13 | Given the official full-time session (438 sittings), when it is solved for 60 s, then 0 hard, every exam placed and no two exams of a group under 4 days apart | `OfficialExamSessionSolveTest` (#34) |
 | 14 | Given a resit planned before or on the day of its regular exam, then E16 is a hard violation | `ExamRulesTest.E16_ResitAfterRegular` (#34) |
+| 14a | Given a weekly class in the room of an exam at an overlapping hour, then E17 is a hard violation, and the solver takes a free room when there is one | `ExamRulesTest.E17_RoomWeeklyClass`, `ExamServiceTest` (#902) |
+| 14b | Given an exam during a class of an examiner, then E18 costs 20 soft points once per sitting | `ExamRulesTest.E18_TeacherWeeklyClass` (#902) |
+| 14c | Given a weekly timetable and a session, then each class is a fact on exactly the exam days it is held on, and examiners who cannot be matched are listed with the reason | `WeeklyClassesTest`, `ExaminerNamesTest` (#902) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |
