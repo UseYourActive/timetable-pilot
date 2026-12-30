@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:25:46.646Z",
+  "at": "2026-12-30T15:30:17.264Z",
   "limit": null,
   "tickets": [
     {
@@ -212,11 +212,11 @@
     {
       "issue": 978,
       "title": "Nightly: the mutation job only restores the Maven cache, and a test checks who saves it in every workflow",
-      "kind": "running",
-      "reason": "running: debugger",
+      "kind": "pr",
+      "reason": "PR #981 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-30T15:25:46.646Z"
+      "state": "[\"pr\",\"checks\",null,981,null,null,null,null,null]",
+      "since": "2026-12-30T15:30:17.264Z"
     }
   ]
 }
