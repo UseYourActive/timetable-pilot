@@ -51,6 +51,10 @@ class ExamFromScheduleResourceTest {
 
   /** Five exams of one group in two weeks; each one may have an agreed place. */
   private static UUID session(Map<Integer, String> fixed) {
+    return session(fixed, "");
+  }
+
+  private static UUID session(Map<Integer, String> fixed, String preferences) {
     String exams =
         IntStream.rangeClosed(1, 5)
             .mapToObj(i ->
@@ -63,9 +67,9 @@ class ExamFromScheduleResourceTest {
     String document =
         """
         {"synthetic": true, "session": {"kind": "REGULAR", "studyForm": "FULL_TIME",
-         "firstDay": "2027-03-08", "lastDay": "2027-03-19", "minDaysBetween": 1}, "exams": [%s]}
+         "firstDay": "2027-03-08", "lastDay": "2027-03-19", "minDaysBetween": 1}, "exams": [%s]%s}
         """
-            .formatted(exams);
+            .formatted(exams, preferences);
     return UUID.fromString(
         given()
             .contentType(ContentType.JSON)
@@ -184,7 +188,30 @@ class ExamFromScheduleResourceTest {
     }
   }
 
-  /** The score is the sum of the violations, and a preview starts from the same score. */
+  @Test
+  void a_met_preferred_time_is_a_reward_in_the_explanation_of_a_run_from_a_source()
+      throws Exception {
+    String days = "\"MONDAY\", \"TUESDAY\", \"WEDNESDAY\", \"THURSDAY\", \"FRIDAY\"";
+    UUID session =
+        session(
+            Map.of(),
+            ", \"preferences\": [{\"teacher\": \"T1\", \"kind\": \"PREFERRED\", \"weekdays\": [%s]}]"
+                .formatted(days));
+
+    UUID id = solved(session, solved(session, null));
+
+    List<Map<String, Object>> entries =
+        given().get(SCHEDULES + id + "/violations").then().statusCode(200).extract().path("$");
+    assertThat(entries.getLast())
+        .containsEntry("rule", "E12")
+        .containsEntry("reward", true)
+        .containsEntry("hard", false)
+        .containsEntry("matches", 1)
+        .containsEntry("score", "5soft");
+    assertScoreIsExplained(id);
+  }
+
+  /** The score is the sum of the entries of the explanation, and a preview starts from the same score. */
   private static void assertScoreIsExplained(UUID id) {
     String score = (String) status(id).get("score");
     List<String> parts =

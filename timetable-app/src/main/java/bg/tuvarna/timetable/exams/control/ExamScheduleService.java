@@ -439,7 +439,7 @@ public class ExamScheduleService {
         schedule, examId, ExamMoves.Agreed.of(input), exams.nonTeachingDays(schedule));
   }
 
-  /** The rules a run's schedule breaks, hard ones first (F15). */
+  /** The rules that make up the score of a run's schedule, broken hard ones first (F15). */
   public Optional<List<ExamViolation>> violations(UUID id) {
     return schedule(id).map(exams::explain);
   }

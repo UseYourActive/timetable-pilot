@@ -159,8 +159,9 @@ Notes:
   it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), the
   solver missed a better slot within its time limit, or the teacher has no exam in this session (#532). Staff see the
   list on the tab „Изпити“ below the exams under „Неспазени желания на преподаватели“ once the chosen run is solved, with a warning that
-  names the teachers without an exam (#551). Met preferred times are not listed as
-  violations.
+  names the teachers without an exam (#551). Met preferred times are not
+  ignored wishes: `GET .../violations` lists them last, as E12 with `reward: true` and positive points, so that its entries
+  add up to the score (#951). The client shows them as „спазено желание“, not as a broken rule.
 * Working out the reasons takes almost a second per wish on a real session, so it stops after
   `timetable.exams.ignored-wishes.time-limit` (default `PT10S`, checked before each wish) or 50 wishes. The wishes left are
   still listed, with the reason that they were not checked (#550).
@@ -255,7 +256,7 @@ rooms already count. It never adds a candidate (`apply`, which reads a stored sc
   not placed are not counted.
 * In a fresh run no exam has a start, so E19 matches nothing.
 * The live score of a solving run contains the points of E19, the stored score of a finished one does not: a stored schedule
-  does not know its start, so the score stays the sum of its violations and can be compared with that of a fresh run.
+  does not know its start, so the score stays the sum of the entries of `GET .../violations` (violations and the reward E12) and can be compared with that of a fresh run.
 * The weight is measured on the official session with one day closed: [Q006](../../quality/Q006-exam-solver-quality.md).
 
 ## Moving an exam by hand
@@ -377,9 +378,9 @@ academic year and the semester. Without an academic year that line is missing.
 | 14h | Given an earlier schedule of the session, when a run starts from it, then each exam starts at its old place if that is still allowed, else without one, and an agreed slot stays | `ExamPlacementsTest` (#950) |
 | 14i | Given an exam that left its date, hour or room, then E19 costs its weight once, and nothing without a start or when it is `OFF` | `ExamRulesTest.E19_KeepPlacement`, `ExamConstraintWeightsTest` (#950) |
 | 14j | Given a small session with one day closed, when it is solved from the old places, then only the exams of that day get another date or hour | `ExamServiceTest`; the official session is measured in Q006 (#950) |
-| 14k | Given a published schedule with a day or room closed since, when a run starts from it, then no exam is there, the source stays the same and `moved` is the number of exams whose date, start or room differs | `ExamFromScheduleResourceTest`, `ExamRunsTest` (#951) |
+| 14k | Given a published schedule with a day or room closed since, when a run starts from it, then no exam is there, the source stays the same and `moved` is the number of exams placed in the source whose date, start or room differs | `ExamFromScheduleResourceTest`, `ExamRunsTest` (#951) |
 | 14l | Given an unknown source, one of another session, or one that is solving or has failed, when a run starts from it, then 404, 400 or 409 says why and nothing is stored | `ExamFromScheduleResourceTest`, `ExamRunsTest` (#951) |
-| 14m | Given a finished run from a source, then its score is the sum of its violations and the `scoreBefore` of a preview | `ExamFromScheduleResourceTest`, `ExamRunsTest` (#951) |
+| 14m | Given a finished run from a source, then its score is the sum of the entries of `GET .../violations`, the reward E12 for met preferred times included, and the `scoreBefore` of a preview | `ExamFromScheduleResourceTest`, `ExamRunsTest`, `ExamExplainerTest` (#951) |
 | 14n | Given agreed dates that were closed later, when a new run starts, then 400 names every such exam in Bulgarian, and the solved schedule still opens | `ExamProblemBuilderTest`, `ExamFromScheduleResourceTest` (#951) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |

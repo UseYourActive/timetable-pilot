@@ -388,6 +388,7 @@ public class ExamSchedulesResource implements ExamsApi {
         .hard(v.hard())
         .matches(v.matches())
         .score(v.score())
+        .reward(v.reward())
         .examples(v.examples());
   }
 

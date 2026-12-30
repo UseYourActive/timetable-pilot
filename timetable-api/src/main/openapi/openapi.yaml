@@ -1318,7 +1318,9 @@ paths:
         - $ref: '#/components/parameters/ExamScheduleId'
       responses:
         '200':
-          description: One entry per exam rule with a non-zero score
+          description: >-
+            One entry per exam rule with a non-zero score, so the scores add up to the score of the run;
+            preferred times that are met (E12) come last, with reward true
           content:
             application/json:
               schema:
@@ -3071,7 +3073,9 @@ components:
             $ref: '#/components/schemas/RuleChange'
         violations:
           type: array
-          description: Every rule the timetable or exam schedule breaks after the move, hard ones first
+          description: >-
+            Every rule the timetable or exam schedule breaks after the move, hard ones first; for an exam
+            schedule also the preferred times that are met (E12), last and with reward true
           items:
             $ref: '#/components/schemas/ConstraintViolation'
     RuleChange:
@@ -3121,6 +3125,11 @@ components:
           type: integer
         score:
           type: string
+        reward:
+          type: boolean
+          description: >-
+            True when the matches count wishes that are met (E12) and the score is positive, not
+            violations; left out or false for every other rule
         examples:
           type: array
           items:

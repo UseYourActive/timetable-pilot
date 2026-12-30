@@ -118,7 +118,8 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   the [exam spec](../specs/exams/exam-planning.md). The score type is `HardSoftScore`, as for the
   weekly timetable.
 * **Explanation**: `ExamExplainer` turns the exam score analysis into `ExamViolation`s (rule, level,
-  count, score, example exams; hard first), the same format as the weekly `ViolationExplainer`
+  count, score, example exams; hard first, the reward E12 for met preferred times last, so that the entries add up to the
+  score, #951), the same format as the weekly `ViolationExplainer`
   (Q002). Making `ViolationExplainer` generic was dropped: its examples describe lessons, and the
   shared part is a few lines of sorting.
 * **Storage** follows [ADR 0003](0003-store-assignments-not-solutions.md): the input document as
@@ -134,7 +135,7 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   A run started from another schedule keeps it in `source_exam_schedule_id` (set to NULL when that one is deleted) and, once
   solved, the number of moved exams in `moved_count` (V27, #951). Its score is stored without the points of E19, unlike the
   weekly score, which contains those of R15: the stored placements do not know the start, so a score with them would differ
-  from the violations and jump at the first move by hand.
+  from the sum of the explanation and jump at the first move by hand.
 
 * **Speed**: which exams share students depends on no planning variable, so `ExamStreams.groupPairs` finds these pairs once per
   run with `ConstraintFactory.precompute` (#902, measured in [Q006](../quality/Q006-exam-solver-quality.md)).

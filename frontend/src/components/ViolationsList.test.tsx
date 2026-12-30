@@ -53,6 +53,19 @@ describe('ViolationsList', () => {
     expect(screen.getByText(/Всички задължителни правила/)).toBeInTheDocument();
   });
 
+  it('shows a preferred time that is met as a wish kept, not as a broken rule (E12)', () => {
+    render(
+      <ViolationsList
+        violations={[
+          { constraint: 'Изпит в предпочитан от преподавателя час', rule: 'E12', hard: false, matches: 2, score: '10soft', reward: true, examples: [] },
+        ]}
+      />,
+    );
+    expect(screen.getByText('Няма нарушени правила.')).toBeInTheDocument();
+    expect(screen.getByText('спазено желание')).toBeInTheDocument();
+    expect(screen.queryByText('меко')).not.toBeInTheDocument();
+  });
+
   it('confirms a perfect score', () => {
     render(<ViolationsList violations={[]} />);
     expect(screen.getByText('Няма нарушени правила.')).toBeInTheDocument();
