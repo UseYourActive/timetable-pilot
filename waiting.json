@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:26:42.356Z",
+  "at": "2026-12-30T00:27:31.254Z",
   "limit": null,
   "tickets": [
     {
@@ -150,10 +150,10 @@
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
       "kind": "pr",
-      "reason": "PR #931 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #931 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,931,null,null,null,null,null]",
-      "since": "2026-12-30T00:26:42.356Z"
+      "state": "[\"pr\",\"checks\",null,931,null,null,null,null,null]",
+      "since": "2026-12-30T00:27:31.254Z"
     },
     {
       "issue": 885,
@@ -167,13 +167,11 @@
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "running",
-      "reason": "running: frontend-developer on PR #932",
-      "also": [
-        "PR #932 is being changed"
-      ],
-      "state": "[\"running\",null,null,932,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-30T00:19:55.466Z"
+      "kind": "pr",
+      "reason": "PR #932 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,932,null,null,null,null,null]",
+      "since": "2026-12-30T00:27:31.254Z"
     },
     {
       "issue": 892,
@@ -187,11 +185,11 @@
     {
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
-      "kind": "pr",
-      "reason": "PR #934 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,934,null,null,null,null,null]",
-      "since": "2026-12-30T00:21:39.928Z"
+      "state": "[\"next\",null,null,934,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T00:27:31.254Z"
     },
     {
       "issue": 895,
