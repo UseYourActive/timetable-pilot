@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:37:46.576Z",
+  "at": "2026-12-30T14:38:31.666Z",
   "limit": null,
   "tickets": [
     {
@@ -197,10 +197,10 @@
       "issue": 964,
       "title": "Tests of timetable-app: three slow tests take at most 15 s together and check the same",
       "kind": "pr",
-      "reason": "PR #967 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #967 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,967,null,null,null,null,null]",
-      "since": "2026-12-30T14:37:46.576Z"
+      "state": "[\"pr\",\"checks\",null,967,null,null,null,null,null]",
+      "since": "2026-12-30T14:38:31.666Z"
     },
     {
       "issue": 969,
