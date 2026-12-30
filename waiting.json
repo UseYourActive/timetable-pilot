@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:14:12.196Z",
+  "at": "2026-12-30T15:15:28.308Z",
   "limit": null,
   "tickets": [
     {
@@ -212,11 +212,13 @@
     {
       "issue": 977,
       "title": "CI: the jobs that only restore the Maven cache never find it, because the path is written differently",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,979,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T15:14:12.196Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #979",
+      "also": [
+        "PR #979 is being changed"
+      ],
+      "state": "[\"running\",null,null,979,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-30T15:15:28.308Z"
     },
     {
       "issue": 978,
