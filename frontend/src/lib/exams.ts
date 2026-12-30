@@ -226,6 +226,25 @@ export function examStatusLabel(run: ExamScheduleStatus): string {
   }
 }
 
+/**
+ * The schedules a new run of the session can start from (F2): the published one first, then the solved
+ * drafts, the newest first.
+ */
+export function startSchedules(runs: ExamScheduleStatus[], sessionId: string): ExamScheduleStatus[] {
+  const published = (r: ExamScheduleStatus) => Number(r.publication === 'PUBLISHED');
+  return runs
+    .filter(
+      (r) =>
+        r.sessionId === sessionId &&
+        r.status === 'SOLVED' &&
+        (r.publication === 'PUBLISHED' || r.publication === 'DRAFT'),
+    )
+    .sort(
+      (a, b) =>
+        published(b) - published(a) || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+}
+
 export const KIND_LABEL: Record<Schemas['ExamKind'], string> = { REGULAR: 'редовна', RESIT: 'поправителна' };
 export const FORM_LABEL: Record<ExamSessionSettings['studyForm'], string> = {
   FULL_TIME: 'редовно обучение',

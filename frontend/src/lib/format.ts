@@ -146,9 +146,14 @@ export function timetableLabel(
       : `Създаден на ${formatDateTime(run.createdAt)}`;
   }
   const name = datasets.find((d) => d.id === run.datasetId)?.name.trim();
+  return [name, runLabel(run)].filter(Boolean).join(' — ');
+}
+
+/** "30.12.2026 г., 11:20:05 ч. — 0hard/-182soft (Публикуван)": what tells the runs of the same data or session apart. */
+export function runLabel(run: Pick<TimetableStatus, 'status' | 'score' | 'createdAt' | 'publication'>): string {
   const score = run.status === 'SOLVING' ? 'генерира се' : (run.score ?? 'без оценка');
   const state = publicationLabel(run);
-  const parts = [name, formatDateTime(run.createdAt), score].filter(Boolean).join(' — ');
+  const parts = `${formatDateTime(run.createdAt)} — ${score}`;
   return state ? `${parts} (${state})` : parts;
 }
 

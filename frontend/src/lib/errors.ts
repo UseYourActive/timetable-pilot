@@ -67,10 +67,13 @@ function sentenceFor(e: ApiError, byStatus: Partial<Record<number, string>>): st
 
 /**
  * The reason of a refused call (400, 404, 409) as the server wrote it, without its ids (design D8.2); the general
- * sentence of `describeError` when the call failed in another way or the reason is not Bulgarian.
+ * sentence of `describeError`, with the caller's own by status, when the call failed in another way or the reason is
+ * not Bulgarian.
  */
-export function describeRefusal(e: unknown): string {
-  if (!(e instanceof ApiError) || ![400, 404, 409].includes(e.status) || !isBulgarian(e.message)) return describeError(e);
+export function describeRefusal(e: unknown, byStatus: Partial<Record<number, string>> = {}): string {
+  if (!(e instanceof ApiError) || ![400, 404, 409].includes(e.status) || !isBulgarian(e.message)) {
+    return describeError(e, byStatus);
+  }
   const reason = withReadableDates(e.message.replace(/ [0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, ''));
   return withRequestNumber(e.status === 404 ? `${reason}. Обновете страницата.` : reason, e);
 }

@@ -33,6 +33,7 @@ import { ClassMatchesLine } from '../components/ClassMatchesLine';
 import { OutdatedWarning } from '../components/OutdatedWarning';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
+import { StartFromField } from '../components/StartFromField';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
 import { describeError, describeRefusal } from '../lib/errors';
@@ -54,18 +55,6 @@ interface Props {
   onSelectRun: (id: string) => void;
   onChanged: () => void;
 }
-
-/** The value of „Празен разпис“ in „Започни от“: the run starts from nothing. */
-const EMPTY = 'empty';
-
-/** A long name wraps instead of being cut off, as in the select „Разпис“ (D10.1). */
-const WRAPPED = { whiteSpace: 'normal', overflowWrap: 'anywhere' } as const;
-
-/** With nothing to offer the field stays disabled, so its texts keep a contrast of 4.5:1 (WCAG 1.4.3, #897). */
-const READABLE_DISABLED = {
-  '& .MuiInputLabel-root.Mui-disabled': { color: 'text.secondary' },
-  '&& .MuiSelect-select.Mui-disabled': { color: 'text.secondary', WebkitTextFillColor: 'currentcolor' },
-} as const;
 
 /** The answers about the shown run; an error stands next to the last good answer. */
 interface Detail {
@@ -241,25 +230,13 @@ export function GeneratePage({
                 </MenuItem>
               ))}
             </TextField>
-            <TextField
-              select
-              label="Започни от"
-              value={startFrom?.timetableId ?? EMPTY}
-              disabled={loading || options.length === 0}
-              onChange={(e) =>
-                setStartFrom(
-                  e.target.value === EMPTY ? undefined : { timetableId: e.target.value, datasetId: chosenDataset },
-                )
-              }
-              sx={{ width: { md: 440 }, maxWidth: '100%', '&& .MuiSelect-select': WRAPPED, ...READABLE_DISABLED }}
-            >
-              <MenuItem value={EMPTY}>Празен разпис</MenuItem>
-              {options.map((o) => (
-                <MenuItem key={o.id} value={o.id} sx={WRAPPED}>
-                  {timetableLabel(o, true, datasets)}
-                </MenuItem>
-              ))}
-            </TextField>
+            <StartFromField
+              emptyLabel="Празен разпис"
+              options={options.map((o) => ({ id: o.id, label: timetableLabel(o, true, datasets) }))}
+              value={startFrom?.timetableId}
+              disabled={loading}
+              onChange={(timetableId) => setStartFrom(timetableId ? { timetableId, datasetId: chosenDataset } : undefined)}
+            />
             <SecondsField
               value={seconds}
               onChange={(typed) => setTypedTime({ seconds: typed })}
