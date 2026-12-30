@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T19:52:10.349Z",
+  "at": "2026-12-30T19:52:54.493Z",
   "limit": null,
   "tickets": [
     {
@@ -145,15 +145,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T21:46:17.145Z"
-    },
-    {
-      "issue": 952,
-      "title": "Изпити: the field „Започни от“ and the line „Преместени изпити“",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T19:52:10.349Z"
     }
   ]
 }
