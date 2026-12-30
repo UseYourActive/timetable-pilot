@@ -24,6 +24,9 @@ import org.jspecify.annotations.Nullable;
  * @param error why it failed
  * @param publication draft, published or cancelled once solved; empty while solving or failed
  * @param version grows by one with every exam moved by hand and saved
+ * @param sourceId the exam schedule it started from (F2); empty for a fresh run
+ * @param moved how many exams the solver moved away from the source; empty until a run with a
+ *     source is solved
  */
 public record ExamRun(
     UUID id,
@@ -37,10 +40,43 @@ public record ExamRun(
     @Nullable String score,
     @Nullable String error,
     @Nullable PublicationState publication,
-    int version) {
+    int version,
+    @Nullable UUID sourceId,
+    @Nullable Integer moved) {
 
   /** What the messages to staff call an exam run. */
   private static final String SUBJECT = "Изпитният график";
+
+  /** A fresh run, which started from no other schedule. */
+  public ExamRun(
+      UUID id,
+      UUID sessionId,
+      RunStatus status,
+      OffsetDateTime createdAt,
+      @Nullable OffsetDateTime finishedAt,
+      int timeLimitSeconds,
+      int examCount,
+      int unassigned,
+      @Nullable String score,
+      @Nullable String error,
+      @Nullable PublicationState publication,
+      int version) {
+    this(
+        id,
+        sessionId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        examCount,
+        unassigned,
+        score,
+        error,
+        publication,
+        version,
+        null,
+        null);
+  }
 
   /** A run that has just started. */
   public static ExamRun started(
@@ -121,7 +157,9 @@ public record ExamRun(
         score,
         error,
         next,
-        version);
+        version,
+        sourceId,
+        moved);
   }
 
   /** The same run with a newer score and unassigned count. */
@@ -138,6 +176,48 @@ public record ExamRun(
         newScore,
         error,
         publication,
-        version);
+        version,
+        sourceId,
+        moved);
+  }
+
+  /**
+   * Checks that a new run of a session may start from this one (F2). Its publication does not
+   * matter: a draft, a published and a cancelled schedule are all solved.
+   *
+   * @throws IllegalArgumentException when this run belongs to another session
+   * @throws EditConflictException when it is still solving or has failed
+   */
+  public void requireSourceFor(UUID session) {
+    if (!sessionId.equals(session)) {
+      throw new IllegalArgumentException(
+          "Изпитният график " + id + " е от друга сесия: изберете график от същата сесия");
+    }
+    if (status != RunStatus.SOLVED) {
+      throw new EditConflictException(
+          "Ново изчисляване може да започне само от готов изпитен график: "
+              + (status == RunStatus.SOLVING
+                  ? "избраният още се изчислява"
+                  : "изчисляването на избрания е неуспешно"));
+    }
+  }
+
+  /** The same run, started from another schedule of its session; empty for a fresh run. */
+  public ExamRun from(@Nullable UUID source) {
+    return new ExamRun(
+        id,
+        sessionId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        examCount,
+        unassigned,
+        score,
+        error,
+        publication,
+        version,
+        source,
+        moved);
   }
 }

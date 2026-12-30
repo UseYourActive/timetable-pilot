@@ -87,10 +87,7 @@ public class ExamStore {
     schedules.persist(new ExamScheduleRow(run, weeklyTimetableJson));
   }
 
-  /**
-   * Records the end of a run. A solved run becomes a draft and writes one {@code
-   * exam-planning-finished} event to the outbox in the same transaction (ADR 0009).
-   */
+  /** Records the end of a run that started from no other schedule. */
   @Transactional
   public void finish(
       UUID id,
@@ -100,6 +97,25 @@ public class ExamStore {
       @Nullable String solutionJson,
       @Nullable String error,
       int unassigned) {
+    finish(id, status, finishedAt, score, solutionJson, error, unassigned, null);
+  }
+
+  /**
+   * Records the end of a run. A solved run becomes a draft and writes one {@code
+   * exam-planning-finished} event to the outbox in the same transaction (ADR 0009).
+   *
+   * @param moved exams the run moved away from its source; empty without a source or a solution
+   */
+  @Transactional
+  public void finish(
+      UUID id,
+      RunStatus status,
+      OffsetDateTime finishedAt,
+      @Nullable String score,
+      @Nullable String solutionJson,
+      @Nullable String error,
+      int unassigned,
+      @Nullable Integer moved) {
     schedules
         .findByIdOptional(id)
         .ifPresent(row -> {
@@ -109,6 +125,7 @@ public class ExamStore {
           row.solution = solutionJson;
           row.error = error;
           row.unassigned = unassigned;
+          row.movedCount = moved;
           row.setPublication(status == RunStatus.SOLVED ? PublicationState.draft() : null);
           if (status == RunStatus.SOLVED) {
             announce(id, finishedAt);

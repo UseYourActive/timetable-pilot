@@ -1,7 +1,9 @@
 package bg.tuvarna.timetable.exams.control;
 
+import ai.timefold.solver.core.api.score.analysis.ConstraintAnalysis;
 import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
+import ai.timefold.solver.core.api.solver.ScoreAnalysisFetchPolicy;
 import ai.timefold.solver.core.api.solver.SolutionManager;
 import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverManager;
@@ -10,6 +12,7 @@ import bg.tuvarna.timetable.exams.entity.ExamMove;
 import bg.tuvarna.timetable.exams.entity.ExamMoveResult;
 import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamPlaces;
+import bg.tuvarna.timetable.exams.entity.ExamRule;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
@@ -139,6 +142,11 @@ public class ExamScheduleService {
     return store.sessions().stream().map(this::info).toList();
   }
 
+  /** Whether a session with this id is imported. */
+  public boolean hasSession(UUID id) {
+    return !store.sessions(Set.of(id)).isEmpty();
+  }
+
   /** The sessions of these runs by id; each session is read once (#561). */
   public Map<UUID, ExamSessionInfo> sessionsOf(Collection<ExamRun> runs) {
     Set<UUID> ids = runs.stream().map(ExamRun::sessionId).collect(Collectors.toSet());
@@ -190,42 +198,75 @@ public class ExamScheduleService {
   }
 
   /**
-   * Starts solving a session in the background, around the classes of the weekly timetable
-   * published last (E17, E18). What the run used of it is stored with the run.
+   * Starts solving a session in the background from nothing.
    *
    * @return the new run, or empty when the session does not exist
    */
   public Optional<ExamRun> start(UUID sessionId, @Nullable Integer timeLimitSeconds) {
-    Optional<ExamSchedule> problem =
-        document(sessionId).map(input -> exams.problem(input, rooms.rooms()));
-    if (problem.isEmpty()) {
+    return start(sessionId, timeLimitSeconds, null);
+  }
+
+  /**
+   * Starts solving a session in the background, around the classes of the weekly timetable
+   * published last (E17, E18). What the run used of it is stored with the run. With a source the
+   * exams start where that schedule has them now, and E19 keeps them there unless moving them pays
+   * off (F2); a later change of the source does not touch the run.
+   *
+   * @param source the solved schedule of the same session to start from; empty for a fresh run
+   * @return the new run, or empty when the session or the source does not exist
+   * @throws IllegalArgumentException when the source belongs to another session, or the session
+   *     cannot be planned, such as an agreed date that is closed by now
+   * @throws bg.tuvarna.timetable.planning.entity.EditConflictException when the source is not
+   *     solved
+   */
+  public Optional<ExamRun> start(
+      UUID sessionId, @Nullable Integer timeLimitSeconds, @Nullable UUID source) {
+    Optional<ExamSessionInput> document = document(sessionId);
+    if (document.isEmpty()) {
       return Optional.empty();
     }
+    if (source != null) {
+      Optional<ExamRun> from = store.find(source);
+      if (from.isEmpty()) {
+        return Optional.empty();
+      }
+      from.get().requireSourceFor(sessionId);
+    }
+    ExamSchedule problem = exams.problem(document.get(), rooms.rooms());
     UsedTimetable weekly =
         timetables
             .newest()
-            .map(published -> UsedTimetable.of(published, problem.get()))
+            .map(published -> UsedTimetable.of(published, problem))
             .orElseGet(UsedTimetable::none);
-    problem.get().setWeeklyClasses(weekly.weeklyClasses());
+    problem.setWeeklyClasses(weekly.weeklyClasses());
+    if (source != null) {
+      ExamPlacements.startFrom(
+          problem, read(store.solutionJson(source).orElse("[]"), PLACEMENTS));
+    }
     int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
     UUID id = UUID.randomUUID();
     ExamRun run =
-        ExamRun.started(id, sessionId, now(), limit, problem.get().getExams().size())
-            .withProgress(null, unassigned(problem.get()));
+        ExamRun.started(id, sessionId, now(), limit, problem.getExams().size())
+            .from(source)
+            .withProgress(null, unassigned(problem));
     store.create(run, write(weekly));
-    live.put(id, problem.get());
+    live.put(id, problem);
     // The solver's threads log and write the outbox event under the request's number (#314).
     String number = RequestNumber.current();
     // ... and in the trace of that request (ticket #315); no span inside the solver loop.
     Context trace = Context.current();
     LOG.infof(
-        "Exam schedule %s started for session %s: %d exams, limit %d s",
-        id, sessionId, problem.get().getExams().size(), limit);
+        "Exam schedule %s started for session %s: %d exams, limit %d s%s",
+        id,
+        sessionId,
+        problem.getExams().size(),
+        limit,
+        source == null ? "" : ", from schedule " + source);
     metrics.started(PlanningMetrics.Kind.EXAMS, id);
     solverManager
         .solveBuilder()
         .withProblemId(id)
-        .withProblem(problem.get())
+        .withProblem(problem)
         .withBestSolutionEventConsumer(event -> live.put(id, event.solution()))
         .withFinalBestSolutionEventConsumer(event ->
             RequestNumber.within(
@@ -294,11 +335,14 @@ public class ExamScheduleService {
    * on the academic calendar (#534) or the weekly timetable of today.
    */
   public Optional<ExamSchedule> schedule(UUID id) {
-    ExamSchedule best = live.get(id);
-    if (best != null) {
-      return Optional.of(best);
-    }
-    return store.find(id).flatMap(this::storedSchedule);
+    return store
+        .find(id)
+        .flatMap(run -> {
+          // A run that has just ended is read from the store: its live schedule still knows its
+          // start, so E19 would add points that the stored score does not have.
+          ExamSchedule best = run.status() == RunStatus.SOLVING ? live.get(id) : null;
+          return best == null ? storedSchedule(run) : Optional.of(best);
+        });
   }
 
   /**
@@ -442,11 +486,14 @@ public class ExamScheduleService {
 
   /** Stores the end of a run once, even when the solver and {@link #stop} both report it. */
   synchronized void finish(UUID id, ExamSchedule schedule) {
-    if (!solving(id)) {
+    Optional<ExamRun> run = solving(id);
+    if (run.isEmpty()) {
       return;
     }
     try {
-      String score = schedule.getScore() == null ? null : schedule.getScore().toString();
+      boolean fromSource = run.get().sourceId() != null;
+      HardSoftScore points = fromSource ? scoreWithoutStart(schedule) : schedule.getScore();
+      String score = points == null ? null : points.toString();
       store.finish(
           id,
           RunStatus.SOLVED,
@@ -454,8 +501,9 @@ public class ExamScheduleService {
           score,
           write(ExamPlacements.of(schedule)),
           null,
-          unassigned(schedule));
-      metrics.finished(PlanningMetrics.Kind.EXAMS, id, schedule.getScore());
+          unassigned(schedule),
+          fromSource ? ExamPlacements.moved(schedule) : null);
+      metrics.finished(PlanningMetrics.Kind.EXAMS, id, points);
       LOG.infof("Exam schedule %s solved: %s", id, score);
     } catch (RuntimeException e) {
       fail(id, e);
@@ -466,7 +514,7 @@ public class ExamScheduleService {
 
   /** Stores the failure of a run once; a run that has already ended keeps its end. */
   synchronized void fail(UUID id, Throwable error) {
-    if (!solving(id)) {
+    if (solving(id).isEmpty()) {
       return;
     }
     LOG.errorf(error, "Exam schedule %s failed", id);
@@ -477,8 +525,23 @@ public class ExamScheduleService {
         id, RunStatus.FAILED, now(), null, null, String.valueOf(error.getMessage()), examCount);
   }
 
-  private boolean solving(UUID id) {
-    return store.find(id).map(run -> run.status() == RunStatus.SOLVING).orElse(false);
+  /**
+   * The score without the points of E19. A stored schedule does not know where its run started, so
+   * with them the score would differ from the sum of the violations and from a fresh run's.
+   */
+  private HardSoftScore scoreWithoutStart(ExamSchedule schedule) {
+    ScoreAnalysis<HardSoftScore> analysis =
+        solutionManager.analyze(schedule, ScoreAnalysisFetchPolicy.FETCH_SHALLOW);
+    return analysis.constraintAnalyses().stream()
+        .filter(rule ->
+            rule.constraintRef().constraintName().equals(ExamRule.KEEP_PLACEMENT.id()))
+        .map(ConstraintAnalysis::score)
+        .reduce(analysis.score(), HardSoftScore::subtract);
+  }
+
+  /** The run while it is still solving. */
+  private Optional<ExamRun> solving(UUID id) {
+    return store.find(id).filter(run -> run.status() == RunStatus.SOLVING);
   }
 
   private OffsetDateTime now() {

@@ -129,10 +129,15 @@ public class ExamSchedulesResource implements ExamsApi {
   @RolesAllowed({STAFF, ADMIN})
   @SuccessStatus(202)
   public ExamScheduleStatus startExamSchedule(ExamGenerateRequest request) {
+    UUID session = request.getSessionId();
+    UUID source = request.getFromExamScheduleId();
     return schedules
-        .start(request.getSessionId(), request.getTimeLimitSeconds())
+        .start(session, request.getTimeLimitSeconds(), source)
         .map(this::status)
-        .orElseThrow(() -> new NotFoundException("Няма изпитна сесия " + request.getSessionId()));
+        .orElseThrow(() ->
+            source == null || !schedules.hasSession(session)
+                ? new NotFoundException("Няма изпитна сесия " + session)
+                : notFound(source));
   }
 
   @Override
@@ -344,7 +349,9 @@ public class ExamSchedulesResource implements ExamsApi {
             .finishedAt(run.finishedAt())
             .timeLimitSeconds(run.timeLimitSeconds())
             .error(run.error())
-            .version(run.version());
+            .version(run.version())
+            .sourceExamScheduleId(run.sourceId())
+            .moved(run.moved());
     PublicationState publication = run.publication();
     if (publication != null) {
       status
