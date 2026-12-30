@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:45:38.431Z",
+  "at": "2026-12-30T15:47:20.820Z",
   "limit": null,
   "tickets": [
     {
@@ -150,10 +150,10 @@
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
       "kind": "same-file",
-      "reason": "same file as ticket #970: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as PR #984: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,970,null,null,null,null]",
-      "since": "2026-12-30T15:35:38.133Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",984,null,null,null,null,null]",
+      "since": "2026-12-30T15:47:20.820Z"
     },
     {
       "issue": 952,
@@ -185,11 +185,11 @@
     {
       "issue": 970,
       "title": "Exams by faculty number: build each published exam schedule once, so the lookup does not get slower with every session",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #984 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T15:37:00.700Z"
+      "state": "[\"pr\",\"checks\",null,984,null,null,null,null,null]",
+      "since": "2026-12-30T15:47:20.820Z"
     },
     {
       "issue": 978,
