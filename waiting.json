@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:35:00.427Z",
+  "at": "2026-12-30T14:35:53.693Z",
   "limit": null,
   "tickets": [
     {
@@ -225,11 +225,11 @@
     {
       "issue": 973,
       "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
-      "kind": "next",
-      "reason": "next: debugger starts to start",
+      "kind": "running",
+      "reason": "running: debugger",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-30T14:35:00.427Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
+      "since": "2026-12-30T14:35:53.693Z"
     }
   ]
 }
