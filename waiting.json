@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:06:21.678Z",
+  "at": "2026-12-30T18:13:54.112Z",
   "limit": null,
   "tickets": [
     {
@@ -172,6 +172,15 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-30T18:06:21.678Z"
+    },
+    {
+      "issue": 987,
+      "title": "CI: fetch what the black-box tests need in maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-30T18:13:54.112Z"
     }
   ]
 }
