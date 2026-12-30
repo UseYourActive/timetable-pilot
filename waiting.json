@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:21:39.091Z",
+  "at": "2026-12-30T02:32:38.964Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
-      "kind": "pr",
-      "reason": "PR #940 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,940,null,null,null,null,null]",
-      "since": "2026-12-30T02:21:39.091Z"
+      "state": "[\"next\",null,null,940,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T02:32:38.964Z"
     },
     {
       "issue": 903,
