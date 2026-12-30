@@ -425,6 +425,16 @@ So weight 2 was not measured.
 
 **Speed.** The rule leaves 94 % of the score calculations per second with both seeds. Its first version (commit `fe87e926`) joined the classes by day and hour only and compared every class with all those in the next period: 6495 and 6692 per second, 78 and 80 %. That is below the 85 % at which the ticket asks for savings. The rule now looks up the next class of each subgroup and teacher. The first version met the same conditions at 300 s: 16.1 and 14.7 % for subgroups, 15.8 and 16.7 % for teachers, 158 and 110 gap hours of subgroups, -17 hard.
 
+**Days of the students, from a repeat.** The single-class days and short nights of the two runs with weight 1 above were not kept, so both seeds were repeated with the same command and the same planning code (commit `6940085b`, no change of `timetable-app/src/main` since `b80b06e0`), again at the same time on their own physical cores. The machine was another, slower one: AMD EPYC 7763, 2 physical cores with 2 threads each, Linux 7.0.0-1024-azure, Java 21.0.13.1. The numbers below therefore belong together and are not a third and fourth seed of the table above.
+
+| | Seed | Hard | Soft | Single-class days without sport | With sport | Short nights without / with sport | Subgroup pairs with a change | Teacher pairs with a change | Gap hours of subgroups | Gap hours of teachers | R7 | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Official | | -2023 | -9360 | 311 of 3127 (9.9 %) | | 4 | 540 of 1304 (41.4 %) | 125 of 592 (21.1 %) | 422 | 346 | -6320 (316) | 98 | |
+| Weight 1, repeat | 0 | -17 | -2071 | 266 of 3015 (8.8 %) | 26 of 3018 (0.9 %) | 2 / 3 | 264 of 1384 (19.1 %) | 130 of 653 (19.9 %) | 178 | 96 | -1100 (55) | 0 | 4988 |
+| Weight 1, repeat | 1 | -17 | -1904 | 256 of 3008 (8.5 %) | 22 of 3009 (0.7 %) | 0 / 0 | 298 of 1432 (20.8 %) | 136 of 653 (20.8 %) | 124 | 102 | -1020 (51) | 0 | 4989 |
+
+Single-class days stay below the official 9.9 % and short nights below the official 4. With about 37 % fewer score calculations in the same time the changes of building go down less, but both shares are still below the official ones, by 0.3 to 1.2 percentage points for teachers. "Without" was not repeated on this machine, so the choice of the weight rests on the table above.
+
 The prototype of the ticket saw a much smaller effect with weight 1 (43.7 % after 60 s). These runs are five times as long and have R17, R18 and another version of the rule, so the two do not compare.
 
 **The sample** (251 weekly classes) still reaches 0 hard after 60 s with every seed, nothing unplaced. `SampleSolveRun 60` with `-Dseed=<n>`, one seed after the other, both versions at the same time on their own physical cores:
