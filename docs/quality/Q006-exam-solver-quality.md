@@ -72,3 +72,40 @@ moves per second, and 0 hard after about 10 s. The rules E2, E3 and E13 mean the
 
 Repeat with `cd timetable-app; java -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*"
 bg.tuvarna.timetable.exams.control.OfficialExamSessionRun 60 part-time-weekly`, and `part-time-weekly-off` for the left column.
+
+## A closed day: starting from the old schedule (E19, #950)
+
+2026-12-30. Official full-time regular session (438 sittings), 25 s for every run, seeds 0, 1 and 2. The session is solved,
+20.01.2027 is closed, and it is solved again: fresh, and from the places of the first schedule with E19 at several weights.
+4 CPUs (AMD EPYC 9V74, 2 cores with 2 threads each), Java 21, server stopped, one run after the other with nothing else running.
+
+**Goal:** 0 hard, every exam placed, at most 30 exams with another date or hour for each seed, and a median soft score without the
+points of E19 that is no worse than that of the fresh runs. **Weight 2 is the smallest that meets it.**
+
+Each cell: soft score without the points of E19 / exams with another date or hour. Every run had 0 hard and 438 of 438 exams placed. The limit is
+a time and not a number of steps, so a repeated run can differ; a batch solves the first schedule anew.
+
+| Batch | New run | Seed 0 | Seed 1 | Seed 2 | Median soft | Most exams moved in time | Goal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | Fresh | -158 / 425 | -161 / 424 | -166 / 428 | -161 | 428 | |
+| A | E19, weight 1 | -164 / 19 | -148 / 25 | -155 / 31 | -155 | 31 | no, one exam too many |
+| A | E19, weight 3 | -167 / 18 | -165 / 10 | -168 / 22 | -167 | 22 | no, soft score |
+| A | E19, weights 5, 10 and 20 (the same) | -167 / 18 | -165 / 10 | -168 / 22 | -167 | 22 | no, soft score |
+| B | Fresh | -158 / 425 | -164 / 419 | -166 / 418 | -164 | 425 | |
+| B | E19, weight 1 | -164 / 19 | -148 / 25 | -168 / 20 | -164 | 25 | yes |
+| B | **E19, weight 2** | -164 / 19 | -148 / 18 | -170 / 19 | -164 | 19 | yes, soft score equal |
+| C | Fresh | -160 / 427 | -164 / 419 | -170 / 422 | -164 | 427 | |
+| C | **E19, weight 2** | -164 / 19 | -148 / 18 | -155 / 28 | -155 | 28 | yes |
+
+- **On the closed day** were 18, 10 and 22 exams (seeds 0, 1 and 2; 19 for seed 2 in batch B). These always have to move.
+- **From weight 3** only the exams of the closed day move: no other move saves enough, so the score stays worse than a fresh one.
+- **Weight 1** moves a few exams more for the same gain, and once broke the limit of 30.
+- The soft score varies more between seeds than between a fresh run and weight 2, so the result is "not worse", not "better".
+- `moved` (date, hour or room) was the same as the number in the table, except in batch A, seed 2, weight 1: 33 instead of 31.
+
+**Fresh runs are unchanged.** E19 matches nothing in them. The same session, 25 s, default seed, once each: 0hard/-164soft with the code
+before E19 and 0hard/-165soft with it.
+
+Repeat with `cd timetable-app; java -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*"
+bg.tuvarna.timetable.exams.control.OfficialExamSessionRun 25 closed-day 0 1,2,3,5,10,20` (limit in seconds, mode, seed, weights of
+E19), and again for the seeds 1 and 2. Without weights it uses the default one.

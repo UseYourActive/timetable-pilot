@@ -1,7 +1,9 @@
 package bg.tuvarna.timetable.exams.control;
 
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamRule;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.UncheckedExaminer;
@@ -19,6 +21,8 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -32,17 +36,31 @@ import java.util.stream.Stream;
  * official weekly timetable, with the rules E17 and E18 on or off, and also count the exams that
  * meet a weekly class. Only lectures count for examiners there: the teachers of many labs of that
  * file were assigned by a script (data/umo/README.md).
+ *
+ * <p>{@code [seconds] closed-day [seed] [weights]}: solves the regular session, closes 20.01.2027
+ * and solves it again, once fresh and once per weight of E19 (such as {@code 1,5,10}) from the
+ * places of the first schedule. The seed and the limit are the same for every run.
  */
 final class OfficialExamSessionRun {
 
   /** The first teaching day of winter 2026/2027 ({@code timetable.term.start-date}). */
   private static final LocalDate TERM_START = LocalDate.of(2026, 9, 14);
 
+  /** The day that drops out in the mode {@code closed-day}. */
+  private static final LocalDate CLOSED = LocalDate.of(2027, 1, 20);
+
   private OfficialExamSessionRun() {}
 
   public static void main(String[] args) {
     int seconds = args.length > 0 ? Integer.parseInt(args[0]) : 60;
     String which = args.length > 1 ? args[1] : "regular";
+    if (which.equals("closed-day")) {
+      closedDay(
+          Duration.ofSeconds(seconds),
+          args.length > 2 ? Long.parseLong(args[2]) : 0,
+          args.length > 3 ? args[3] : "" + weightOfE19());
+      System.exit(0); // the solver managers' threads would keep the JVM alive
+    }
     ExamSessionInput input =
         switch (which) {
           case "synthetic" -> ExamSolveFixtures.synthetic();
@@ -98,6 +116,67 @@ final class OfficialExamSessionRun {
       countWeeklyClashes(solved);
     }
     System.exit(0); // the solver manager's threads would keep the JVM alive
+  }
+
+  private static int weightOfE19() {
+    return ExamSolveFixtures.defaultWeights().settingOf(ExamRule.KEEP_PLACEMENT).weight();
+  }
+
+  private static void closedDay(Duration limit, long seed, String weights) {
+    ExamSessionInput open = OfficialExams.fullTimeRegular(ExamSolveFixtures.official());
+    ExamSessionInput closed = open.closedAlsoOn(List.of(CLOSED));
+    ExamService fresh = ExamSolveFixtures.service(ExamSolveFixtures.defaultWeights(), seed);
+    ExamSchedule before = fresh.solve(open, Fixtures.rooms(), limit);
+    List<ExamPlacement> old = ExamPlacements.of(before);
+    System.out.printf(
+        "seed %d, %d s: first schedule %s, %d of %d exams placed, %d on %s%n",
+        seed,
+        limit.toSeconds(),
+        before.getScore(),
+        old.size(),
+        before.getExams().size(),
+        old.stream().filter(place -> place.date().equals(CLOSED)).count(),
+        CLOSED);
+    ExamSchedule again = fresh.solve(closed, Fixtures.rooms(), limit);
+    printAgainst(old, again, "seed " + seed + " fresh", 0);
+    for (String text : weights.split(",")) {
+      int weight = Integer.parseInt(text);
+      ExamService service =
+          ExamSolveFixtures.service(
+              ExamSolveFixtures.with(ExamRule.KEEP_PLACEMENT, new Setting(Level.SOFT, weight)),
+              seed);
+      ExamSchedule problem = service.problem(closed, Fixtures.rooms());
+      ExamPlacements.startFrom(problem, old);
+      printAgainst(
+          old, service.solve(problem, limit), "seed " + seed + " E19 weight " + weight, weight);
+    }
+  }
+
+  /** The other date or hour is compared here and not taken from E19, so both sides count alike. */
+  private static void printAgainst(
+      List<ExamPlacement> old, ExamSchedule solved, String name, int weight) {
+    Map<String, ExamPlacement> now =
+        ExamPlacements.of(solved).stream()
+            .collect(Collectors.toMap(ExamPlacement::examId, Function.identity()));
+    long otherTime =
+        old.stream()
+            .filter(place -> {
+              ExamPlacement other = now.get(place.examId());
+              return other == null
+                  || !other.date().equals(place.date())
+                  || !other.start().equals(place.start());
+            })
+            .count();
+    long points = weight * solved.getExams().stream().filter(Exam::movedFromStart).count();
+    HardSoftScore score = Objects.requireNonNull(solved.getScore());
+    System.out.printf(
+        "%s: score %s, soft without E19 %d, unplaced %d, other date or hour %d, moved %d%n",
+        name,
+        score,
+        score.softScore() + points,
+        solved.getExams().size() - now.size(),
+        otherTime,
+        ExamPlacements.moved(solved));
   }
 
   /** The public holidays of the two years of the session. */

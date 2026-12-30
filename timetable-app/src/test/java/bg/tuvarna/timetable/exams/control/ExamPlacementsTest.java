@@ -207,4 +207,230 @@ class ExamPlacementsTest {
     assertThat(agreed.assignedSlot()).isEqualTo(slot);
     assertThat(agreed.isPinned()).isTrue();
   }
+
+  // ------------------------------------------------------------ a run from an earlier schedule
+
+  private static final ExamSlot MONDAY_9 = ExamMother.slot(0, 9);
+  private static final ExamSlot TUESDAY_9 = ExamMother.slot(1, 9);
+
+  /** A schedule that may use Monday and Tuesday at 9:00. */
+  private static ExamSchedule schedule(Exam... exams) {
+    return new ExamSchedule(
+        ExamMother.fullTime(4, 1),
+        List.of(MONDAY_9, TUESDAY_9),
+        List.of(ExamMother.HALL, ExamMother.HALL_2, ExamMother.LAB),
+        List.of(exams),
+        ExamSolveFixtures.defaultWeights().overrides());
+  }
+
+  /** An exam without a place that may take both slots and every room of the mother. */
+  private static Exam open(String id) {
+    return ExamMother.exam(id).alternatives(TUESDAY_9).build().place(null, null, false);
+  }
+
+  private static ExamPlacement placement(String id, ExamSlot slot, Room room) {
+    return new ExamPlacement(id, slot.date(), slot.start(), room.id());
+  }
+
+  private static Exam byId(ExamSchedule schedule, String id) {
+    return schedule.getExams().stream().filter(e -> e.getId().equals(id)).findFirst().orElseThrow();
+  }
+
+  @Test
+  void an_exam_starts_at_its_old_place_when_it_may_still_take_it() {
+    Exam exam = open("a");
+    List<ExamSlot> slots = exam.getCandidateSlots();
+    List<Room> rooms = exam.getCandidateRooms();
+    ExamSchedule schedule = schedule(exam);
+
+    ExamPlacements.startFrom(schedule, List.of(placement("a", TUESDAY_9, ExamMother.HALL_2)));
+
+    assertThat(exam.getSlot()).isEqualTo(TUESDAY_9);
+    assertThat(exam.getRoom()).isEqualTo(ExamMother.HALL_2);
+    assertThat(exam.isPinned()).isFalse();
+    assertThat(exam.movedFromStart()).isFalse();
+    assertThat(exam.getCandidateSlots()).isEqualTo(slots);
+    assertThat(exam.getCandidateRooms()).isEqualTo(rooms);
+    assertThat(ExamPlacements.moved(schedule)).isZero();
+  }
+
+  @Test
+  void an_exam_of_a_closed_day_starts_without_a_place_and_counts_as_moved() {
+    ExamSessionInput input = ExamSolveFixtures.synthetic();
+    ExamSchedule original = problem();
+    Exam first = free(original).getFirst();
+    ExamSlot old = first.getCandidateSlots().getFirst();
+    Exam later = free(original).get(1);
+    ExamSlot kept =
+        later.getCandidateSlots().stream()
+            .filter(s -> !s.date().equals(old.date()))
+            .findFirst()
+            .orElseThrow();
+    Room room = later.getCandidateRooms().getFirst();
+    List<ExamPlacement> stored =
+        List.of(
+            placement(first.getId(), old, first.getCandidateRooms().getFirst()),
+            placement(later.getId(), kept, room));
+
+    ExamSchedule again =
+        ExamSolveFixtures.service()
+            .problem(input.closedAlsoOn(List.of(old.date())), Fixtures.rooms());
+    ExamPlacements.startFrom(again, stored);
+
+    Exam freed = byId(again, first.getId());
+    assertThat(freed.getSlot()).isNull();
+    assertThat(freed.getRoom()).isNull();
+    assertThat(freed.movedFromStart()).isFalse();
+    assertThat(freed.getCandidateSlots()).noneMatch(s -> s.date().equals(old.date()));
+    // The later days have other numbers now, which is no move.
+    Exam same = byId(again, later.getId());
+    assertThat(same.assignedSlot().date()).isEqualTo(kept.date());
+    assertThat(same.assignedSlot().start()).isEqualTo(kept.start());
+    assertThat(same.assignedSlot().dayIndex()).isNotEqualTo(kept.dayIndex());
+    assertThat(ExamPlacements.moved(again)).isEqualTo(1);
+  }
+
+  @Test
+  void an_exam_whose_room_was_closed_got_too_small_or_another_type_starts_without_a_place() {
+    ExamSchedule original = problem();
+    Exam exam = free(original).getFirst();
+    ExamSlot slot = exam.getCandidateSlots().getFirst();
+    Room old = exam.getCandidateRooms().getFirst();
+    List<UnaryOperator<Room>> changes =
+        List.of(
+            FixedRooms::closed,
+            r -> new Room(r.id(), r.type(), 1, r.hasProjector(), r.hasPc(), r.department()),
+            r ->
+                new Room(
+                    r.id(), RoomType.SEMINAR_ROOM, r.capacity(), false, false, r.department()));
+
+    for (UnaryOperator<Room> change : changes) {
+      List<Room> rooms =
+          Fixtures.rooms().stream()
+              .map(r -> r.id().equals(old.id()) ? change.apply(r) : r)
+              .toList();
+      ExamSchedule again =
+          ExamSolveFixtures.service().problem(ExamSolveFixtures.synthetic(), rooms);
+      ExamPlacements.startFrom(again, List.of(placement(exam.getId(), slot, old)));
+
+      Exam freed = byId(again, exam.getId());
+      assertThat(freed.getSlot()).isNull();
+      assertThat(freed.getRoom()).isNull();
+      assertThat(freed.movedFromStart()).isFalse();
+      assertThat(freed.getCandidateRooms()).noneMatch(r -> r.id().equals(old.id()));
+      assertThat(ExamPlacements.moved(again)).isEqualTo(1);
+    }
+  }
+
+  @Test
+  void a_pinned_exam_stays_at_its_agreed_place() {
+    Exam pinned = ExamMother.exam("a").alternatives(TUESDAY_9).pinned().build();
+    ExamSchedule schedule = schedule(pinned);
+
+    ExamPlacements.startFrom(schedule, List.of(placement("a", TUESDAY_9, ExamMother.HALL_2)));
+
+    assertThat(pinned.getSlot()).isEqualTo(MONDAY_9);
+    assertThat(pinned.getRoom()).isEqualTo(ExamMother.HALL);
+    assertThat(pinned.isPinned()).isTrue();
+    assertThat(pinned.movedFromStart()).isFalse();
+    assertThat(ExamPlacements.moved(schedule)).isEqualTo(1);
+  }
+
+  @Test
+  void an_exam_with_only_an_agreed_slot_keeps_it_and_takes_its_old_room_when_it_may() {
+    Exam withRoom = ExamMother.exam("a").in(null).build();
+    Exam closedRoom = ExamMother.exam("b").in(null).build();
+    Exam otherTime = ExamMother.exam("c").in(null).build();
+    Room closed = new Room("999 Е", RoomType.LECTURE_HALL, 100, true, true, null);
+    ExamSchedule schedule = schedule(withRoom, closedRoom, otherTime);
+
+    ExamPlacements.startFrom(
+        schedule,
+        List.of(
+            placement("a", MONDAY_9, ExamMother.HALL_2),
+            placement("b", MONDAY_9, closed),
+            placement("c", TUESDAY_9, ExamMother.LAB)));
+
+    assertThat(schedule.getExams())
+        .allMatch(e -> MONDAY_9.equals(e.getSlot()) && !e.isPinned() && !e.movedFromStart());
+    assertThat(withRoom.getRoom()).isEqualTo(ExamMother.HALL_2);
+    assertThat(closedRoom.getRoom()).isNull();
+    assertThat(closedRoom.getCandidateRooms()).doesNotContain(closed);
+    assertThat(otherTime.getRoom()).isEqualTo(ExamMother.LAB);
+    closedRoom.setRoom(ExamMother.HALL);
+    assertThat(closedRoom.movedFromStart()).isFalse(); // it had no start
+    assertThat(ExamPlacements.moved(schedule)).isEqualTo(2); // b and c
+  }
+
+  @Test
+  void only_the_part_of_a_sitting_whose_room_is_closed_starts_without_a_place() {
+    Exam kept = ExamMother.exam("a1").sitting("a").build().place(null, null, false);
+    Exam freed = ExamMother.exam("a2").sitting("a").build().place(null, null, false);
+    Room closed = new Room("999 Е", RoomType.LECTURE_HALL, 100, true, true, null);
+    ExamSchedule schedule = schedule(kept, freed);
+
+    ExamPlacements.startFrom(
+        schedule,
+        List.of(placement("a1", MONDAY_9, ExamMother.HALL), placement("a2", MONDAY_9, closed)));
+
+    assertThat(kept.getSlot()).isEqualTo(MONDAY_9);
+    assertThat(kept.getRoom()).isEqualTo(ExamMother.HALL);
+    assertThat(freed.getSlot()).isNull();
+    assertThat(freed.getRoom()).isNull();
+  }
+
+  @Test
+  void a_placement_of_an_unknown_exam_changes_nothing() {
+    Exam exam = open("a");
+    ExamSchedule schedule = schedule(exam);
+
+    ExamPlacements.startFrom(schedule, List.of(placement("gone", MONDAY_9, ExamMother.HALL)));
+
+    assertThat(exam.getSlot()).isNull();
+    assertThat(exam.getRoom()).isNull();
+    assertThat(ExamPlacements.moved(schedule)).isZero();
+  }
+
+  @Test
+  void moved_counts_each_exam_with_another_date_hour_or_room_or_without_a_place_once() {
+    Exam same = open("same");
+    Exam otherSlot = open("other-slot");
+    Exam otherHour =
+        ExamMother.exam("other-hour")
+            .alternatives(ExamMother.slot(0, 11))
+            .build()
+            .place(null, null, false);
+    Exam otherRoom = open("other-room");
+    Exam both = open("both");
+    Exam noRoom = open("no-room");
+    Exam noPlace = open("no-place");
+    Exam notPlacedBefore = open("not-placed-before");
+    ExamSchedule schedule =
+        schedule(same, otherSlot, otherHour, otherRoom, both, noRoom, noPlace, notPlacedBefore);
+    ExamPlacements.startFrom(
+        schedule,
+        schedule.getExams().stream()
+            .filter(e -> e != notPlacedBefore)
+            .map(e -> placement(e.getId(), MONDAY_9, ExamMother.HALL))
+            .toList());
+    assertThat(ExamPlacements.moved(schedule)).isZero();
+
+    otherSlot.setSlot(TUESDAY_9);
+    otherHour.setSlot(ExamMother.slot(0, 11));
+    otherRoom.setRoom(ExamMother.HALL_2);
+    both.place(TUESDAY_9, ExamMother.HALL_2, false);
+    noRoom.setRoom(null);
+    noPlace.place(null, null, false);
+    notPlacedBefore.place(TUESDAY_9, ExamMother.HALL, false);
+
+    assertThat(ExamPlacements.moved(schedule)).isEqualTo(6);
+  }
+
+  @Test
+  void nothing_moved_in_a_run_that_did_not_start_from_a_schedule() {
+    Exam exam = open("a");
+    exam.place(TUESDAY_9, ExamMother.HALL, false);
+
+    assertThat(ExamPlacements.moved(schedule(exam))).isZero();
+  }
 }

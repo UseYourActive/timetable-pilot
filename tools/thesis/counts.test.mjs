@@ -1,5 +1,5 @@
 // Numbers in the text of the thesis that a change of the code makes false: the paths and operations of the
-// contract (3.2, 4.2) and the classes that depend on Timefold (3.4.5). Correct the number and read the sentence around it.
+// contract (3.2, 4.2), the classes that depend on Timefold (3.4.5) and the planning rules (3.4.1, slides). Correct the number and read the sentence around it.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,6 +43,18 @@ test('3.4.5 gives the numbers of files that depend on Timefold', () => {
     [section, /(\d+) файла в `planning\.control`/u, timefoldFiles('planning/control')],
     [section, /и (\d+) в `exams\.control`/u, timefoldFiles('exams/control')],
     [section, /(\S+) класа в слоевете `entity`/u, timefoldFiles('planning/entity', 'exams/entity')],
+  ]);
+});
+
+test('3.4.1 and the slides give the numbers of rules for classes and for exams', () => {
+  const services = read('timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint');
+  const weekly = matches(services, /^bg\.tuvarna\.timetable\.planning\./gm);
+  const exams = matches(services, /^bg\.tuvarna\.timetable\.exams\./gm);
+  compare([
+    ['thesis/chapters/3.4.1-class-diagram.md', /(\d+) класа за седмичния разпис/u, weekly],
+    ['thesis/chapters/3.4.1-class-diagram.md', /и (\d+) за изпитите в `exams/u, exams],
+    ['thesis/presentation/slides.md', /\*\*(\d+)\*\* правила за занятия/u, weekly],
+    ['thesis/presentation/slides.md', /\*\*(\d+)\*\* за изпити/u, exams],
   ]);
 });
 

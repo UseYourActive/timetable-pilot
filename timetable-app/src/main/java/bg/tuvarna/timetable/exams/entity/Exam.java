@@ -49,6 +49,14 @@ public class Exam {
   @PlanningVariable(valueRangeProviderRefs = "candidateRooms")
   private @Nullable Room room;
 
+  /** Where the run started this exam from an earlier schedule; empty when it had no start (E19). */
+  private @Nullable ExamSlot startSlot;
+
+  private @Nullable Room startRoom;
+
+  /** Where the earlier schedule had this exam, also when that place is not allowed any more. */
+  private @Nullable ExamPlacement oldPlace;
+
   /** For the solver's cloning only. */
   @SuppressWarnings("NullAway.Init")
   protected Exam() {}
@@ -126,6 +134,43 @@ public class Exam {
     if (!candidateRooms.contains(stored)) {
       candidateRooms = Stream.concat(candidateRooms.stream(), Stream.of(stored)).toList();
     }
+  }
+
+  /**
+   * Remembers the current slot and room as the place the run started from, so rule E19 can see that
+   * the exam left it. An exam without a slot or room has no start.
+   */
+  public void rememberStart() {
+    boolean placed = slot != null && room != null;
+    this.startSlot = placed ? slot : null;
+    this.startRoom = placed ? room : null;
+  }
+
+  /** True when the run started with this exam placed and it no longer has that slot and room. */
+  public boolean movedFromStart() {
+    ExamSlot before = startSlot;
+    return before != null && (!before.equals(slot) || !Objects.equals(startRoom, room));
+  }
+
+  /** Remembers where the earlier schedule had this exam; it need not be allowed any more. */
+  public void rememberOldPlace(ExamPlacement place) {
+    this.oldPlace = place;
+  }
+
+  /**
+   * True when an earlier schedule had this exam placed and its date, hour or room is another one
+   * now. Days are compared by date, because a closed day changes the numbers of the later ones.
+   */
+  public boolean movedFromOldPlace() {
+    ExamPlacement old = oldPlace;
+    if (old == null) {
+      return false;
+    }
+    return slot == null
+        || room == null
+        || !old.date().equals(slot.date())
+        || !old.start().equals(slot.start())
+        || !old.roomId().equals(room.id());
   }
 
   /** Length in minutes: academic hours with the breaks between them. */
