@@ -53,6 +53,22 @@ public record Room(
     return space < 0 || isShared() ? null : id.substring(space + 1);
   }
 
+  /**
+   * True when both rooms have a building and it is the same. The solver asks this for very many
+   * pairs of rooms, so it compares the ids in place instead of cutting them.
+   */
+  public boolean sameBuilding(Room other) {
+    int mine = id.indexOf(' ');
+    int theirs = other.id.indexOf(' ');
+    int length = id.length() - mine;
+    return mine >= 0
+        && theirs >= 0
+        && !isShared()
+        && !other.isShared()
+        && length == other.id.length() - theirs
+        && id.regionMatches(mine, other.id, theirs, length);
+  }
+
   @Override
   public String toString() {
     return id;

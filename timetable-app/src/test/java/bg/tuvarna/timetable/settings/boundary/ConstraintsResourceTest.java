@@ -95,4 +95,19 @@ class ConstraintsResourceTest {
             "find { it.id == 'short-night' }.description",
             equalTo("Начало в 7:15 след ден, завършил в 19:00 или по-късно, за група"));
   }
+
+  @Test
+  void the_rule_against_changes_of_building_has_its_number_level_weight_and_description() {
+    // application.properties: timetable.constraints.building-change.weight=1
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'building-change' }.specRule", equalTo("R19"))
+        .body("find { it.id == 'building-change' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'building-change' }.weight", equalTo(1))
+        .body(
+            "find { it.id == 'building-change' }.description",
+            equalTo("Смяна на сграда между две поредни занятия на група или преподавател"));
+  }
 }
