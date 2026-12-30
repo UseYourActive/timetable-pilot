@@ -61,6 +61,12 @@ const EMPTY = 'empty';
 /** A long name wraps instead of being cut off, as in the select „Разпис“ (D10.1). */
 const WRAPPED = { whiteSpace: 'normal', overflowWrap: 'anywhere' } as const;
 
+/** With nothing to offer the field stays disabled, so its texts keep a contrast of 4.5:1 (WCAG 1.4.3, #897). */
+const READABLE_DISABLED = {
+  '& .MuiInputLabel-root.Mui-disabled': { color: 'text.secondary' },
+  '&& .MuiSelect-select.Mui-disabled': { color: 'text.secondary', WebkitTextFillColor: 'currentcolor' },
+} as const;
+
 /** The answers about the shown run; an error stands next to the last good answer. */
 interface Detail {
   violations: ConstraintViolation[];
@@ -245,7 +251,7 @@ export function GeneratePage({
                   e.target.value === EMPTY ? undefined : { timetableId: e.target.value, datasetId: chosenDataset },
                 )
               }
-              sx={{ width: { md: 440 }, maxWidth: '100%', '&& .MuiSelect-select': WRAPPED }}
+              sx={{ width: { md: 440 }, maxWidth: '100%', '&& .MuiSelect-select': WRAPPED, ...READABLE_DISABLED }}
             >
               <MenuItem value={EMPTY}>Празен разпис</MenuItem>
               {options.map((o) => (

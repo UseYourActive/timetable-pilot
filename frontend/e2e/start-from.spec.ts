@@ -119,6 +119,11 @@ for (const width of [900, 1440]) {
       const generate = page.getByRole('button', { name: 'Генерирай' });
       await expect(select).toHaveAttribute('aria-disabled', 'true');
       await expect(select).toHaveText('Празен разпис');
+      // Readable while disabled, for the design scan: with one import the field stays so (text.secondary of the theme).
+      for (const text of [select, page.locator('.MuiInputLabel-root', { hasText: 'Започни от' })]) {
+        await expect(text).toHaveCSS('color', 'rgb(75, 85, 99)');
+        await expect(text).toHaveCSS('-webkit-text-fill-color', 'rgb(75, 85, 99)');
+      }
       const before = [await select.boundingBox(), await generate.boundingBox()];
       release();
       await expect(generate).toBeEnabled();
