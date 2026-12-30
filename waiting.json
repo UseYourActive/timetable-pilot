@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:00:10.441Z",
+  "at": "2026-12-30T16:01:06.540Z",
   "limit": null,
   "tickets": [
     {
@@ -187,11 +187,13 @@
     {
       "issue": 970,
       "title": "Exams by faculty number: build each published exam schedule once, so the lookup does not get slower with every session",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,984,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T16:00:10.441Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #984",
+      "also": [
+        "PR #984 is being changed"
+      ],
+      "state": "[\"running\",null,null,984,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T16:01:06.540Z"
     }
   ]
 }
