@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:38:31.666Z",
+  "at": "2026-12-30T14:39:15.865Z",
   "limit": null,
   "tickets": [
     {
@@ -187,11 +187,11 @@
     {
       "issue": 961,
       "title": "CI: run ui-speed and frontend only when something they test has changed",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #974 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T14:35:00.427Z"
+      "state": "[\"pr\",\"checks\",null,974,null,null,null,null,null]",
+      "since": "2026-12-30T14:39:15.865Z"
     },
     {
       "issue": 964,
@@ -206,10 +206,10 @@
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
       "kind": "same-file",
-      "reason": "same file as ticket #961: `tools/ci`",
+      "reason": "same file as PR #974: `tools/ci`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci\",null,961,null,null,null,null]",
-      "since": "2026-12-30T14:35:00.427Z"
+      "state": "[\"same-file\",null,\"tools/ci\",974,null,null,null,null,null]",
+      "since": "2026-12-30T14:39:15.865Z"
     },
     {
       "issue": 970,
