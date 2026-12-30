@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:04:54.491Z",
+  "at": "2026-12-30T14:05:50.214Z",
   "limit": null,
   "tickets": [
     {
@@ -223,11 +223,11 @@
     {
       "issue": 968,
       "title": "Student lookup of exams: do not rebuild every published exam schedule on each request",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T14:04:54.491Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T14:05:50.214Z"
     },
     {
       "issue": 969,
