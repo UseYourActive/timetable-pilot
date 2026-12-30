@@ -72,8 +72,7 @@ record UsedTimetable(
 
   /** The part of a published timetable that matters for this exam problem. */
   static UsedTimetable of(PublishedTimetables.Published published, ExamSchedule problem) {
-    WeeklyClasses weekly =
-        WeeklyClasses.of(published.timetable(), published.termStart(), problem);
+    WeeklyClasses weekly = WeeklyClasses.of(published.timetable(), published.termStart(), problem);
     Map<String, List<WeeklyClass>> days =
         weekly.classes().stream()
             .collect(
@@ -82,9 +81,7 @@ record UsedTimetable(
     return new UsedTimetable(
         published.source(),
         days.values().stream().map(HeldClass::of).toList(),
-        weekly.unchecked().stream()
-            .sorted(Comparator.comparing(UncheckedExaminer::name))
-            .toList());
+        weekly.unchecked().stream().sorted(Comparator.comparing(UncheckedExaminer::name)).toList());
   }
 
   /** The facts of the exam solver: one per class and exam day. */

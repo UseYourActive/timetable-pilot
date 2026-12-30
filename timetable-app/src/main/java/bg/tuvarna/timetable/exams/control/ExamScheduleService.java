@@ -180,8 +180,8 @@ public class ExamScheduleService {
   }
 
   /**
-   * Starts solving a session in the background, around the classes of the weekly timetable published
-   * last (E17, E18). What the run used of it is stored with the run.
+   * Starts solving a session in the background, around the classes of the weekly timetable
+   * published last (E17, E18). What the run used of it is stored with the run.
    *
    * @return the new run, or empty when the session does not exist
    */
@@ -398,8 +398,8 @@ public class ExamScheduleService {
   public Optional<WeeklyCheck> weeklyCheck(UUID id) {
     return store
         .find(id)
-        .map(run ->
-            usedTimetable(id).map(UsedTimetable::check).orElseGet(WeeklyCheck::notRecorded));
+        .map(
+            run -> usedTimetable(id).map(UsedTimetable::check).orElseGet(WeeklyCheck::notRecorded));
   }
 
   private Optional<ExamSessionInput> document(UUID sessionId) {

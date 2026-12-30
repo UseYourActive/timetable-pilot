@@ -18,6 +18,7 @@ import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.LiftedCommitment;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Teacher;
@@ -272,6 +273,38 @@ class TimetableServiceTest {
 
     assertThat(service.solution(orphan.id())).isEmpty();
     assertThat(service.substitutions(orphan.id())).isEmpty();
+  }
+
+  @Test
+  void the_newest_published_timetable_is_the_one_published_last_not_the_one_created_last() {
+    assertThat(service.newestPublished()).isEmpty();
+    OffsetDateTime at = OffsetDateTime.parse("2026-09-01T09:00:00Z");
+    TimetableRun lastPublished = withPublication(PublicationState.draft().publish("m", at));
+    withPublication(PublicationState.draft().publish("m", at.minusDays(1)));
+    withPublication(PublicationState.draft());
+    withPublication(
+        PublicationState.draft().publish("m", at.plusDays(1)).cancel("m", at.plusDays(2)));
+    stored(RunStatus.SOLVING);
+
+    assertThat(service.newestPublished()).contains(lastPublished);
+  }
+
+  private TimetableRun withPublication(PublicationState state) {
+    TimetableRun run =
+        new TimetableRun(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            RunStatus.SOLVED,
+            now(),
+            now(),
+            1,
+            1,
+            0,
+            "0hard/0soft",
+            null,
+            state);
+    store.create(run);
+    return run;
   }
 
   @Test
