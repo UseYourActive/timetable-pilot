@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react';
 import type { Sheet, SheetEntry, TimeGrid } from '../api/client';
 import { earlierText } from '../lib/earlierPlace';
 import { hoursOf } from '../lib/format';
+import { sheetName } from '../lib/sheetName';
 import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 import { ClassDetails } from './ClassDetails';
 
@@ -48,7 +49,7 @@ export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: She
   // As in SheetView: the Bulgarian and the English group of a specialty must be told apart.
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   return (
-    <Box component="section" aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language} по дни`}>
+    <Box component="section" aria-label={`${sheetName(sheet)} по дни`}>
       <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
         {sheet.specialtyShort}{language}, {sheet.course} курс, група {sheet.group} — {sheet.semester} {sheet.academicYear}
       </Typography>
