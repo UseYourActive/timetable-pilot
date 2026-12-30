@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:25:07.367Z",
+  "at": "2026-12-30T16:25:50.614Z",
   "limit": null,
   "tickets": [
     {
@@ -168,19 +168,10 @@
       "issue": 954,
       "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
       "kind": "pr",
-      "reason": "PR #983 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #983 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,983,null,null,null,null,null]",
-      "since": "2026-12-30T16:22:51.680Z"
-    },
-    {
-      "issue": 969,
-      "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T16:25:07.367Z"
+      "state": "[\"pr\",\"checks\",null,983,null,null,null,null,null]",
+      "since": "2026-12-30T16:25:50.614Z"
     }
   ]
 }
