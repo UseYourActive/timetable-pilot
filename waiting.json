@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T03:50:07.118Z",
+  "at": "2026-12-30T03:54:35.194Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
-      "kind": "pr",
-      "reason": "PR #941 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,941,null,null,null,null,null]",
-      "since": "2026-12-30T03:45:52.073Z"
+      "state": "[\"next\",null,null,941,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T03:54:35.194Z"
     },
     {
       "issue": 892,
