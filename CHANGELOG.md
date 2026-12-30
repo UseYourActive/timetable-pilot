@@ -4,6 +4,73 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+Staff can now correct more by hand, say that a class is not held on a date, and make an exam session from the imported
+data. Visitors see which classes are not held, and which moved between two timetables of the same import.
+
+### Added
+
+**For students, teachers and visitors, without a login**
+- See when the timetable was published and which classes moved since the timetable of the same import published before it,
+  each with its earlier day, hour and room.
+- See on which dates a class is not held, in „Моят разпис“ and „Разписи“. In a subscribed calendar the class stays on
+  that date as a cancelled event whose title starts with „ОТПАДА: “.
+- Go back and forward through the chosen filters of the search with the buttons of the browser.
+- Reach and scroll a wide timetable with the keyboard.
+
+**For the planning office**
+- Mark a class of the published timetable as not held on one date, and take it back („Разписи“, „Отпаднали занятия“).
+  After a correction, the records that no longer fit the timetable are listed first.
+- Change the room of a class in the grid: „Нова зала“ lists the rooms the class may use, free ones first.
+- Continue from the timetable of an older import („Генериране“, „Започни от“), for example after a corrected
+  perfokarta. The weekly classes that did not change start where they were; part-time classes are planned again.
+- See for each teacher the commitments from the perfokarta with their notes („Преподаватели“, „От перфокартата“), and
+  free the hours of one that is only a wish with „Не е заетост“. The next imports keep the decision.
+- Make a regular full-time exam session from imported data instead of a file („Изпити“, „Състави от импортирани
+  данни“): tick the disciplines that have an exam and correct examiners and numbers of students.
+- Move one exam of a draft to another date, hour or room, and see which rules change before saving.
+- Plan exams around the weekly timetable published last: no exam in a room that has a class at that time, and, where
+  possible, none while an examiner teaches. „Седмичен разпис“ under the exams names the timetable that was used and the
+  examiners who could not be compared.
+- Three new recommended rules for weekly timetables: no day with a single class for a subgroup, no start at 7:15 after an
+  evening that ends at 19:00 or later, and rooms in the same building for classes that follow each other.
+
+**For administrators**
+- Correct the type, the seats and the equipment of a room, or close it for new timetables, with
+  `PUT /api/rooms/{roomId}`. There is no screen for it yet.
+- Find a failed request in the logs by the number („Номер на заявката“) that error messages now show.
+
+### Changed
+- The planner searches in a better way: it closes gaps between classes and frees room for part-time classes on purpose.
+- „Генериране“ suggests a planning time that fits the number of classes, from 1 minute for a department to 10 minutes for
+  the whole university.
+
+### Fixed
+- A chosen teacher stays visible in the search when the other filters rule them out.
+- When the server refuses a value, the message names the field and its limit in Bulgarian.
+- Texts of tables and fields that were still in English are in Bulgarian.
+- The alert for a planning run that takes too long stays quiet for every allowed planning time, up to one hour.
+
+### Known limitations
+- After a new import, visitors do not see which classes moved since the timetable of the older import. Staff get the
+  changed weekly classes with `GET /api/timetables/{timetableId}/changes?against={olderTimetableId}`; there is no screen
+  for that list yet.
+- Importing the list of students and giving roles to users still have no screen: use
+  `PUT /api/datasets/{datasetId}/students` and `PUT /auth/users/{username}/roles/{role}`, or the Keycloak console for roles.
+- The page „Изпити“ still offers no calendars; only students who look up their faculty number get those of their group.
+- Part-time and resit exam sessions, and wishes of teachers for exams, still need the session file.
+- In the data of the whole university, twelve subgroups still have classes that do not fit into the daily limit of their
+  programme (#527).
+
+### Before you update
+- No new settings are needed, and the database is updated at the start of the server.
+- The new rules are on. To change or switch them off, set the level or weight of `single-class-day`, `short-night`,
+  `building-change`, `exam-room-weekly-class` and `exam-teacher-weekly-class` under `timetable.constraints`. Scores of new
+  timetables are not comparable with those of 0.1.0.
+- Exam schedules made with 0.1.0 were not compared with a weekly timetable; generate a new one if you need that.
+- Timetables published with 0.1.0 do not show which classes moved; the next publication from the same import does.
+
 ## [0.1.0] - 2026-12-29
 
 The first release. It plans weekly timetables and exam schedules, lets staff correct and publish them, and shows the
