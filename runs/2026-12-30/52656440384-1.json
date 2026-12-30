@@ -1,0 +1,35 @@
+{
+  "role": "designer",
+  "issue": 935,
+  "pr": 939,
+  "reason": "review-needed",
+  "mode": "review",
+  "runId": 52656440384,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-30T01:40:40.000Z",
+  "finishedAt": "2026-12-30T01:44:31.603Z",
+  "durationMs": 231603,
+  "turns": 31,
+  "modelMs": 213237,
+  "tokens": {
+    "input": 16,
+    "output": 6636,
+    "cacheRead": 386061,
+    "cacheWrite": 60825,
+    "total": 453538
+  },
+  "costUsd": 0.6968765,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 3000,
+    "reading": 116401,
+    "changing": 32939,
+    "checking": 203478,
+    "handingIn": 9116
+  },
+  "failedCommands": 0,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "approved"
+}
