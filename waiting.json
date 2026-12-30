@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:54:31.864Z",
+  "at": "2026-12-30T01:55:15.281Z",
   "limit": null,
   "tickets": [
     {
@@ -194,22 +194,13 @@
       "since": "2026-12-30T01:44:41.770Z"
     },
     {
-      "issue": 902,
-      "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T01:54:31.864Z"
-    },
-    {
       "issue": 903,
       "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
-      "kind": "waits-for",
-      "reason": "waits for ticket #902",
+      "kind": "same-file",
+      "reason": "same file as PR #940: `thesis/chapters/4.1-physical-model.md`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[902],null,null,null]",
-      "since": "2026-12-29T18:27:52.960Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.1-physical-model.md\",940,null,null,null,null,null]",
+      "since": "2026-12-30T01:55:15.281Z"
     },
     {
       "issue": 904,
@@ -233,10 +224,10 @@
       "issue": 935,
       "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
       "kind": "pr",
-      "reason": "PR #939 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #939 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,939,null,null,null,null,null]",
-      "since": "2026-12-30T01:46:12.895Z"
+      "state": "[\"pr\",\"checks\",null,939,null,null,null,null,null]",
+      "since": "2026-12-30T01:55:15.281Z"
     }
   ]
 }
