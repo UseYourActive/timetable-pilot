@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:57:13.074Z",
+  "at": "2026-12-30T00:58:09.015Z",
   "limit": null,
   "tickets": [
     {
@@ -156,15 +156,6 @@
       "since": "2026-12-30T00:48:06.920Z"
     },
     {
-      "issue": 889,
-      "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T00:57:13.074Z"
-    },
-    {
       "issue": 892,
       "title": "Зали: a page for staff with every room, a form to correct or close one, and the count of confirmed rooms",
       "kind": "not-before",
@@ -248,11 +239,11 @@
     {
       "issue": 935,
       "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
-      "kind": "waits-for",
-      "reason": "waits for ticket #889",
+      "kind": "same-file",
+      "reason": "same file as ticket #895: `frontend/src/components/DayView.tsx`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[889],null,null,null]",
-      "since": "2026-12-29T23:57:26.042Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",null,895,null,null,null,null]",
+      "since": "2026-12-30T00:58:09.015Z"
     }
   ]
 }
