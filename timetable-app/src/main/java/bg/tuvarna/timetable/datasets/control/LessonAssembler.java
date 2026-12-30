@@ -456,6 +456,7 @@ public final class LessonAssembler {
                 + " занятия са съкратени до 1-"
                 + settings.finalYearLastWeek());
       }
+      noteOnCommitments();
       ImportCounts counts =
           new ImportCounts(
               teachers.size(),
@@ -476,6 +477,29 @@ public final class LessonAssembler {
           absences,
           partTimeLessons,
           commitments.entrySet().stream().map(e -> weekly(e.getKey(), e.getValue())).toList());
+    }
+
+    /**
+     * How many teachers wrote a note to a commitment that staff may lift: such a note can ask for
+     * the hours that the commitment blocks. The text of a note and the names stay out of it.
+     */
+    private void noteOnCommitments() {
+      long noted =
+          commitments.entrySet().stream()
+              .filter(e -> !e.getValue().isEmpty())
+              .map(Map.Entry::getKey)
+              .filter(key -> WeeklyCommitment.isLiftable(key.block().reason()))
+              .map(CommitmentKey::teacher)
+              .distinct()
+              .count();
+      if (noted > 0) {
+        warnings.add(
+            "Заетост с бележка при "
+                + noted
+                + (noted == 1 ? " преподавател" : " преподаватели")
+                + ": бележката може да иска тези часове, вместо да ги забранява. Прегледайте ги в"
+                + " „Преподаватели“.");
+      }
     }
 
     private WeeklyCommitment weekly(CommitmentKey key, Set<String> notes) {
