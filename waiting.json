@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:44:41.770Z",
+  "at": "2026-12-30T01:45:27.835Z",
   "limit": null,
   "tickets": [
     {
@@ -197,7 +197,7 @@
       "kind": "running",
       "reason": "running: security-reviewer on PR #936",
       "also": [
-        "PR #936 is being changed"
+        "PR #936 is approved and waits to be merged; 1 ticket waits for its files"
       ],
       "state": "[\"running\",null,null,936,null,null,null,\"security-reviewer\",null]",
       "since": "2026-12-30T01:41:06.043Z"
@@ -233,12 +233,12 @@
       "issue": 935,
       "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
       "kind": "running",
-      "reason": "running: designer on PR #939",
+      "reason": "running: ui-tester on PR #939",
       "also": [
         "PR #939 is being changed"
       ],
-      "state": "[\"running\",null,null,939,null,null,null,\"designer\",null]",
-      "since": "2026-12-30T01:41:06.043Z"
+      "state": "[\"running\",null,null,939,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-30T01:45:27.835Z"
     }
   ]
 }
