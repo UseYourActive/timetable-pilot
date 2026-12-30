@@ -198,25 +198,83 @@ class ReSolveResourceTest {
   }
 
   @Test
-  void re_solving_an_unknown_failed_or_foreign_source_is_refused() {
+  void re_solving_an_unknown_or_failed_source_is_refused() {
     start(UUID.randomUUID(), datasetId).then().statusCode(404);
 
     UUID failed = UUID.randomUUID();
     TimetableRun run = run(failed);
     store.create(run);
     store.finish(failed, RunStatus.FAILED, run.createdAt(), null, null, "boom");
+    int before = service.list(true).size();
     start(failed, datasetId).then().statusCode(409);
+    start(failed, correctedImport()).then().statusCode(409);
+    start(solved("[]"), UUID.randomUUID()).then().statusCode(404);
+    assertThat(service.list(true)).as("only the source of the last request").hasSize(before + 1);
+  }
 
-    String other =
+  @Test
+  void a_run_of_a_corrected_import_starts_from_the_timetable_of_the_older_one() throws Exception {
+    List<Lesson> older = service.solution(solved("[]")).orElseThrow().getLessons();
+    List<Lesson> card =
+        older.stream()
+            .filter(lesson -> lesson.getId().startsWith(Fixtures.CORRECTED_CARD + "/r"))
+            .toList();
+    // Of the removed class and its twins only the last one is left without a pair.
+    Lesson removed = card.getFirst();
+    Lesson lost =
+        older.stream()
+            .filter(lesson -> lesson.getTeacher().id().equals(removed.getTeacher().id()))
+            .filter(lesson -> lesson.getSpec().subject().equals(removed.getSpec().subject()))
+            .filter(lesson -> lesson.getSpec().type() == removed.getSpec().type())
+            .filter(lesson -> lesson.getGroups().equals(removed.getGroups()))
+            .filter(lesson -> lesson.getWeeks().equals(removed.getWeeks()))
+            .toList()
+            .getLast();
+    Lesson kept = card.get(1);
+    UUID source =
+        solved(mapper.writeValueAsString(List.of(assignment(lost, 0), assignment(kept, 1))));
+    pin(source, List.of(lost.getId(), kept.getId()), true, 0).then().statusCode(200);
+    UUID corrected = correctedImport();
+
+    String id =
+        start(source, corrected)
+            .then()
+            .statusCode(202)
+            .body("datasetId", equalTo(corrected.toString()))
+            .body("sourceTimetableId", equalTo(source.toString()))
+            .extract()
+            .path("id");
+    UUID run = UUID.fromString(id);
+    waitUntilSolved(run);
+
+    given()
+        .get("/api/timetables/" + run)
+        .then()
+        .body("sourceTimetableId", equalTo(source.toString()))
+        .body("moved", notNullValue());
+    assertThat(service.solution(run).orElseThrow().getLessons())
+        .filteredOn(Lesson::isPinned)
+        .singleElement()
+        .satisfies(lesson -> {
+          assertThat(lesson.getId()).isNotEqualTo(kept.getId());
+          assertThat(lesson.getSpec().subject()).isEqualTo(kept.getSpec().subject());
+          assertThat(lesson.getGroups()).isEqualTo(kept.getGroups());
+          assertThat(lesson.getTeacher().id()).isEqualTo(kept.getTeacher().id());
+          assertThat(lesson.getTimeslot()).isEqualTo(kept.getCandidateTimeslots().get(1));
+          assertThat(lesson.getRoom()).isEqualTo(kept.getCandidateRooms().get(0));
+        });
+  }
+
+  private static UUID correctedImport() {
+    return UUID.fromString(
         given()
             .contentType(ContentType.JSON)
-            .body(Fixtures.sampleJson())
+            .body(Fixtures.correctedSampleJson())
             .post("/api/datasets")
             .then()
             .statusCode(201)
             .extract()
-            .path("id");
-    start(solved("[]"), UUID.fromString(other)).then().statusCode(400);
+            .path("id"));
   }
 
   /**

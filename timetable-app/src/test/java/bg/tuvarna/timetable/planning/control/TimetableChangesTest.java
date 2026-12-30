@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonChange;
 import bg.tuvarna.timetable.planning.entity.LessonChange.Kind;
 import bg.tuvarna.timetable.planning.entity.LessonChange.Placement;
+import bg.tuvarna.timetable.planning.entity.LessonMatches;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
@@ -187,6 +188,51 @@ class TimetableChangesTest {
         .containsExactly(databases.id(), networks.id(), algorithms.id(), late.id());
     assertThat(again.lines()).isEqualTo(diff.lines());
     assertThat(diff.byTeacher().keySet()).containsExactly(T2, T1);
+  }
+
+  @Test
+  void across_imports_pairs_are_compared_and_the_same_id_of_another_class_is_no_pair() {
+    LessonSpec added = lesson().teacher(T2).groups(B).subject("Нова").id(databases.id()).spec();
+    LessonSpec sameDatabases =
+        lesson().teacher(T2).groups(OTHER).subject("Бази").id(networks.id()).spec();
+    LessonSpec sameAlgorithms =
+        lesson().teacher(T1).groups(A, B).subject("Алгоритми").id("shifted").spec();
+    LessonSpec unplaced = lesson().teacher(T1).groups(OTHER).subject("Без място").spec();
+    LessonMatches matches =
+        LessonMatcher.match(
+            List.of(algorithms, databases, networks),
+            List.of(added, sameDatabases, sameAlgorithms, unplaced));
+    LocalDate date = LocalDate.of(2026, 9, 1);
+    LessonSpec partTime = lesson().teacher(T1).hours(3).spec();
+    Timetable older =
+        timetable(
+            at(algorithms, MON_1, HALL),
+            at(databases, MON_3, HALL),
+            at(networks, TUE_5, HALL),
+            at(partTime, Timeslot.on(date, 2), HALL));
+    Timetable newer =
+        timetable(
+            at(added, MON_3, HALL),
+            at(sameDatabases, TUE_5, HALL),
+            at(sameAlgorithms, MON_1, HALL),
+            new Lesson(unplaced, List.of(HALL), null, null),
+            at(partTime, Timeslot.on(date.plusDays(1), 2), HALL));
+
+    TimetableDiff diff = TimetableChanges.compare(older, newer, matches, OLDER);
+
+    assertThat(diff.against()).isEqualTo(OLDER);
+    assertThat(diff.lines())
+        .containsExactlyInAnyOrder(
+            new LessonChange(added, Kind.ADDED, null, new Placement(MON_3, HALL.id())),
+            new LessonChange(
+                sameDatabases,
+                Kind.MOVED,
+                new Placement(MON_3, HALL.id()),
+                new Placement(TUE_5, HALL.id())),
+            new LessonChange(networks, Kind.REMOVED, new Placement(TUE_5, HALL.id()), null));
+    // Inside one import the part-time class is compared as before.
+    assertThat(line(TimetableChanges.compare(older, newer, OLDER), partTime).kind())
+        .isEqualTo(Kind.MOVED);
   }
 
   private static LessonChange line(TimetableDiff diff, LessonSpec spec) {

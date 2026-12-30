@@ -52,6 +52,35 @@ Dated absences in R11 (#531, 2026-12-28), sample with part-time classes (364 cla
 
 The hard score is lower because the rule now counts what it did not see before, not because the plan is worse. `PartTimeCapacity` names two teachers as short of blocks in this run: И. Иванова (32 sessions, 25 free blocks; 29 before, her absences on 12, 14 and 15 September take four) and Г. Копчев (35 sessions, 32 free blocks). They lack 7 + 3 = 10 blocks, so -10 is the best this placement of the weekly classes allows. The three other absent teachers have enough blocks and no class during an absence any more. The fourth R11 match is a weekly commitment of И. Иванова on 17.09. Repeat with the timetable tool: `plan_sample` with 60 seconds, then `explain_result` for R11 lists the classes and the causes.
 
+### Starting from a timetable of an older import
+
+#896, 2026-12-30, commit `bb072a0f`. **After one corrected perfokarta, a run that starts from the timetable of the older import keeps 96.8 % of the recognised classes at the same time and room; a fresh run keeps 6.0 %.** No rule, weight or solver setting changed.
+
+Sample `data/ai-sit.json` with part-time classes, server from `node tools/workspace/setup.mjs`, 60 s per run, one run each. Run A plans the sample from nothing. The second import lacks one lab row, „Бази от данни“ of group 2а (645 rows instead of 646, 250 weekly classes). Run B plans it from nothing and run C from run A. A ran alone; B and C ran at the same time, so both had the same conditions. Nothing else was built or tested meanwhile. Machine: AMD EPYC 7763, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure.
+
+`GET /class-matches` for run A and the second import: 250 recognised, 0 new, 1 removed. Every class is placed in all three runs, so the share is (250 - `MOVED` lines) / 250.
+
+| Run | Score | `MOVED` against A | Same time and room |
+| --- | --- | --- | --- |
+| A, sample from nothing | -8hard/-707soft | | |
+| B, corrected import from nothing | -10hard/-656soft | 235 | 15 of 250 (6.0 %) |
+| C, corrected import from A | -8hard/-812soft | 8 | 242 of 250 (96.8 %) |
+
+The hard score of C is no worse than that of B. All hard points are R10 and R11 in each run (`GET /violations`). The soft score of C contains 80 points of R15 for the 8 moved classes, which a fresh run never has. One run per side shows the size of the difference in kept classes, not the spread of the scores.
+
+Repeat, with `H="Authorization: Bearer $(cat .run/staff-token)"` and `U=http://localhost:8095/api`:
+
+```bash
+jq '(.teachers[].years[].perfokartas[] | select(.id=="e4b84d46-e473-45e7-a2c5-e0a351464b8f").rows) |= del(.[0])' data/ai-sit.json > /tmp/corrected.json
+curl -s -H "$H" -H 'Content-Type: application/json' --data-binary @data/ai-sit.json "$U/datasets?name=older"        # id: D1
+curl -s -H "$H" -H 'Content-Type: application/json' --data-binary @/tmp/corrected.json "$U/datasets?name=corrected"  # id: D2
+curl -s -H "$H" -H 'Content-Type: application/json' -d '{"datasetId":"D1","timeLimitSeconds":60}' $U/timetables     # A; wait for SOLVED
+curl -s -H "$H" "$U/timetables/A/class-matches?datasetId=D2"
+curl -s -H "$H" -H 'Content-Type: application/json' -d '{"datasetId":"D2","timeLimitSeconds":60}' $U/timetables     # B
+curl -s -H "$H" -H 'Content-Type: application/json' -d '{"datasetId":"D2","timeLimitSeconds":60,"fromTimetableId":"A"}' $U/timetables  # C
+curl -s -H "$H" "$U/timetables/C/changes?against=A" | jq '[.lines[].kind] | group_by(.) | map({(.[0]): length}) | add'  # the same for B
+```
+
 ### Commitments that are the hours a teacher asks for
 
 #899, 2026-12-29. **With the entries of three teachers lifted and their other hours painted as impossible, 11 of their 12 weekly classes lie at a time their note allows; as imported it is 5 of 12.** No rule, weight or solver setting changed.
