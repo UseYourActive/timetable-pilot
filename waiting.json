@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:00:39.063Z",
+  "at": "2026-12-30T00:01:51.055Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,13 @@
     {
       "issue": 882,
       "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "next",
-      "reason": "next: solver-engineer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,931,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-30T00:00:39.063Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #931",
+      "also": [
+        "PR #931 is being changed"
+      ],
+      "state": "[\"running\",null,null,931,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-30T00:01:51.055Z"
     },
     {
       "issue": 885,
