@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:27:14.945Z",
+  "at": "2026-12-30T13:28:16.896Z",
   "limit": null,
   "tickets": [
     {
@@ -214,20 +214,20 @@
     {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #962 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T13:22:09.639Z"
+      "state": "[\"pr\",\"checks\",null,962,null,null,null,null,null]",
+      "since": "2026-12-30T13:28:16.896Z"
     },
     {
       "issue": 961,
       "title": "CI: run ui-speed and frontend only when something they test has changed",
       "kind": "same-file",
-      "reason": "same file as ticket #960: `tools/ci/paths.mjs`",
+      "reason": "same file as PR #962: `tools/ci/paths.mjs`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",null,960,null,null,null,null]",
-      "since": "2026-12-30T13:26:24.953Z"
+      "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",962,null,null,null,null,null]",
+      "since": "2026-12-30T13:28:16.896Z"
     }
   ]
 }
