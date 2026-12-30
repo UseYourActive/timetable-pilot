@@ -98,7 +98,7 @@ describe('TeacherCommitments', () => {
     const { show } = await open(null);
     expect(screen.queryByText('От перфокартата')).not.toBeInTheDocument();
     show('НЯМА ГО В НАБОРА');
-    expect(await screen.findByText(NONE)).toBeInTheDocument();
+    expect((await screen.findByText(NONE)).closest('[role=alert]')).toHaveClass('MuiAlert-colorInfo');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
@@ -215,6 +215,22 @@ describe('TeacherCommitments', () => {
     show('ДОЦ А');
     expect(screen.getByRole('alert')).toHaveTextContent(/^Не е записано\./);
     expect(control(MONDAY)).not.toBeChecked();
+  });
+
+  it('holds back what stands below until the first answer, and keeps it while loading again (D9.2)', async () => {
+    let fail: (e: unknown) => void = () => undefined;
+    vi.spyOn(api, 'GET')
+      .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)) as never)
+      .mockReturnValueOnce(new Promise(() => undefined) as never);
+    render(<TeacherCommitments teacher="ДОЦ А">мрежата</TeacherCommitments>);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('мрежата')).not.toBeInTheDocument();
+
+    await act(async () => fail(new TypeError('Failed to fetch')));
+    expect(screen.getByText('мрежата')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByText('мрежата')).toBeInTheDocument();
   });
 
   it('says that loading failed, never that there are none, and loads again on request', async () => {

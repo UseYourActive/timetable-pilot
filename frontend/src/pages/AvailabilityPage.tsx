@@ -157,9 +157,8 @@ export function AvailabilityPage({
             renderInput={(params) => <TextField {...params} label="Преподавател" />}
           />
         )}
-        {state === 'ready' && teachers.length > 0 && <TeacherCommitments teacher={teacher} />}
-        {teacher && (
-          <>
+        {state === 'ready' && teachers.length > 0 && (
+          <TeacherCommitments teacher={teacher}>
             <Typography variant="body2">
               „Невъзможно“ е задължително правило; „Нежелано“ и „Предпочитано“ са желания и неспазените се показват при
               резултата. Въведеното се пази по име и при нов импорт.
@@ -178,7 +177,7 @@ export function AvailabilityPage({
                 {unsaved && 'Има незаписани промени'}
               </Typography>
             </Stack>
-          </>
+          </TeacherCommitments>
         )}
         {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
       </Stack>

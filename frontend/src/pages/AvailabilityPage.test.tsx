@@ -139,7 +139,8 @@ describe('AvailabilityPage', () => {
     fireEvent.click(await within(await screen.findByRole('listbox')).findByText('ДОЦ А'));
     fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    // The empty list of commitments is an alert too.
+    expect((await screen.findByText(/^Не е записано\./)).closest('[role=alert]')).toHaveTextContent(
       /^Не е записано\. .* Номер на заявката: 3f2b8c1e-0000-4000-8000-000000000001\.$/,
     );
   });
@@ -349,6 +350,19 @@ describe('AvailabilityPage', () => {
       expect(put).toHaveBeenLastCalledWith('/api/teacher-availability', {
         body: { teacher: 'ДОЦ А', slots: [{ day: 'TUESDAY', hour: 3, kind: 'UNAVAILABLE' }] },
       });
+    });
+
+    it('shows the week only together with the list, so nothing moves under the mouse (D9.2)', async () => {
+      let reply: (result: unknown) => void = () => undefined;
+      await open(() => new Promise((resolve) => (reply = resolve)));
+      expect(screen.getByRole('progressbar', { name: 'Зареждане на заетостите от перфокартата' })).toBeInTheDocument();
+      expect(screen.queryByRole('gridcell', { name: FREE })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Запази' })).not.toBeInTheDocument();
+
+      await act(async () => reply(await answer([{ teacher: 'ДОЦ А', commitments: [COMMITMENT] }])));
+      expect(screen.getByRole('switch', { name: SWITCH })).toBeInTheDocument();
+      expect(screen.getByRole('gridcell', { name: FREE })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Запази' })).toBeInTheDocument();
     });
 
     it('lets staff paint and save while the commitments cannot be loaded', async () => {

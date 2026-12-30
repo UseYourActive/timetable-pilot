@@ -224,6 +224,7 @@ Repaired by #218:
 - The button for the session file is a verb, "Избери файл на сесия" (D6.3), and the built-in texts of the selection
   lists ("Няма съвпадения", "Изчисти") are Bulgarian through `theme.ts`.
 - The week switcher of "Моят разпис" holds its place while the term loads, and the sheets wait for it (D9.2, #483).
+- The week on "Преподаватели" waits for the list "От перфокартата" above it, and stays when that list is loaded again after a failure (D9.2, #900).
 - A switch with the keyboard focus has a ring in `primary` (`theme.ts`); the built-in circle is white on white.
 
 Kept on purpose:
@@ -247,7 +248,8 @@ Kept on purpose:
   are accepted, #557), the non-teaching days and the wishes of a teacher. A refused session from the imported data
   (`ExamSessionForm.tsx`, #884) shows only a `detail` that is Bulgarian throughout (`isBulgarian`), such as a period
   that is too long; an English one gets a sentence of the client.
-- "В тези данни няма курсови проекти.", "Няма отсъствия с дати.", "Няма предстоящи изпити." and "Няма нарушени правила." name no next step (D9.1):
+- "В тези данни няма курсови проекти.", "Няма отсъствия с дати.", "Няма предстоящи изпити.", "Няма седмични заетости от перфокартата."
+  and "Няма нарушени правила." name no next step (D9.1):
   they are results, and there is nothing to do.
 - The dialogs of publishing say "Назад", not "Отказ" (D6.2): next to "Отмени публикуването" "Отказ" could mean either.
 - "Вход", "Изход", "HTML експорт", "Отказ" and "Назад" are not verbs (D6.3): they are the usual names of these actions.

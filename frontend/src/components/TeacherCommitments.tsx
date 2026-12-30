@@ -12,7 +12,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, unwrap, type TeacherWeeklyCommitments, type WeeklyCommitment } from '../api/client';
 import { failure } from '../lib/errors';
 import { WEEKDAYS } from '../lib/format';
@@ -73,7 +73,7 @@ function CommitmentRow({
           </Alert>
         )}
       </TableCell>
-      <TableCell sx={{ verticalAlign: 'top' }}>
+      <TableCell sx={{ verticalAlign: 'top', whiteSpace: { md: 'nowrap' } }}>
         {commitment.liftable ? (
           <Switch
             checked={wanted ?? commitment.lifted}
@@ -98,8 +98,11 @@ function CommitmentRow({
  * What the perfokarta says about the chosen teacher (F6, R11): the weekly commitments with their notes. Some
  * teachers enter there the hours they ask for, so staff can decide „Не е заетост“, which is stored at once. The
  * component stays on the page while the teacher changes, so a late answer still finds its entry.
+ *
+ * `children` is what stands below the list. It waits for the first answer, also a failed one, so the list does not
+ * push it down under the mouse (D9.2); while the list is loaded again after a failure it stays.
  */
-export function TeacherCommitments({ teacher }: { teacher: string | null }) {
+export function TeacherCommitments({ teacher, children }: { teacher: string | null; children?: ReactNode }) {
   const [all, setAll] = useState<TeacherWeeklyCommitments[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -140,71 +143,76 @@ export function TeacherCommitments({ teacher }: { teacher: string | null }) {
   }
 
   if (teacher === null) return null;
+  const answered = state !== 'loading' || attempt > 0;
   // The server cuts outer spaces from the names of the commitments, not from those of the teachers.
   const name = teacher.trim();
   const commitments = all.find((t) => t.teacher === name)?.commitments ?? [];
 
   return (
-    <Box component="section" aria-labelledby="teacher-commitments" sx={{ maxWidth: 640 }}>
-      <Typography id="teacher-commitments" variant="subtitle1" component="h3" gutterBottom>
-        От перфокартата
-      </Typography>
-      {state === 'loading' && <LinearProgress aria-label="Зареждане на заетостите от перфокартата" />}
-      {state === 'failed' && (
-        <Alert
-          severity="error"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => {
-                setState('loading');
-                setAttempt((n) => n + 1);
-              }}
-            >
-              Опитай отново
-            </Button>
-          }
-        >
-          Заетостите от перфокартата не могат да се заредят. Сървърът не отговаря или върна грешка.
-        </Alert>
-      )}
-      {state === 'ready' && commitments.length === 0 && (
-        <Typography variant="body2">Няма седмични заетости от перфокартата.</Typography>
-      )}
-      {state === 'ready' && commitments.length > 0 && (
-        <Stack spacing={1}>
-          {commitments.some((c) => c.liftable) && (
-            <Typography variant="body2">
-              „Не е заетост“ само освобождава часовете за следващото генериране и се записва веднага. Ако
-              преподавателят може да преподава само тогава, отбележете останалите часове в мрежата като „Невъзможно“, а
-              часовете, които желае – като „Предпочитано“.
-            </Typography>
-          )}
-          <Table aria-labelledby="teacher-commitments">
-            <TableHead>
-              <TableRow>
-                <TableCell>Заетост</TableCell>
-                <TableCell>Не е заетост</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {commitments.map((c) => {
-                const key = keyOf(name, c);
-                return (
-                  <CommitmentRow
-                    key={`${key}/${c.kind}`}
-                    commitment={c}
-                    wanted={c.liftable ? wanted[key] : undefined}
-                    error={c.liftable ? errors[key] : undefined}
-                    onDecide={(lifted) => void decide(name, c, lifted)}
-                  />
-                );
-              })}
-            </TableBody>
-          </Table>
-        </Stack>
-      )}
-    </Box>
+    <>
+      <Box component="section" aria-labelledby="teacher-commitments" sx={{ maxWidth: 640 }}>
+        <Typography id="teacher-commitments" variant="subtitle1" component="h3" gutterBottom>
+          От перфокартата
+        </Typography>
+        {state === 'loading' && <LinearProgress aria-label="Зареждане на заетостите от перфокартата" />}
+        {state === 'failed' && (
+          <Alert
+            severity="error"
+            action={
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => {
+                  setState('loading');
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                Опитай отново
+              </Button>
+            }
+          >
+            Заетостите от перфокартата не могат да се заредят. Сървърът не отговаря или върна грешка.
+          </Alert>
+        )}
+        {state === 'ready' && commitments.length === 0 && (
+          // design D9.1 exception: a result, there is nothing to do next.
+          <Alert severity="info">Няма седмични заетости от перфокартата.</Alert>
+        )}
+        {state === 'ready' && commitments.length > 0 && (
+          <Stack spacing={1}>
+            {commitments.some((c) => c.liftable) && (
+              <Typography variant="body2">
+                „Не е заетост“ само освобождава часовете за следващото генериране и се записва веднага. Ако
+                преподавателят може да преподава само тогава, отбележете останалите часове в мрежата като „Невъзможно“, а
+                часовете, които желае – като „Предпочитано“.
+              </Typography>
+            )}
+            <Table aria-labelledby="teacher-commitments">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Заетост</TableCell>
+                  <TableCell sx={{ whiteSpace: { md: 'nowrap' } }}>Не е заетост</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {commitments.map((c) => {
+                  const key = keyOf(name, c);
+                  return (
+                    <CommitmentRow
+                      key={`${key}/${c.kind}`}
+                      commitment={c}
+                      wanted={c.liftable ? wanted[key] : undefined}
+                      error={c.liftable ? errors[key] : undefined}
+                      onDecide={(lifted) => void decide(name, c, lifted)}
+                    />
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Stack>
+        )}
+      </Box>
+      {answered && children}
+    </>
   );
 }
