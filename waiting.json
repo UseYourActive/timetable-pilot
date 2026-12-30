@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T11:37:00.639Z",
+  "at": "2026-12-30T11:41:23.794Z",
   "limit": null,
   "tickets": [
     {
@@ -156,15 +156,6 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 948,
-      "title": "Start a new exam run from an existing schedule, so one closed day does not move the whole session",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T11:37:00.639Z"
-    },
-    {
       "issue": 949,
       "title": "Download an exam schedule as HTML in the official layout (F12)",
       "kind": "idea",
@@ -172,6 +163,33 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-30T11:35:52.224Z"
+    },
+    {
+      "issue": 950,
+      "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-30T11:41:23.794Z"
+    },
+    {
+      "issue": 951,
+      "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
+      "kind": "waits-for",
+      "reason": "waits for ticket #950",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[950],null,null,null]",
+      "since": "2026-12-30T11:41:23.794Z"
+    },
+    {
+      "issue": 952,
+      "title": "Изпити: the field „Започни от“ and the line „Преместени изпити“",
+      "kind": "waits-for",
+      "reason": "waits for ticket #951",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[951],null,null,null]",
+      "since": "2026-12-30T11:41:23.794Z"
     }
   ]
 }
