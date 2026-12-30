@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T12:08:10.798Z",
+  "at": "2026-12-30T12:13:55.363Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to continue",
+      "kind": "running",
+      "reason": "running: docs-keeper",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-30T12:08:10.798Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-30T12:13:55.363Z"
     },
     {
       "issue": 892,
@@ -158,11 +158,11 @@
     {
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
-      "kind": "running",
-      "reason": "running: solver-engineer",
+      "kind": "pr",
+      "reason": "PR #955 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-30T11:42:18.251Z"
+      "state": "[\"pr\",\"checks\",null,955,null,null,null,null,null]",
+      "since": "2026-12-30T12:13:55.363Z"
     },
     {
       "issue": 951,
@@ -186,10 +186,10 @@
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
       "kind": "same-file",
-      "reason": "same file as ticket #950: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java`",
+      "reason": "same file as PR #955: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java\",null,950,null,null,null,null]",
-      "since": "2026-12-30T11:46:41.203Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java\",955,null,null,null,null,null]",
+      "since": "2026-12-30T12:13:55.363Z"
     },
     {
       "issue": 954,
