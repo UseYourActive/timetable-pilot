@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:34:29.285Z",
+  "at": "2026-12-30T00:35:33.627Z",
   "limit": null,
   "tickets": [
     {
@@ -147,31 +147,22 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 882,
-      "title": "R18: a soft rule against a 7:15 start after an evening that ends at 19:00 or later",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T00:34:29.285Z"
-    },
-    {
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
-      "kind": "waits-for",
-      "reason": "waits for ticket #882",
+      "kind": "same-file",
+      "reason": "same file as ticket #902: `timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[882],null,null,null]",
-      "since": "2026-12-29T17:55:58.328Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint\",null,902,null,null,null,null]",
+      "since": "2026-12-30T00:35:33.627Z"
     },
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "pr",
-      "reason": "PR #932 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,932,null,null,null,null,null]",
-      "since": "2026-12-30T00:27:31.254Z"
+      "state": "[\"next\",null,null,932,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T00:35:33.627Z"
     },
     {
       "issue": 892,
@@ -186,10 +177,10 @@
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
       "kind": "pr",
-      "reason": "PR #934 is approved and waits to be merged; 2 tickets wait for its files",
+      "reason": "PR #934 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,934,null,null,null,null,null]",
-      "since": "2026-12-30T00:32:33.670Z"
+      "state": "[\"pr\",\"checks\",null,934,null,null,null,null,null]",
+      "since": "2026-12-30T00:35:33.627Z"
     },
     {
       "issue": 895,
@@ -230,11 +221,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to start",
+      "kind": "running",
+      "reason": "running: solver-engineer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-30T00:34:29.285Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-30T00:35:33.627Z"
     },
     {
       "issue": 903,
