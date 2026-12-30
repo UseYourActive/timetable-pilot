@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:05:06.565Z",
+  "at": "2026-12-30T15:07:14.700Z",
   "limit": null,
   "tickets": [
     {
@@ -214,13 +214,11 @@
     {
       "issue": 973,
       "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #975",
-      "also": [
-        "PR #975 is being changed"
-      ],
-      "state": "[\"running\",null,null,975,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T15:05:06.565Z"
+      "kind": "pr",
+      "reason": "PR #975 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,975,null,null,null,null,null]",
+      "since": "2026-12-30T15:07:14.700Z"
     },
     {
       "issue": 977,
