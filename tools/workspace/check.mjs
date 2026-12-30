@@ -4,7 +4,7 @@
 // The full output goes to .run/check.log, the result with the checked tree to .run/check.json (read by
 // tools/orchestrator/finish.mjs). Exit 0 passed, 1 failed, 2 could not run. Usage: node tools/workspace/check.mjs [--base <ref>] [--list]
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readSections } from '../thesis/sections.mjs';
@@ -17,6 +17,8 @@ const NODE_VERSION_TEST = 'tools/github/node-version.test.mjs';
 const LISTINGS_TEST = 'tools/thesis/thesis.test.mjs';
 const SCHEMA_TEST = 'tools/thesis/schema.test.mjs';
 const COUNTS_TEST = 'tools/thesis/counts.test.mjs';
+/** Names workflows only as examples and tries shell scripts with real waits for 44 s: CI runs it (#969). */
+export const LEFT_TO_CI = 'tools/ci/ci.test.mjs';
 
 /** The server modules of pom.xml; api, render and requests are used by the modules after them. */
 export const SERVER_MODULES = ['timetable-api', 'timetable-render', 'timetable-requests', 'timetable-app', 'timetable-export', 'timetable-auth', 'timetable-it'];
@@ -157,10 +159,21 @@ export function citedPaths(root = '.') {
 }
 
 /**
- * Maps changed files to the checks that cover them. Pure apart from `exists`, `sources` and `cited`, so it is unit tested.
+ * The tests that may read a workflow: those of `tools/<folder>/` that contain the path of the workflows. A few only
+ * use it as an example; running them costs almost nothing.
+ */
+export function workflowGuards(root = '.') {
+  return readdirSync(join(root, 'tools'), { withFileTypes: true }).filter((d) => d.isDirectory())
+    .flatMap((d) => readdirSync(join(root, 'tools', d.name)).filter((f) => f.endsWith('.test.mjs')).map((f) => `tools/${d.name}/${f}`))
+    .filter((f) => f !== LEFT_TO_CI && readFileSync(join(root, f), 'utf8').includes('.github/workflows'))
+    .sort();
+}
+
+/**
+ * Maps changed files to the checks that cover them. Pure apart from `exists`, `sources`, `cited` and `guards`, so it is unit tested.
  * Each check is { name, cmd, args, cwd? }; the order is cheap first.
  */
-export function plan(files, exists = existsSync, sources = javaSources, cited = citedPaths) {
+export function plan(files, exists = existsSync, sources = javaSources, cited = citedPaths, guards = workflowGuards) {
   const checks = [];
   const contract = files.some((f) => f.startsWith('timetable-api/'));
   const frontend = files.filter((f) => f.startsWith('frontend/') && !f.startsWith('frontend/src/api/schema.d.ts'));
@@ -191,7 +204,7 @@ export function plan(files, exists = existsSync, sources = javaSources, cited = 
     ...(listings ? [LISTINGS_TEST] : []),
     ...(schema ? [SCHEMA_TEST] : []),
     ...(counts ? [COUNTS_TEST] : []),
-    ...(workflows.length ? [WORKFLOWS_TEST] : []),
+    ...(workflows.length ? [WORKFLOWS_TEST, ...guards()] : []),
     ...(nodeVersion ? [NODE_VERSION_TEST] : [])])]
     .filter((f) => exists(f));
   if (toolTests.length) checks.push({ name: 'tool tests', cmd: 'node', args: ['--test', ...toolTests] });
