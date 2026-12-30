@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import type { FilterOptions, LessonCancellation, Sheet, SheetEntry, Term, TimetableStatus } from '../src/api/client';
+import type { FilterOptions, LessonCancellation, Sheet, SheetEntry, Term, TimeGrid, TimetableStatus } from '../src/api/client';
 import { formatDate } from '../src/lib/format';
 import { holidayOn, weekDates, weekLabel } from '../src/lib/teachingWeek';
 import { expectNoSeriousViolations } from './axe';
@@ -96,12 +96,14 @@ test.describe('a class that is not held on one date', () => {
   let timetable: TimetableStatus;
   let held: Held;
   let term: Term;
+  let grid: TimeGrid;
 
   test.beforeEach(async ({ request }) => {
     const published = (await read<TimetableStatus[]>(request, '/api/timetables')).filter((t) => t.publication === 'PUBLISHED');
     // The public search shows the newest one.
     timetable = published.sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))[0];
     term = await read<Term>(request, '/api/term');
+    grid = await read<TimeGrid>(request, '/api/time-grid');
     const { teachers } = await read<FilterOptions>(request, `/api/timetables/${timetable.id}/filters`);
     const found = heldClass(await read<Sheet[]>(request, `/api/timetables/${timetable.id}/sheets`), term, teachers);
     if (!found) throw new Error(`No weekly class of ${timetable.id} runs on two teaching days`);
@@ -160,7 +162,10 @@ test.describe('a class that is not held on one date', () => {
     await expect(page.getByRole('option', { name: teacher, exact: true }).first()).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    const row = dialog.getByRole('listitem').filter({ hasText: entry.subject }).filter({ hasText: `зала ${entry.room}` }).first();
+    // A teacher can have the same subject in the same room twice on one day, for other groups: the start tells them apart (#963).
+    const start = grid.hours.find((h) => h.index === entry.startHour)?.start;
+    expect(start, `start of hour ${entry.startHour}`).toBeTruthy();
+    const row = dialog.getByRole('listitem').filter({ hasText: `${start} – ` }).filter({ hasText: entry.subject }).filter({ hasText: `зала ${entry.room}` });
     const mark = row.getByRole('button', { name: /^Отпада: / });
     await expect(mark).toBeVisible();
     await expectFits(page);
