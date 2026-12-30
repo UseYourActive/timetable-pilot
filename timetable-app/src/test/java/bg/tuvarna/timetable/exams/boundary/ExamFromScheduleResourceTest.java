@@ -195,7 +195,9 @@ class ExamFromScheduleResourceTest {
     UUID session =
         session(
             Map.of(),
-            ", \"preferences\": [{\"teacher\": \"T1\", \"kind\": \"PREFERRED\", \"weekdays\": [%s]}]"
+            """
+            , "teacherPreferences": [{"teacher": "T1", "kind": "PREFERRED", "weekdays": [%s]}]
+            """
                 .formatted(days));
 
     UUID id = solved(session, solved(session, null));
