@@ -59,8 +59,8 @@ jobs:
       # ~/.m2. Saving that under the key ci.yml uses made every mutation shard of the PR download them at once (HTTP 429).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          path: /home/runner/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml', 'tools/ci/maven-plugins.sh') }}
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - name: Build the images of release 1.0.0 and a broken 1.0.1
         run: |
