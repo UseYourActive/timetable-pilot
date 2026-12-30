@@ -1,6 +1,6 @@
 import { ThemeProvider } from '@mui/material';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ScheduledExam } from '../lib/exams';
 import { theme } from '../theme';
 import { ExamScheduleView } from './ExamScheduleView';
@@ -20,6 +20,8 @@ function choose(label: string, option: string) {
 }
 
 describe('ExamScheduleView', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('lists the exams by date in time order, unplaced ones last, with regular and resit apart', () => {
     render(<ExamScheduleView exams={exams} />);
     const days = screen.getAllByRole('region');
@@ -115,5 +117,33 @@ describe('ExamScheduleView', () => {
     ]);
     const unplaced = screen.getByRole('region', { name: 'Неразпределени' });
     expect(within(unplaced).getByRole('button', { name: 'Премести Химия' })).toBeInTheDocument();
+  });
+
+  it('gives the export the present filters', async () => {
+    vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:http://localhost/export-1');
+    const loadExport = vi.fn(() => Promise.resolve(new Blob()));
+    render(<ExamScheduleView exams={exams} loadExport={loadExport} />);
+    const button = screen.getByRole('button', { name: 'HTML експорт' });
+    const press = async () => {
+      fireEvent.click(button);
+      await waitFor(() => expect(button).toBeEnabled());
+    };
+    await press();
+    expect(loadExport).toHaveBeenLastCalledWith({ group: undefined, teacher: undefined });
+    choose('Група', 'СИТ 2 к. гр. 1');
+    await press();
+    expect(loadExport).toHaveBeenLastCalledWith({ group: 'СИТ 2 к. гр. 1', teacher: undefined });
+    choose('Преподавател', 'Иванов');
+    await press();
+    expect(loadExport).toHaveBeenLastCalledWith({ group: 'СИТ 2 к. гр. 1', teacher: 'Иванов' });
+    expect(loadExport).toHaveBeenCalledTimes(3);
+  });
+
+  it('has no export button without the callback or without exams', () => {
+    const { rerender } = render(<ExamScheduleView exams={exams} />);
+    expect(screen.queryByRole('button', { name: /HTML експорт/ })).not.toBeInTheDocument();
+    rerender(<ExamScheduleView exams={[]} loadExport={() => Promise.resolve(new Blob())} />);
+    expect(screen.queryByRole('button', { name: /HTML експорт/ })).not.toBeInTheDocument();
   });
 });
