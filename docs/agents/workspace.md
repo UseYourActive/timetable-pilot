@@ -60,6 +60,7 @@ The other browser tests have their own commands: `npm run e2e:client` answers th
 | `tools/**/*.mjs` | `node --check` and the file's own `.test.mjs` |
 | A file that a listing of the thesis copies (`include=`), `thesis/chapters/`, `tools/thesis/sections.mjs` | The test of the listings (`tools/thesis/thesis.test.mjs`), besides the other checks of the file: it names a listing whose file or text is gone, or that copies more than 60 lines |
 | A migration (`db/migration/*.sql`), `thesis/chapters/` | The test of the schema in the thesis (`tools/thesis/schema.test.mjs`), besides the other checks of the file: the generated tables and diagrams of 4.1 equal the migrations, and every range such as „V1 до V20“ ends at the newest one |
+| `openapi.yaml`, Java in `control` or `entity` of `planning` and `exams`, `thesis/chapters/` | The test of the numbers in the thesis (`tools/thesis/counts.test.mjs`), besides the other checks of the file: the paths and operations of the contract in 3.2 and 4.2, the files that depend on Timefold in 3.4.5 |
 | `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
 | `docs/lessons.md`, `docs/lessons/` | The test of the form of the lessons (`tools/docs/lessons.test.mjs`) |
 | `*.sh` | `bash -n` |
