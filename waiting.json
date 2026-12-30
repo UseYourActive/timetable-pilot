@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:01:45.934Z",
+  "at": "2026-12-30T02:03:36.486Z",
   "limit": null,
   "tickets": [
     {
@@ -186,12 +186,12 @@
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
       "kind": "running",
-      "reason": "running: ui-tester on PR #940",
+      "reason": "running: frontend-developer on PR #940",
       "also": [
         "PR #940 is being changed"
       ],
-      "state": "[\"running\",null,null,940,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-30T02:01:45.934Z"
+      "state": "[\"running\",null,null,940,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-30T02:03:36.486Z"
     },
     {
       "issue": 903,
@@ -219,15 +219,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",940,null,null,null,null,null]",
       "since": "2026-12-30T01:44:41.770Z"
-    },
-    {
-      "issue": 935,
-      "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
-      "kind": "pr",
-      "reason": "PR #939 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,939,null,null,null,null,null]",
-      "since": "2026-12-30T01:55:15.281Z"
     }
   ]
 }
