@@ -36,7 +36,8 @@ import org.jspecify.annotations.Nullable;
  * Manual evaluation (not a test, #89): {@code java ... OfficialScoreRun [seconds] [export.json]}.
  * Scores the official timetable ({@code _official} of {@code data/umo/zimen-export.json} by
  * default) with our rules and, when {@code seconds > 0}, solves the same problem for that long and
- * prints both side by side: per rule, the gap hours of teachers and subgroups, and the single-class
+ * prints both side by side: per rule, the gap hours of teachers and subgroups, their changes of
+ * building between classes that follow each other ({@link BuildingChanges}), and the single-class
  * days and short nights of the subgroups ({@link StudentDays}). The line {@code SPEED} has the
  * score calculations per second of the solve.
  *
@@ -126,10 +127,23 @@ final class OfficialScoreRun {
             "group gap hours",
             officialGaps.groupHours(),
             generatedGaps == null ? null : generatedGaps.groupHours()));
+    BuildingChanges was = BuildingChanges.of(placed.timetable());
+    BuildingChanges now = generated == null ? null : BuildingChanges.of(generated);
+    out.println(changeLine("groups", was.groups(), now == null ? null : now.groups()));
+    out.println(changeLine("teachers", was.teachers(), now == null ? null : now.teachers()));
     for (boolean withSport : new boolean[] {false, true}) {
       dayLines(placed.timetable(), generated, withSport, out);
     }
     return true;
+  }
+
+  private static String changeLine(
+      String who, BuildingChanges.Pairs official, BuildingChanges.@Nullable Pairs generated) {
+    return "building changes, "
+        + who
+        + ": official "
+        + official
+        + (generated == null ? "" : ", generated " + generated);
   }
 
   /** The single-class days and short nights of both sides, with or without the sport classes. */
