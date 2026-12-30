@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T23:14:57.535Z",
+  "at": "2026-12-30T23:15:41.878Z",
   "limit": null,
   "tickets": [
     {
@@ -145,15 +145,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T21:46:17.145Z"
-    },
-    {
-      "issue": 991,
-      "title": "Fix SonarQube rule shell:S7688: Use '[[' instead of '[' for conditional tests. The '[[' construct is safer and more feat",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T23:14:57.535Z"
     }
   ]
 }
