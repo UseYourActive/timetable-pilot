@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:18:05.102Z",
+  "at": "2026-12-30T13:20:12.621Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "pr",
-      "reason": "PR #956 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,956,null,null,null,null,null]",
-      "since": "2026-12-30T13:17:15.190Z"
+      "state": "[\"next\",null,null,956,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T13:20:12.621Z"
     },
     {
       "issue": 892,
