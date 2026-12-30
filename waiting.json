@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:11:03.024Z",
+  "at": "2026-12-30T13:12:12.311Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "next",
-      "reason": "next: docs-keeper starts to continue",
+      "kind": "running",
+      "reason": "running: docs-keeper",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"docs-keeper\",\"run\"]",
-      "since": "2026-12-30T13:11:03.024Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
+      "since": "2026-12-30T13:12:12.311Z"
     },
     {
       "issue": 892,
@@ -158,11 +158,13 @@
     {
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,955,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T13:11:03.024Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #955",
+      "also": [
+        "PR #955 is being changed"
+      ],
+      "state": "[\"running\",null,null,955,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-30T13:12:12.311Z"
     },
     {
       "issue": 951,
