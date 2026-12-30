@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client';
+import { withReadableDates } from './format';
 
 export const NO_CONNECTION = 'Няма връзка със сървъра. Проверете мрежата и опитайте отново.';
 
@@ -55,4 +56,14 @@ function sentenceFor(e: ApiError, byStatus: Partial<Record<number, string>>): st
   if (e.status === 404) return 'Не е намерено. Обновете страницата.';
   if (e.status >= 500) return 'Сървърът не успя да изпълни заявката. Опитайте отново по-късно.';
   return 'Заявката не беше приета. Обновете страницата и опитайте отново.';
+}
+
+/**
+ * The reason of a refused call (400, 404, 409) as the server wrote it, without its ids (design D8.2); the general
+ * sentence of `describeError` when the call failed in another way or the reason is not Bulgarian.
+ */
+export function describeRefusal(e: unknown): string {
+  if (!(e instanceof ApiError) || ![400, 404, 409].includes(e.status) || !isBulgarian(e.message)) return describeError(e);
+  const reason = withReadableDates(e.message.replace(/ [0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, ''));
+  return withRequestNumber(e.status === 404 ? `${reason}. Обновете страницата.` : reason, e);
 }

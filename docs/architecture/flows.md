@@ -67,9 +67,10 @@ Any other step, and any step on a run that is solving or has failed, is refused 
 - **One published timetable per dataset.** Publishing a draft cancels the timetable of the same dataset that was published before, in the same transaction and with the same user and time. The steps of `TimetableStore.transition`:
   1. lock the row of the dataset, so two publishes that arrive together run one after the other, then lock and read the draft (409 when it is no draft);
   2. cancel the published timetable of the dataset, if there is one, and write that to the database;
-  3. publish the draft.
+  3. publish the draft and store the timetable cancelled in step 2 as the one it replaced.
 
   Of two simultaneous publishes both answer 200; the one that got the lock later stays published and the other is cancelled (#537). The partial unique index `timetable_one_published_idx` (migration `V20`) refuses a second published row whatever writes it, which is why step 2 comes before step 3. `V20` kept the newest published row of each dataset and cancelled the others.
+- **What it replaced (#894).** The column `replaced_timetable_id` (migration `V25`, `replacedTimetableId` of `TimetableStatus`) names the timetable that a publish cancelled. It is empty when nothing of the dataset was published at that moment, so a cancel by hand breaks the chain: the next published timetable has nothing to compare with. It is also empty for timetables published before `V25`. While a timetable is published, its sheets of groups and rooms give each class that is `MOVED` against the replaced one its earlier day, start hour, date and room (`SheetEntry.earlier`, the `before` of [What changed](#pinning-classes-and-re-solving-f2)). The source of a re-solve does not matter here, and drafts and cancelled timetables have no `earlier`. The HTML export and the calendar files do not show it.
 - **Cancelled is kept.** A cancelled timetable is left out of `GET /api/timetables` (the public list) unless `includeCancelled=true` is given; it can still be opened by its id, with its sheets and export.
 - Runs solved before `V6` became drafts.
 
@@ -145,6 +146,7 @@ sequenceDiagram
 - **Locks.** Marking and publishing lock the same dataset row, so a class is never checked against a timetable that is being replaced, and two equal requests leave one record. The constraint `lesson_cancellation_once` guards the same.
 - **One rule.** `LessonCancellations.whyNotApplied` decides whether a record applies to a timetable, or gives the reason in Bulgarian. `GET`, `cancelled` in `/substitutions` and the sheets use it; it is computed on every read, for the sheets when they are built, because another timetable, term start or academic calendar changes the answer.
 - **Sheets and calendars (#887).** `LessonCancellationService.dates` collects the records that apply, and `CancelledDates.mark` puts each date into `cancelledDates` of the class, on every sheet whose groups have it in that week. `DELETE` fires the same `CancellationsChanged` as `POST`. `CalendarBuilder` writes such a date as an event with `STATUS:CANCELLED` and the same UID.
+- **From the dialog to the visitor (#889).** On „Разписи“ `CancelClassDialog` reads `/api/term`, `/filters` and `/sheets?teacher=…`, finds the classes of the chosen date with `weeklyClassesOn` and sends the `POST`. `CancelledClasses` shows the answer at once, then reads the records again, and the page its sheets. A visitor gets the date in `cancelledDates` with the next `GET /sheets`; a subscribed calendar gets the cancelled event after the export service has handled the event of the outbox. „Възстанови“ goes the same way with `DELETE`.
 - **Dataset, not run.** Class ids are the same in every run of a dataset, so nothing is copied on publishing. `DELETE …/{cancellationId}` finds the record through the dataset of the timetable in the path; a record of another dataset is 404.
 
 ### Pinning classes and re-solving (F2)

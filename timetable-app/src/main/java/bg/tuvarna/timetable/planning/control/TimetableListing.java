@@ -30,7 +30,8 @@ record TimetableListing(
     @Nullable String cancelledBy,
     int version,
     @Nullable UUID sourceTimetableId,
-    @Nullable Integer movedCount) {
+    @Nullable Integer movedCount,
+    @Nullable UUID replacedTimetableId) {
 
   /** The domain record of the run. */
   TimetableRun toRun() {
@@ -54,6 +55,7 @@ record TimetableListing(
         state,
         version,
         sourceTimetableId,
-        movedCount);
+        movedCount,
+        replacedTimetableId);
   }
 }

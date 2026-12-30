@@ -1,7 +1,7 @@
 import { Alert, CircularProgress, Stack, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { api, unwrap, type Schemas } from '../api/client';
-import { formatDateTime } from '../lib/format';
+import { counted, formatDateTime } from '../lib/format';
 
 type Changes = Schemas['TimetableChanges'];
 
@@ -16,18 +16,13 @@ type Answer = { timetableId: string } & (
   | { kind: 'ready'; changes: Changes; againstCreatedAt?: string }
 );
 
-/** Picks the singular or the plural form for a count. */
-function count(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
 /** "N classes change for M teachers and K groups", in Bulgarian, as one sentence. */
 export function changeSentence(changes: Pick<Changes, 'changed' | 'teachers' | 'groups'>): string {
   if (changes.changed === 0) return 'Нито едно занятие не се променя.';
   const verb = changes.changed === 1 ? 'се променя' : 'се променят';
   return (
-    `${count(changes.changed, 'занятие', 'занятия')} ${verb} за ` +
-    `${count(changes.teachers, 'преподавател', 'преподаватели')} и ${count(changes.groups, 'група', 'групи')}.`
+    `${counted(changes.changed, 'занятие', 'занятия')} ${verb} за ` +
+    `${counted(changes.teachers, 'преподавател', 'преподаватели')} и ${counted(changes.groups, 'група', 'групи')}.`
   );
 }
 

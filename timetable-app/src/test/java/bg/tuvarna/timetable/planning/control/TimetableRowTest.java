@@ -50,6 +50,7 @@ class TimetableRowTest {
         publication,
         0,
         UUID.randomUUID(),
-        3);
+        3,
+        UUID.randomUUID());
   }
 }

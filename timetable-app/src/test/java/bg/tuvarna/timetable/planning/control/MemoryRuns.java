@@ -60,7 +60,8 @@ final class MemoryRuns extends TimetableStore {
             run.publication(),
             run.version(),
             run.sourceTimetableId(),
-            moved));
+            moved,
+            run.replacedTimetableId()));
     if (solutionJson != null) {
       solutions.put(id, solutionJson);
     }
@@ -144,7 +145,8 @@ final class MemoryRuns extends TimetableStore {
             publication,
             version,
             run.sourceTimetableId(),
-            run.moved()));
+            run.moved(),
+            run.replacedTimetableId()));
     solutions.put(id, solutionJson);
     return Optional.of(version);
   }

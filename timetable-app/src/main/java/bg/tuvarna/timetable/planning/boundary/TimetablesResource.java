@@ -563,6 +563,7 @@ public class TimetablesResource implements TimetablesApi {
             .version(run.version())
             .sourceTimetableId(run.sourceTimetableId())
             .moved(run.moved())
+            .replacedTimetableId(run.replacedTimetableId())
             .error(run.error());
     PublicationState publication = run.publication();
     if (publication != null) {
@@ -658,7 +659,8 @@ public class TimetablesResource implements TimetablesApi {
         .weekNumbers(entry.weekNumbers())
         .date(entry.date())
         .groups(entry.groups())
-        .cancelledDates(entry.cancelledDates());
+        .cancelledDates(entry.cancelledDates())
+        .earlier(place(entry.earlier()));
   }
 
   private static SheetDay day(bg.tuvarna.timetable.export.entity.SheetDay day) {

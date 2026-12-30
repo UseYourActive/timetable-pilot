@@ -93,7 +93,8 @@ public class TimetableStore {
 
   /**
    * Publishes or cancels a run, recording who and when. Publishing also cancels the timetable of
-   * the same dataset that was published before, so a dataset has at most one published timetable.
+   * the same dataset that was published before, so a dataset has at most one published timetable,
+   * and the run remembers which one it replaced (#894).
    *
    * @return the run after the step, or empty when it does not exist
    * @throws bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException when the step is not
@@ -112,21 +113,24 @@ public class TimetableStore {
     TimetableRow row = found.get();
     TimetableRun next = row.toRun().with(action, by, at);
     if (action == Publication.Action.PUBLISH) {
-      timetables
-          .find(
-              "datasetId = ?1 and publication = ?2 and id <> ?3",
-              row.datasetId,
-              Publication.PUBLISHED.name(),
-              id)
-          .withLock(LockModeType.PESSIMISTIC_WRITE)
-          .list()
-          .forEach(older ->
-              older.setPublication(
-                  older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+      Optional<TimetableRow> replaced =
+          timetables
+              .find(
+                  "datasetId = ?1 and publication = ?2 and id <> ?3",
+                  row.datasetId,
+                  Publication.PUBLISHED.name(),
+                  id)
+              .withLock(LockModeType.PESSIMISTIC_WRITE)
+              .singleResultOptional();
+      replaced.ifPresent(older ->
+          older.setPublication(
+              older.toRun().with(Publication.Action.CANCEL, by, at).publication()));
+      next = next.replacing(replaced.map(older -> older.id).orElse(null));
       // The unique index allows no second published row, not even until the commit.
       timetables.flush();
     }
     row.setPublication(next.publication());
+    row.replacedTimetableId = next.replacedTimetableId();
     return Optional.of(next);
   }
 

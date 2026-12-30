@@ -2,7 +2,8 @@ import PushPinIcon from '@mui/icons-material/PushPin';
 import { Box } from '@mui/material';
 import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
-import { entryLines, formatPercent, hourParts, ROOM_TYPES } from '../lib/format';
+import { earlierText } from '../lib/earlierPlace';
+import { entryLines, formatPercent, hourParts, hoursOf, ROOM_TYPES } from '../lib/format';
 import { colors } from '../theme';
 import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 
@@ -35,6 +36,8 @@ const STYLES = {
   '& .line + .line': { marginTop: '4px' },
   // Black, because red on the grey of an even week does not reach 4.5:1 (#888).
   '& .cancelled': { border: '1px solid #000', fontWeight: 700, fontStyle: 'normal' },
+  // Black for the same reason; a long name of a room must not widen the cell (#895).
+  '& .earlier': { border: '1px dashed #000', fontWeight: 700, fontStyle: 'normal', overflowWrap: 'anywhere' },
   '& .below': { mt: 1, fontSize: 13 },
   '& ol': { margin: 0 },
 } as const;
@@ -234,7 +237,7 @@ export function SheetView({
   // A part-time sheet (R9) has dated rows, the part-time column labels (break 13:15–14:00) and,
   // as on the official part-time sheets, no stream cell.
   const partTime = isPartTime(sheet);
-  const hours = partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+  const hours = hoursOf(grid, partTime);
   const room = sheet.room;
   const labels = partTime ? ['курс', 'спец.', 'група'] : ['курс', 'поток', 'спец.', 'група'];
   // The place a held class goes to is marked only on the sheets that hold the class; a sheet of
@@ -333,7 +336,7 @@ export function SheetView({
                     </td>
                   )}
                   {row.cells.map((cell) => (
-                    <Cell key={cell.startHour} cell={cell} sheet={sheet} day={day.day} week={partTime ? undefined : week} editing={editing} target={target} />
+                    <Cell key={cell.startHour} cell={cell} sheet={sheet} grid={grid} day={day.day} week={partTime ? undefined : week} editing={editing} target={target} />
                   ))}
                 </tr>
               ))
@@ -376,14 +379,15 @@ function RoomCells({ values, className }: { values: string[]; className: string 
  * The name of a class that can be moved: what its cell shows, as WCAG 2.5.3 asks, then the full subject and the
  * teacher when the cell leaves them out.
  */
-function entryName(entry: SheetEntry, cancelled?: string): string {
-  const shown = [...entryLines(entry), ...(cancelled ? [cancelled] : [])].join(' ');
+function entryName(entry: SheetEntry, ...marks: (string | undefined)[]): string {
+  const shown = [...entryLines(entry), ...marks.filter(Boolean)].join(' ');
   return [shown, ...[entry.subject, entry.teacher].filter((text) => !shown.includes(text))].join(', ');
 }
 
 function Cell({
   cell,
   sheet,
+  grid,
   day,
   week,
   editing,
@@ -391,6 +395,7 @@ function Cell({
 }: {
   cell: SheetCell;
   sheet: Sheet;
+  grid: TimeGrid;
   day: string;
   week?: TeachingWeek;
   editing?: SheetEditing;
@@ -421,6 +426,7 @@ function Cell({
       {cell.entries.map((index, i) => {
         const entry = sheet.entries[index];
         const cancelled = cancelledText(entry, week);
+        const earlier = earlierText(entry, grid);
         const selected = editing?.selected === entry.lessonId;
         // Pins matter only while editing (F2); the read-only sheet stays the official one.
         const pinned = editing && entry.pinned ? ', закрепено' : '';
@@ -436,7 +442,7 @@ function Cell({
               tabIndex: 0,
               role: 'button',
               'aria-pressed': selected,
-              'aria-label': `${entryName(entry, cancelled)}${pinned}`,
+              'aria-label': `${entryName(entry, cancelled, earlier)}${pinned}`,
             })}
           >
             {pinned && <PushPinIcon className="pin" />}
@@ -446,7 +452,8 @@ function Cell({
                 {`${line} `}
               </div>
             ))}
-            {cancelled && <div className="line cancelled">{cancelled}</div>}
+            {cancelled && <div className="line cancelled">{earlier ? `${cancelled} ` : cancelled}</div>}
+            {earlier && <div className="line earlier">{earlier}</div>}
           </div>
         );
       })}

@@ -334,3 +334,54 @@ describe('SheetView with a class that is not held on a date (#888)', () => {
     expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
   });
 });
+
+describe('SheetView with a moved class (#895)', () => {
+  const [lecture] = sheet.entries;
+  const earlier = { day: 'FRIDAY', startHour: 3, room: '202 ТВ' };
+  /** One cell shared by an odd-week class that moved and an even-week class that did not. */
+  const shared: Sheet = {
+    ...sheet,
+    entries: [
+      { ...lecture, lessonId: 'odd', subjectShort: 'НЕЧ', parity: 'ODD', weekNumbers: [1, 3], cancelledDates: ['2026-09-14'], earlier },
+      { ...lecture, lessonId: 'even', subjectShort: 'ЧЕТ', parity: 'EVEN', weekNumbers: [2, 4] },
+    ],
+    days: [{
+      day: 'MONDAY',
+      label: 'понеделник',
+      rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [0, 1], shaded: false }, ...emptyRow('а', 3).cells] }],
+    }],
+  };
+  const classOf = (text: string) => screen.getByText(text).closest('.entry')!;
+  const TEXT = 'променено: беше петък, 9:15, зала 202 ТВ';
+
+  it('says where it was only on the moved class of a shared cell', () => {
+    render(<SheetView sheet={shared} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent(`л. НЕЧ Р. Радков 608 Е Отпада на 14.09 ${TEXT}`);
+    expect(classOf('л. ЧЕТ')).not.toHaveTextContent('променено');
+  });
+
+  it('says so in one week too', () => {
+    const at = (number: number, date: string): TeachingWeek => ({ number, dates: { MONDAY: date }, holidays: {} });
+    const { rerender } = render(<SheetView sheet={shared} grid={DEFAULT_GRID} week={at(3, '2026-09-28')} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent(TEXT);
+    rerender(<SheetView sheet={shared} grid={DEFAULT_GRID} week={at(2, '2026-09-21')} />);
+    expect(screen.queryByText(/променено/)).not.toBeInTheDocument();
+  });
+
+  it('gives a part-time class its earlier date and the hour of the part-time grid', () => {
+    const partTime: Sheet = {
+      ...shared,
+      entries: shared.entries.map((e) => ({ ...e, date: '2026-09-07', earlier: { ...earlier, date: '2026-08-31', startHour: 7 } })),
+      days: [{ ...shared.days[0], label: '07.09.2026 г.', date: '2026-09-07' }],
+    };
+    render(<SheetView sheet={partTime} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent('променено: беше 31.08.2026 г., 13:15, зала 202 ТВ');
+  });
+
+  it('is part of the name of a class that can be moved (WCAG 2.5.3)', () => {
+    const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+    render(<SheetView sheet={shared} grid={DEFAULT_GRID} editing={editing} />);
+    const button = screen.getByRole('button', { name: /НЕЧ.*променено: беше петък/ });
+    expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+  });
+});

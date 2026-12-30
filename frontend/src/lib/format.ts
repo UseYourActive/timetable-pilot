@@ -6,6 +6,16 @@ export function hourParts(time: string): { hour: string; minutes: string } {
   return { hour: String(Number(hour)), minutes };
 }
 
+/** The hours of the weekly or of the part-time grid (R9). */
+export function hoursOf(grid: TimeGrid, partTime: boolean): TimeGrid['hours'] {
+  return partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
+}
+
+/** "1 занятие", "2 занятия": a count with the singular or the plural form. */
+export function counted(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 /** The room types as the user reads them. */
 export const ROOM_TYPES: Record<Schemas['RoomType'], string> = {
   LECTURE_HALL: 'лекционна зала',
