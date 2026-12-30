@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Sheet } from '../api/client';
 import { DEFAULT_GRID } from '../lib/format';
 import type { TeachingWeek } from '../lib/teachingWeek';
@@ -332,5 +332,137 @@ describe('SheetView with a class that is not held on a date (#888)', () => {
     render(<SheetView sheet={marked} grid={DEFAULT_GRID} editing={editing} />);
     const button = screen.getByRole('button', { name: /НЕЧ.*Отпада на 14\.09, 28\.09/ });
     expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+  });
+});
+
+describe('SheetView with a moved class (#895)', () => {
+  const [lecture] = sheet.entries;
+  const earlier = { day: 'FRIDAY', startHour: 3, room: '202 ТВ' };
+  /** One cell shared by an odd-week class that moved and an even-week class that did not. */
+  const shared: Sheet = {
+    ...sheet,
+    entries: [
+      { ...lecture, lessonId: 'odd', subjectShort: 'НЕЧ', parity: 'ODD', weekNumbers: [1, 3], cancelledDates: ['2026-09-14'], earlier },
+      { ...lecture, lessonId: 'even', subjectShort: 'ЧЕТ', parity: 'EVEN', weekNumbers: [2, 4] },
+    ],
+    days: [{
+      day: 'MONDAY',
+      label: 'понеделник',
+      rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [0, 1], shaded: false }, ...emptyRow('а', 3).cells] }],
+    }],
+  };
+  const classOf = (text: string) => screen.getByText(text).closest('.entry')!;
+  const TEXT = 'променено: беше петък, 9:15, зала 202 ТВ';
+
+  it('says where it was only on the moved class of a shared cell', () => {
+    render(<SheetView sheet={shared} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent(`л. НЕЧ Р. Радков 608 Е Отпада на 14.09 ${TEXT}`);
+    expect(classOf('л. ЧЕТ')).not.toHaveTextContent('променено');
+  });
+
+  it('says so in one week too', () => {
+    const at = (number: number, date: string): TeachingWeek => ({ number, dates: { MONDAY: date }, holidays: {} });
+    const { rerender } = render(<SheetView sheet={shared} grid={DEFAULT_GRID} week={at(3, '2026-09-28')} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent(TEXT);
+    rerender(<SheetView sheet={shared} grid={DEFAULT_GRID} week={at(2, '2026-09-21')} />);
+    expect(screen.queryByText(/променено/)).not.toBeInTheDocument();
+  });
+
+  it('gives a part-time class its earlier date and the hour of the part-time grid', () => {
+    const partTime: Sheet = {
+      ...shared,
+      entries: shared.entries.map((e) => ({ ...e, date: '2026-09-07', earlier: { ...earlier, date: '2026-08-31', startHour: 7 } })),
+      days: [{ ...shared.days[0], label: '07.09.2026 г.', date: '2026-09-07' }],
+    };
+    render(<SheetView sheet={partTime} grid={DEFAULT_GRID} />);
+    expect(classOf('л. НЕЧ')).toHaveTextContent('променено: беше 31.08.2026 г., 13:15, зала 202 ТВ');
+  });
+
+  it('is part of the name of a class that can be moved (WCAG 2.5.3)', () => {
+    const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+    render(<SheetView sheet={shared} grid={DEFAULT_GRID} editing={editing} />);
+    const button = screen.getByRole('button', { name: /НЕЧ.*променено: беше петък/ });
+    expect(button.getAttribute('aria-label')).toContain(button.textContent.trim());
+  });
+});
+
+describe('SheetView wider than its card (#935)', () => {
+  /** The sizes that jsdom does not have; the table is never narrower than 1000 px. */
+  let cardWidth = 0;
+  let resized: (() => void)[] = [];
+  const resizeTo = (width: number) => {
+    cardWidth = width;
+    act(() => resized.forEach((call) => call()));
+  };
+
+  beforeEach(() => {
+    resized = [];
+    vi.stubGlobal('ResizeObserver', class {
+      private readonly call: () => void;
+      constructor(callback: () => void) {
+        this.call = callback;
+      }
+      observe() {
+        resized.push(this.call);
+      }
+      disconnect() {
+        resized = resized.filter((call) => call !== this.call);
+      }
+    });
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => cardWidth);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(() => Math.max(cardWidth, 1000));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const editing = { onSelect: vi.fn(), onTarget: vi.fn(), onNudge: vi.fn(), onCancel: vi.fn() };
+
+  it.each([['read-only', undefined], ['editable', editing]])('takes the focus in a %s sheet only while it scrolls', (_, moving) => {
+    const { unmount } = render(<SheetView sheet={sheet} grid={DEFAULT_GRID} editing={moving} />);
+    const section = screen.getByRole('region');
+    resizeTo(1300);
+    expect(section).not.toHaveAttribute('tabindex');
+    resizeTo(326);
+    expect(section).toHaveAttribute('tabindex', '0');
+    resizeTo(1000);
+    expect(section).not.toHaveAttribute('tabindex');
+    unmount();
+    expect(resized).toHaveLength(0);
+  });
+
+  it('works without a ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    render(<SheetView sheet={sheet} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('region')).not.toHaveAttribute('tabindex');
+  });
+});
+
+describe('The name of a sheet (#935)', () => {
+  const nameOf = (shown: Sheet) => {
+    const { unmount } = render(<SheetView sheet={shown} grid={DEFAULT_GRID} />);
+    const name = screen.getByRole('region').getAttribute('aria-label');
+    unmount();
+    return name;
+  };
+  const dated = (...dates: string[]): Sheet => ({ ...sheet, days: dates.map((date) => ({ ...sheet.days[0], label: date, date })) });
+  const NAME = 'Разпис Софтуерни и интернет технологии 3 курс група 1';
+
+  it('has the first and the last day in each week of a part-time group', () => {
+    expect(nameOf(dated('2026-08-31', '2026-09-02', '2026-09-05'))).toBe(`${NAME}, 31.08.2026 г. – 05.09.2026 г.`);
+    expect(nameOf(dated('2026-09-07', '2026-09-12'))).toBe(`${NAME}, 07.09.2026 г. – 12.09.2026 г.`);
+    expect(nameOf({ ...dated('2026-09-07', '2026-09-12'), language: 'ENGLISH' })).toBe(`${NAME} (ENGLISH), 07.09.2026 г. – 12.09.2026 г.`);
+  });
+
+  it('has a single day once', () => {
+    expect(nameOf(dated('2026-08-31'))).toBe(`${NAME}, 31.08.2026 г.`);
+  });
+
+  it('has no dates for a weekly sheet and for a room', () => {
+    expect(nameOf(sheet)).toBe(NAME);
+    const room = { id: '608 Е', type: 'LECTURE_HALL', capacity: 150, occupancy: 4 } as const;
+    expect(nameOf({ ...sheet, room })).toBe('Разпис на зала 608 Е');
+    expect(nameOf({ ...dated('2026-08-31', '2026-09-05'), room })).toBe('Разпис на зала 608 Е');
   });
 });

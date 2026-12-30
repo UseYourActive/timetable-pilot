@@ -6,6 +6,7 @@ import static bg.tuvarna.timetable.exams.control.ExamMother.LAB;
 import static bg.tuvarna.timetable.exams.control.ExamMother.exam;
 import static bg.tuvarna.timetable.exams.control.ExamMother.fullTime;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import ai.timefold.solver.core.api.score.analysis.ScoreAnalysis;
 import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
@@ -19,6 +20,7 @@ import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
 import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -106,6 +108,36 @@ class ExamExplainerTest {
           assertThat(change.reward()).isTrue();
         });
     assertThat(ExamExplainer.changes(met, met)).isEmpty();
+  }
+
+  @Test
+  void a_weekly_class_is_described_with_room_date_hours_and_discipline() {
+    Exam exam = exam("A").at(0, 9).build();
+    ExamSchedule schedule =
+        new ExamSchedule(
+            fullTime(4, 1),
+            List.of(exam.assignedSlot()),
+            List.of(HALL, HALL_2, LAB),
+            List.of(exam),
+            ExamSolveFixtures.defaultWeights().overrides());
+    schedule.setWeeklyClasses(
+        List.of(ExamMother.weekly(0, LocalTime.of(9, 15), LocalTime.of(11, 0), HALL, "T1")));
+
+    List<ExamViolation> violations = ExamExplainer.explain(ANALYSIS.analyze(schedule));
+
+    assertThat(violations)
+        .extracting(ExamViolation::rule, ExamViolation::score)
+        .containsExactly(
+            tuple(ExamRule.ROOM_WEEKLY_CLASS, "-6hard"),
+            tuple(ExamRule.TEACHER_WEEKLY_CLASS, "-20soft"));
+    assertThat(violations)
+        .allSatisfy(violation ->
+            assertThat(violation.examples())
+                .singleElement()
+                .asString()
+                .startsWith("Дисциплина A (A) – 11.01.2027 09:00, 101 Е")
+                .endsWith(
+                    " ↔ занятие л. Бази данни – 11.01.2027 г. 09:15–11:00, 101 Е [РОСЕН РАДКОВ]"));
   }
 
   @Test

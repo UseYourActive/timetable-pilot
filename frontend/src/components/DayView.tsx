@@ -1,6 +1,9 @@
 import { Box, List, ListItem, ListItemText, Typography } from '@mui/material';
 import { memo, useMemo } from 'react';
 import type { Sheet, SheetEntry, TimeGrid } from '../api/client';
+import { earlierText } from '../lib/earlierPlace';
+import { hoursOf } from '../lib/format';
+import { sheetName } from '../lib/sheetName';
 import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 import { ClassDetails } from './ClassDetails';
 
@@ -35,11 +38,6 @@ export function classTime(entry: SheetEntry, hours: TimeGrid['hours']): string {
   return first && last ? `${first.start} – ${last.end}` : `${entry.startHour} час`;
 }
 
-/** The hours of the weekly or of the part-time grid (R9). */
-export function hoursOf(grid: TimeGrid, partTime: boolean): TimeGrid['hours'] {
-  return partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
-}
-
 /**
  * A sheet as a list per day, for a phone: the grid of 13 hours does not fit a narrow screen.
  * The list is computed once per sheet and week (Q005), not on every render.
@@ -51,7 +49,7 @@ export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: She
   // As in SheetView: the Bulgarian and the English group of a specialty must be told apart.
   const language = sheet.language === 'BULGARIAN' ? '' : ` (${sheet.language})`;
   return (
-    <Box component="section" aria-label={`Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language} по дни`}>
+    <Box component="section" aria-label={`${sheetName(sheet)} по дни`}>
       <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
         {sheet.specialtyShort}{language}, {sheet.course} курс, група {sheet.group} — {sheet.semester} {sheet.academicYear}
       </Typography>
@@ -73,6 +71,7 @@ export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: She
                     secondary={
                       <ClassDetails
                         cancelled={cancelledText(entry, partTime ? undefined : week)}
+                        earlier={earlierText(entry, grid)}
                         details={[
                           entry.room && `зала ${entry.room}`,
                           entry.teacher,

@@ -123,3 +123,25 @@ describe('TeacherWeek with a class that is not held on a date (#888)', () => {
     expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
   });
 });
+
+describe('TeacherWeek with a moved class (#895)', () => {
+  const earlier = { day: 'FRIDAY', startHour: 3, room: '202 ТВ' };
+  const [odd, even] = weekly.entries;
+
+  it.each([
+    ['one week', { number: 1, dates: { MONDAY: '2026-09-14' }, holidays: {} }, 1],
+    ['the whole term', undefined, 2],
+  ])('says in %s where it was, and nothing on a class that did not move', (_, week, classes) => {
+    render(<TeacherWeek sheets={[{ ...weekly, entries: [{ ...odd, earlier }, even] }]} grid={DEFAULT_GRID} week={week} />);
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(classes);
+    expect(items[0]).toHaveTextContent('Логика (л.)променено: беше петък, 9:15, зала 202 ТВ зала 420 НУК');
+    expect(screen.getAllByText(/променено/)).toHaveLength(1);
+  });
+
+  it('gives a part-time class its earlier date and the hour of the part-time grid', () => {
+    const dated = { ...earlier, date: '2026-08-31', startHour: 7 };
+    render(<TeacherWeek sheets={[{ ...partTime, entries: [{ ...partTime.entries[0], earlier: dated }] }]} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('променено: беше 31.08.2026 г., 13:15, зала 202 ТВ');
+  });
+});
