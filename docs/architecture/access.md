@@ -84,6 +84,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | listScheduledExams | GET | /api/exam-schedules/{examScheduleId}/exams | published |
 | getExamViolations | GET | /api/exam-schedules/{examScheduleId}/violations | published |
 | listIgnoredWishes | GET | /api/exam-schedules/{examScheduleId}/ignored-wishes | staff |
+| getExamWeeklyCheck | GET | /api/exam-schedules/{examScheduleId}/weekly-check | staff |
 | stopExamSchedule | POST | /api/exam-schedules/{examScheduleId}/stop | staff |
 | publishExamSchedule | POST | /api/exam-schedules/{examScheduleId}/publish | staff |
 | cancelExamSchedule | POST | /api/exam-schedules/{examScheduleId}/cancel | staff |
@@ -110,6 +111,8 @@ a class that moved since the timetable it replaced (`earlier`, ticket #894). Vis
 
 The ignored teacher wishes of an exam schedule (`listIgnoredWishes`, ticket #550) are for staff only, also when the
 schedule is published: they hold names, absences and wishes of teachers, which visitors do not need to read a schedule.
+
+So is the weekly check (`getExamWeeklyCheck`, ticket #903), because it names the examiners who could not be checked.
 
 A calendar file (`getCalendar`) is public because calendar apps subscribe to its address without a
 token; it serves only the file of the newest published timetable, so a draft's calendar gives `404`. The same holds for an exam calendar (`getExamCalendar`,

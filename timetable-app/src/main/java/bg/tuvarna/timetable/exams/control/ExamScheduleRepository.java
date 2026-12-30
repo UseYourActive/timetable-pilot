@@ -4,10 +4,11 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Reads and writes {@link ExamScheduleRow}s; lists and lookups never load the solution. */
+/** Reads and writes {@link ExamScheduleRow}s; lists and lookups never load the JSON columns. */
 @ApplicationScoped
 class ExamScheduleRepository implements PanacheRepositoryBase<ExamScheduleRow, UUID> {
 
@@ -19,6 +20,18 @@ class ExamScheduleRepository implements PanacheRepositoryBase<ExamScheduleRow, U
   /** One run without its solution. */
   Optional<ExamScheduleListing> listing(UUID id) {
     return find("id", id).project(ExamScheduleListing.class).firstResultOptional();
+  }
+
+  /** Only the stored record of the weekly timetable of one run, when it has any. */
+  Optional<String> weeklyTimetable(UUID id) {
+    return getEntityManager()
+        .createQuery(
+            "select s.weeklyTimetable from ExamScheduleRow s where s.id = :id", String.class)
+        .setParameter("id", id)
+        .getResultList()
+        .stream()
+        .filter(Objects::nonNull)
+        .findFirst();
   }
 
   /**

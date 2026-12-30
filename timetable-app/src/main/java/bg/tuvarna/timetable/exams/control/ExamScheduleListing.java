@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An {@link ExamScheduleRow} without its solution: what lists and lookups of runs need (#538). The
+ * An {@link ExamScheduleRow} without its large JSON columns: what lists and lookups of runs need (#538). The
  * components have the names of the fields of the row, because Panache selects them by name.
  */
 record ExamScheduleListing(

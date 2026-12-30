@@ -16,6 +16,7 @@ import bg.tuvarna.timetable.planning.entity.LiftedCommitment;
 import bg.tuvarna.timetable.planning.entity.Move;
 import bg.tuvarna.timetable.planning.entity.MoveResult;
 import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RoomChoice;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Substitution;
@@ -39,6 +40,7 @@ import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -300,6 +302,19 @@ public class TimetableService {
         .filter(run -> includeCancelled || !isCancelled(run))
         .map(this::withLiveProgress)
         .toList();
+  }
+
+  /** The timetable published last, of whatever dataset; drafts and cancelled ones never count. */
+  public Optional<TimetableRun> newestPublished() {
+    return store.list().stream()
+        .filter(TimetableRun::isPublic)
+        .max(Comparator.comparing(TimetableService::publishedAt));
+  }
+
+  private static OffsetDateTime publishedAt(TimetableRun run) {
+    PublicationState state = run.publication();
+    OffsetDateTime at = state == null ? null : state.publishedAt();
+    return at == null ? OffsetDateTime.MIN : at;
   }
 
   /**

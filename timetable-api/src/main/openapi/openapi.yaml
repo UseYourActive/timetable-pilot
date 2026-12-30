@@ -1347,6 +1347,30 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/exam-schedules/{examScheduleId}/weekly-check:
+    get:
+      tags: [exams]
+      operationId: getExamWeeklyCheck
+      summary: The weekly timetable an exam run was planned around and the examiners not checked
+      description: >-
+        Staff or admin only, also for a published schedule. A run takes the weekly timetable published
+        last when it starts and keeps its classes, so the answer never changes afterwards. It is there
+        in every state of the run, also while it is solving.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+      responses:
+        '200':
+          description: What the run knew about the weekly classes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamWeeklyCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/exam-schedules/{examScheduleId}/stop:
     post:
       tags: [exams]
@@ -2061,6 +2085,47 @@ components:
         reason:
           type: string
           description: Why the wish is not met, in Bulgarian
+    ExamWeeklyCheck:
+      type: object
+      required: [state, classes, uncheckedExaminers]
+      properties:
+        state:
+          type: string
+          enum: [CHECKED, NO_CLASSES, NO_TIMETABLE, NOT_RECORDED]
+          description: >-
+            CHECKED: planned around the classes of the timetable. NO_CLASSES: the timetable has no class
+            on an exam day. NO_TIMETABLE: none was published when the run started. NOT_RECORDED: the run
+            is older than this record.
+        timetableId:
+          type: string
+          format: uuid
+          description: The weekly timetable; absent for NO_TIMETABLE and NOT_RECORDED
+        timetableName:
+          type: string
+          description: The name of its import; absent with timetableId
+        publishedAt:
+          type: string
+          format: date-time
+          description: When it was published; absent with timetableId
+        classes:
+          type: integer
+          description: How many different classes were considered
+        uncheckedExaminers:
+          type: array
+          description: The examiners whose weekly classes are not known, by name; filled only for CHECKED
+          items:
+            $ref: '#/components/schemas/UncheckedExaminer'
+    UncheckedExaminer:
+      type: object
+      required: [name, reason]
+      properties:
+        name:
+          type: string
+          description: The name as the exams have it
+        reason:
+          type: string
+          enum: [NOT_FOUND, AMBIGUOUS]
+          description: No teacher of the timetable has the name, or several may be meant
     # ---------------------------------------------------------------- input
     PerfokartaExport:
       type: object

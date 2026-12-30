@@ -14,6 +14,7 @@ import bg.tuvarna.timetable.api.model.ExamProposal;
 import bg.tuvarna.timetable.api.model.ExamScheduleStatus;
 import bg.tuvarna.timetable.api.model.ExamSessionInput;
 import bg.tuvarna.timetable.api.model.ExamSessionSummary;
+import bg.tuvarna.timetable.api.model.ExamWeeklyCheck;
 import bg.tuvarna.timetable.api.model.IgnoredWish;
 import bg.tuvarna.timetable.api.model.MoveResult;
 import bg.tuvarna.timetable.api.model.Publication;
@@ -22,6 +23,7 @@ import bg.tuvarna.timetable.api.model.RoomType;
 import bg.tuvarna.timetable.api.model.RuleChange;
 import bg.tuvarna.timetable.api.model.ScheduledExam;
 import bg.tuvarna.timetable.api.model.SolveStatus;
+import bg.tuvarna.timetable.api.model.UncheckedExaminer;
 import bg.tuvarna.timetable.commons.boundary.ExamMappers;
 import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.commons.boundary.Roles;
@@ -38,6 +40,7 @@ import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.exams.entity.Semester;
+import bg.tuvarna.timetable.exams.entity.WeeklyCheck;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
@@ -176,6 +179,15 @@ public class ExamSchedulesResource implements ExamsApi {
         .stream()
         .map(ExamSchedulesResource::ignoredWish)
         .toList();
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ExamWeeklyCheck getExamWeeklyCheck(UUID examScheduleId) {
+    return schedules
+        .weeklyCheck(examScheduleId)
+        .map(ExamSchedulesResource::weeklyCheck)
+        .orElseThrow(() -> notFound(examScheduleId));
   }
 
   @Override
@@ -441,6 +453,28 @@ public class ExamSchedulesResource implements ExamsApi {
         .wish(wish.wish())
         .exam(wish.exam())
         .reason(wish.reason());
+  }
+
+  private static ExamWeeklyCheck weeklyCheck(WeeklyCheck check) {
+    ExamWeeklyCheck out =
+        new ExamWeeklyCheck()
+            .state(ExamWeeklyCheck.StateEnum.fromValue(check.state().name()))
+            .classes(check.classes())
+            .uncheckedExaminers(
+                check.uncheckedExaminers().stream()
+                    .map(examiner ->
+                        new UncheckedExaminer()
+                            .name(examiner.name())
+                            .reason(
+                                UncheckedExaminer.ReasonEnum.fromValue(examiner.reason().name())))
+                    .toList());
+    WeeklyCheck.Source timetable = check.timetable();
+    if (timetable != null) {
+      out.timetableId(timetable.id())
+          .timetableName(timetable.name())
+          .publishedAt(timetable.publishedAt());
+    }
+    return out;
   }
 
   private static NotFoundException notFound(UUID id) {
