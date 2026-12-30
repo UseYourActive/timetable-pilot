@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T06:20:10.328Z",
+  "at": "2026-12-30T06:21:04.793Z",
   "limit": null,
   "tickets": [
     {
@@ -154,15 +154,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T21:46:17.145Z"
-    },
-    {
-      "issue": 904,
-      "title": "Изпити: say which weekly timetable a schedule was planned around and which examiners were not checked",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T06:20:10.328Z"
     }
   ]
 }
