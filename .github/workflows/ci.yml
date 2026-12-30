@@ -726,14 +726,14 @@ jobs:
     if: needs.changes.outputs.design == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      pull-requests: write # the one design comment
     env:
       # The report names them, so a comment is recognised as an older one when a later scan is left out (#960).
       # In a pull request github.sha is a merge commit that nobody knows, so its head commit is named.
       SCANNED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
       SCAN_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    permissions:
+      contents: read
+      pull-requests: write # the one design comment
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
