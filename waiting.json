@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:35:16.387Z",
+  "at": "2026-12-30T18:37:36.283Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "pr",
-      "reason": "PR #985 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,985,null,null,null,null,null]",
-      "since": "2026-12-30T18:31:50.957Z"
+      "state": "[\"next\",null,null,985,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T18:37:36.283Z"
     },
     {
       "issue": 952,
@@ -168,12 +168,12 @@
       "issue": 987,
       "title": "CI: fetch what the black-box tests need in maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
       "kind": "running",
-      "reason": "running: security-reviewer on PR #988",
+      "reason": "running: code-reviewer on PR #988",
       "also": [
         "PR #988 is being changed"
       ],
-      "state": "[\"running\",null,null,988,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-30T18:35:16.387Z"
+      "state": "[\"running\",null,null,988,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T18:37:36.283Z"
     }
   ]
 }
