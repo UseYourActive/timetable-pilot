@@ -1,11 +1,12 @@
 import PushPinIcon from '@mui/icons-material/PushPin';
-import { Box } from '@mui/material';
 import { useMemo, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Schemas, Sheet, SheetCell, SheetEntry, TimeGrid } from '../api/client';
 import { earlierText } from '../lib/earlierPlace';
 import { entryLines, formatPercent, hourParts, hoursOf, ROOM_TYPES } from '../lib/format';
+import { sheetName } from '../lib/sheetName';
 import { colors } from '../theme';
 import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
+import { ScrollArea } from './ScrollArea';
 
 /**
  * One stylesheet for every sheet: plain table elements render fast even for the whole university
@@ -15,6 +16,8 @@ const STYLES = {
   fontFamily: '"Times New Roman", Times, serif',
   overflowX: 'auto',
   mb: 4,
+  // The section takes the focus while it scrolls; the gap keeps the ring apart from the black lines (#935).
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' },
   '& table': { borderCollapse: 'collapse', width: '100%', minWidth: 1000, tableLayout: 'fixed' },
   '& td, & th': {
     border: '1px solid #000',
@@ -245,15 +248,7 @@ export function SheetView({
   const held = editing?.selected;
   const target = held && sheet.entries.some((e) => e.lessonId === held) ? editing?.target : undefined;
   return (
-    <Box
-      component="section"
-      aria-label={
-        room
-          ? `Разпис на зала ${room.id}`
-          : `Разпис ${sheet.specialty} ${sheet.course} курс група ${sheet.group}${language}`
-      }
-      sx={editing ? [STYLES, EDIT_STYLES] : STYLES}
-    >
+    <ScrollArea label={sheetName(sheet)} sx={editing ? [STYLES, EDIT_STYLES] : STYLES}>
       <table {...(editing ? handlers(sheet, editing) : {})}>
         <colgroup>
           <col style={{ width: 80 }} />
@@ -359,7 +354,7 @@ export function SheetView({
           </ol>
         </div>
       )}
-    </Box>
+    </ScrollArea>
   );
 }
 
