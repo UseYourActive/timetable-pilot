@@ -1,0 +1,15 @@
+{
+  "job": "tools",
+  "sha": "fa9415f6614e060450324c3d95b39f6d10a1a01d",
+  "runId": "52759731573",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/ci/summary-workflow.test.mjs:the summary steps can never fail or hide a failure: no step is allowed to fail and none has its own rights",
+      "name": "the summary steps can never fail or hide a failure: no step is allowed to fail and none has its own rights",
+      "file": "tools/ci/summary-workflow.test.mjs",
+      "line": 44,
+      "message": "The input did not match the regular expression /\\n {4}permissions:\\n {6}contents: read\\n {6}pull-requests: write #[^\\n]*\\n {4}steps:/. Input: '    # The detector of Impeccable scans every rendered page, filled with the sample, at 1280 px and 390 px\\n' + '    # (docs/quality/Q009-design-detector.m..."
+    }
+  ]
+}
