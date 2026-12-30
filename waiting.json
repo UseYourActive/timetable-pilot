@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T03:22:13.829Z",
+  "at": "2026-12-30T03:23:18.348Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #941",
-      "also": [
-        "PR #941 is being changed"
-      ],
-      "state": "[\"running\",null,null,941,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-30T03:20:14.394Z"
+      "kind": "pr",
+      "reason": "PR #941 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,941,null,null,null,null,null]",
+      "since": "2026-12-30T03:23:18.348Z"
     },
     {
       "issue": 892,
@@ -169,11 +167,13 @@
     {
       "issue": 897,
       "title": "Генериране: a field „Започни от“ that continues from the timetable of an older import, with the count of recognised classes",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,943,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T03:22:13.829Z"
+      "kind": "running",
+      "reason": "running: designer on PR #943",
+      "also": [
+        "PR #943 is being changed"
+      ],
+      "state": "[\"running\",null,null,943,null,null,null,\"designer\",null]",
+      "since": "2026-12-30T03:23:18.348Z"
     },
     {
       "issue": 903,
