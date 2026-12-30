@@ -34,6 +34,7 @@ jobs:
       container-inputs: ${{ steps.choose.outputs.container-inputs }}
       monitoring-inputs: ${{ steps.choose.outputs.monitoring-inputs }}
       e2e-inputs: ${{ steps.choose.outputs.e2e-inputs }}
+      design-inputs: ${{ steps.choose.outputs.design-inputs }}
       mutation-inputs: ${{ steps.choose.outputs.mutation-inputs }}
       # The promtool checks of the alert rules (#317), only when monitoring/prometheus/ or this file changes.
       alerts: ${{ steps.choose.outputs.alerts }}
@@ -720,10 +721,16 @@ jobs:
     # The detector of Impeccable scans every rendered page, filled with the sample, at 1280 px and 390 px
     # (docs/quality/Q009-design-detector.md). A finding of a rule with the verdict "block" (tools/design/rules.mjs), a
     # detector that misses the planted faults and a scan that did not run fail the job (#446); other findings are a hint.
+    # Left out when it has passed with the same files (#960, tools/ci/reuse.mjs).
     needs: changes
     if: needs.changes.outputs.design == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The report names them, so a comment is recognised as an older one when a later scan is left out (#960).
+      # In a pull request github.sha is a merge commit that nobody knows, so its head commit is named.
+      SCANNED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      SCAN_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     permissions:
       contents: read
       pull-requests: write # the one design comment
@@ -825,6 +832,11 @@ jobs:
             failed=1
           fi
           exit "$failed"
+      # Only after the gate: the same files need no second scan (tools/ci/reuse.mjs)
+      - run: echo "Passed in run $GITHUB_RUN_ID" > design-passed.txt
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'design-passed-${{ needs.changes.outputs.design-inputs }}', path: design-passed.txt, retention-days: 7, overwrite: true }
   ci-ok:
     if: always()
     needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts, design, sonar-github]

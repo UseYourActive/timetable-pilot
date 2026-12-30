@@ -17,7 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { annotations, comment } from './report.mjs';
+import { annotations, comment, sourceOf } from './report.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const frontend = path.join(root, 'frontend');
@@ -168,7 +168,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`The design scan could not run: ${crash}`);
   }
   writeFileSync(path.join(out, 'findings.json'), `${JSON.stringify({ crash, results }, null, 2)}\n`);
-  writeFileSync(path.join(out, 'report.md'), comment({ results, crash }));
+  writeFileSync(path.join(out, 'report.md'), comment({ results, crash, source: sourceOf(process.env) }));
   for (const line of annotations({ results, crash })) console.log(line);
   process.exitCode = crash ? 1 : 0;
 }

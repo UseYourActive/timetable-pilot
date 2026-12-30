@@ -3,6 +3,7 @@ package bg.tuvarna.timetable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
+import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import java.util.List;
@@ -21,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * ones.
  */
 @QuarkusTest
-@WithTestResource(StartupLogTest.UsageLog.class)
+@WithTestResource(value = StartupLogTest.UsageLog.class, scope = TestResourceScope.GLOBAL)
 @Tag("component")
 class StartupLogTest {
 
@@ -34,8 +35,9 @@ class StartupLogTest {
   }
 
   /**
-   * Listens from before the service starts: the warning comes only once, during the start. A test
-   * resource of this class alone also makes Quarkus start the service anew for it.
+   * Listens from before the service starts: the warning comes only once, during the start. It
+   * belongs to the whole module, like Keycloak: a test resource of this class alone would make
+   * Quarkus start the service and Keycloak a second time for the other classes (ticket #963).
    */
   public static class UsageLog extends Handler implements QuarkusTestResourceLifecycleManager {
 
@@ -48,9 +50,12 @@ class StartupLogTest {
       return Map.of();
     }
 
+    /** Quarkus calls this for every test class of the module; only this one has the field. */
     @Override
     public void inject(Object testInstance) {
-      ((StartupLogTest) testInstance).usageWarnings = warnings;
+      if (testInstance instanceof StartupLogTest test) {
+        test.usageWarnings = warnings;
+      }
     }
 
     @Override

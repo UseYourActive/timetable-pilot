@@ -31,16 +31,17 @@ export const MUTATION = {
   ],
 };
 
-/** @returns {Check} a job of ci.yml that starts the whole stack; what changes.mjs leaves it out for is what it never reads */
+/** @returns {Check} a job of ci.yml that starts the whole stack; paths.mjs lists what it never reads */
 const stackJob = (name, title) => ({
   name, title, workflow: '.github/workflows/ci.yml', jobs: ['changes', name], always: true, notRead: UNRELATED[name],
 });
 export const CONTAINER = stackJob('container', 'The checks of the container images');
 export const MONITORING = stackJob('monitoring', 'The monitoring checks');
 export const E2E = stackJob('e2e', 'The browser tests');
+export const DESIGN = stackJob('design', 'The design scan');
 
 /** The checks of ci.yml that changes.mjs leaves out when they have passed; each has the name of its output. */
-export const REUSED = [CONTAINER, MONITORING, E2E, MUTATION];
+export const REUSED = [CONTAINER, MONITORING, E2E, DESIGN, MUTATION];
 
 /**
  * @type {Check} The job builds the images from the source code, so the server modules and the client count. A manual

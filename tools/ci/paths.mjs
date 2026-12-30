@@ -22,6 +22,9 @@ export const UNRELATED = {
   // The browser tests (#578) start the stack with tools/e2e/. They build it without running the Java
   // tests, so no document can change their result, the access table included.
   e2e: [...NEVER_READ, /^docs\//, /^tools\/(?!(ci|e2e)\/)/],
+  // The design scan (#960) starts the same stack as the browser tests, fills it with their main path and runs
+  // tools/design/. Only its fingerprint reads this list; which pull requests need a scan says DESIGN_FILES (changes.mjs).
+  design: [...NEVER_READ, /^docs\//, /^tools\/(?!(ci|e2e|design)\/)/],
   // PIT mutates the control code of timetable-app only, tested by the modules of its command.
   mutation: [...PAPERWORK, /^frontend\//, /^scripts\//, /^compose[^/]*\.ya?ml$/, /^monitoring\//, /^keycloak\//, /^timetable-(it|auth)\//],
 };
