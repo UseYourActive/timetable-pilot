@@ -36,7 +36,7 @@ interface Props {
 const nameOf = (r: LessonCancellation) =>
   r.subject ? [r.typeLabel, r.subject].filter(Boolean).join(' ') : 'занятие, което вече не е в данните';
 
-const timeOf = (r: LessonCancellation) => (r.end ? `${r.start}–${r.end}` : r.start);
+const timeOf = (r: LessonCancellation) => (r.end ? `${r.start} – ${r.end}` : r.start);
 
 /** A record that applies gives the class back; one that does not is only removed. */
 const verbOf = (r: LessonCancellation) => (r.applies ? 'Възстанови' : 'Премахни');
@@ -246,7 +246,7 @@ export function CancelledClasses({ run, grid, onChanged }: Props) {
       {loadError && (
         <Alert
           severity="error"
-          sx={{ mb: 2 }}
+          sx={{ mb: records?.length ? 2 : 0 }}
           action={
             <Button color="inherit" onClick={() => setRequest({ version })}>
               Опитай отново
@@ -257,7 +257,7 @@ export function CancelledClasses({ run, grid, onChanged }: Props) {
         </Alert>
       )}
       {records?.length === 0 && !loadError && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info">
           Няма отпаднали занятия. Натиснете „Отбележи отпаднало занятие“, когато занятие няма да се проведе.
         </Alert>
       )}
@@ -266,7 +266,7 @@ export function CancelledClasses({ run, grid, onChanged }: Props) {
           <Typography variant="subtitle1" component="h3">
             За ново решение
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 640 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 640, mb: 1 }}>
             Тези отбелязвания не важат за този разпис. Премахнете ги{published ? ' или отбележете занятието отново' : ''}.
           </Typography>
           <RecordsTable label="За ново решение" records={open} onWithdraw={ask} />

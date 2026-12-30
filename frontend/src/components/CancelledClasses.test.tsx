@@ -107,7 +107,7 @@ describe('CancelledClasses', () => {
     mockGet({ records: () => answer([record()]) });
     render(card());
     const row = (await screen.findByText('л. Бази от данни')).closest('tr')!;
-    for (const text of ['15.09.2026 г. (вторник)', '09:15–11:00', 'доц. Иванов', 'СИТ 2 к. гр. 1'])
+    for (const text of ['15.09.2026 г. (вторник)', '09:15 – 11:00', 'доц. Иванов', 'СИТ 2 к. гр. 1'])
       expect(within(row).getByText(text)).toBeInTheDocument();
     expect(screen.queryByText('За ново решение')).not.toBeInTheDocument();
   });
@@ -241,9 +241,9 @@ describe('CancelledClasses, the dialog that marks a class', () => {
     const dialog = await chooseTuesday();
     const items = within(dialog).getAllByRole('listitem').map((i) => i.textContent);
     expect(items).toHaveLength(2);
-    expect(items[0]).toContain('09:15 – 11:00 · Бази от данни (л.)');
+    expect(items[0]).toContain('09:15 – 11:00 · л. Бази от данни');
     expect(items[0]).toContain('зала 408 ТВ · СИТ, 2 курс: група 1, група 2');
-    expect(items[1]).toContain('Логика (сем. упр.)');
+    expect(items[1]).toContain('сем. упр. Логика');
     expect(within(dialog).getAllByRole('button', { name: /^Отпада: / })).toHaveLength(2);
   });
 
@@ -305,11 +305,32 @@ describe('CancelledClasses, the dialog that marks a class', () => {
     expect(screen.getByText(/^Няма отпаднали занятия/)).toBeInTheDocument();
   });
 
+  it('scrolls to the reason after the classes, also when the server refuses again (D8.1)', async () => {
+    const scroll = vi.fn<() => unknown>(() => Promise.resolve());
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      mockGet();
+      vi.spyOn(api, 'POST').mockImplementation((() => refusal(500)) as never);
+      render(card());
+      const dialog = await chooseTuesday();
+      for (let refused = 1; refused <= 2; refused++) {
+        scroll.mockClear();
+        await settle(() => fireEvent.click(within(dialog).getByRole('button', { name: MARK })));
+        const message = within(dialog).getByText(/^Занятието не е отбелязано\./).closest('[role="alert"]')!;
+        expect(within(dialog).getByRole('list').compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(scroll.mock.contexts).toEqual([message]);
+        expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+      }
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
   it.each([
     ['22.09.2026', /^Неучебен ден: Ден на Независимостта/],
     ['08.09.2026', /^08\.09\.2026 г\. е извън семестъра \(14\.09\.2026 г\. – 27\.12\.2026 г\.\)/],
     ['28.12.2026', /^28\.12\.2026 г\. е извън семестъра/],
-    ['16.09.2026', /^доц\. Иванов няма седмични занятия на 16\.09\.2026 г\./],
+    ['16.09.2026', /^На 16\.09\.2026 г\. доц\. Иванов няма седмични занятия\. Изберете/],
   ])('says why there is nothing to mark on %s', async (date, text) => {
     mockGet();
     render(card());

@@ -206,4 +206,38 @@ test.describe('a class that is not held on one date', () => {
     await expect(sheets.getByText(text)).toHaveCount(0);
     await onlyServer();
   });
+
+  test('a refusal comes into view on a phone, each time (D8.1)', async ({ page }) => {
+    const { entry, teacher, date } = held;
+    // Only the refusals are answered here: the real server has no reason to refuse this class.
+    let refused = 0;
+    await page.route(`**${recordsPath(timetable.id)}`, (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      refused++;
+      return route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ detail: 'Разписът не е публикуван' }) });
+    });
+    await loginAsStaff(page);
+    await page.goto('/#timetables');
+    await page.getByRole('combobox', { name: 'Разпис' }).click();
+    await page.locator(`[role="option"][data-value="${timetable.id}"]`).click();
+    // So low that the message lies below the visible part of the dialog also after a single class.
+    await page.setViewportSize({ width: 390, height: 420 });
+    await page.getByRole('button', { name: 'Отбележи отпаднало занятие' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Отбележи отпаднало занятие' });
+    await dialog.getByLabel('Дата').fill(formatDate(date).replace(' г.', ''));
+    await dialog.getByRole('combobox', { name: 'Преподавател' }).fill(teacher);
+    await page.getByRole('option', { name: teacher, exact: true }).first().click();
+    const mark = dialog.getByRole('button', { name: /^Отпада: / }).first();
+    await expect(dialog.getByText(entry.subject).first()).toBeVisible();
+    const message = dialog.getByRole('alert').filter({ hasText: 'Занятието не е отбелязано. Разписът не е публикуван' });
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await mark.click();
+      await expect.poll(() => refused).toBe(attempt);
+      await expect(mark).toBeEnabled();
+      await expect(message).toBeInViewport({ ratio: 0.9 });
+      if (process.env.CANCEL_SCREENSHOTS) await page.screenshot({ path: `${process.env.CANCEL_SCREENSHOTS}/refused-${attempt}-390.png` });
+      // Back to the first class, as a reader who tries again.
+      await mark.scrollIntoViewIfNeeded();
+    }
+  });
 });

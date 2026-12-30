@@ -30,6 +30,7 @@ import { describeRefusal } from '../lib/errors';
 import { formatDate, parseDate } from '../lib/format';
 import { weeklyClassesOn, type TeacherClass } from '../lib/teacherWeek';
 import { cancelledText, holidayOn, teachingWeek, weekDates, weekOf, type TeachingWeek } from '../lib/teachingWeek';
+import { ActionError } from './ActionError';
 import { classTime } from './DayView';
 
 type Teacher = FilterOptions['teachers'][number];
@@ -100,7 +101,7 @@ function Classes({
         return (
           <ListItem key={entry.lessonId} disableGutters divider sx={{ gap: 2, flexWrap: 'wrap' }}>
             <ListItemText
-              primary={`${time} · ${entry.subject} (${entry.typeLabel})`}
+              primary={`${time} · ${entry.typeLabel} ${entry.subject}`}
               secondary={[entry.room && `зала ${entry.room}`, groups.join('; ')].filter(Boolean).join(' · ')}
               sx={{ overflowWrap: 'anywhere', flex: '1 1 160px' }}
             />
@@ -271,7 +272,7 @@ function CancelClassForm({ timetableId, grid, records, onMarked, busy, onBusy }:
       {week && !teacher && !loadError && <Alert severity="info">Изберете преподавател, за да видите занятията.</Alert>}
       {classes?.length === 0 && date && teacher && (
         <Alert severity="info">
-          {teacher.name} няма седмични занятия на {formatDate(date)}. Изберете друга дата или друг преподавател.
+          На {formatDate(date)} {teacher.name} няма седмични занятия. Изберете друга дата или друг преподавател.
         </Alert>
       )}
       {classes && classes.length > 0 && week && date && (
@@ -286,7 +287,8 @@ function CancelClassForm({ timetableId, grid, records, onMarked, busy, onBusy }:
           onMark={(lessonId) => void mark(lessonId)}
         />
       )}
-      {error && <Alert severity="error">Занятието не е отбелязано. {error}</Alert>}
+      {/* After all classes of the day, so it scrolls into view: on a phone the pressed button can be a screen above (D8.1). */}
+      {error && <ActionError>Занятието не е отбелязано. {error}</ActionError>}
     </Stack>
   );
 }
