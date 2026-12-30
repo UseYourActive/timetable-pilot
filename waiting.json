@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:12:12.311Z",
+  "at": "2026-12-30T13:14:56.935Z",
   "limit": null,
   "tickets": [
     {
@@ -159,12 +159,12 @@
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #955",
+      "reason": "running: code-reviewer on PR #955",
       "also": [
         "PR #955 is being changed"
       ],
-      "state": "[\"running\",null,null,955,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-30T13:12:12.311Z"
+      "state": "[\"running\",null,null,955,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T13:14:56.935Z"
     },
     {
       "issue": 951,
