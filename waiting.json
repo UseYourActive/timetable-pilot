@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:21:01.126Z",
+  "at": "2026-12-30T16:22:51.680Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 954,
       "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #983",
-      "also": [
-        "PR #983 is being changed"
-      ],
-      "state": "[\"running\",null,null,983,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-30T16:21:01.126Z"
+      "kind": "pr",
+      "reason": "PR #983 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,983,null,null,null,null,null]",
+      "since": "2026-12-30T16:22:51.680Z"
     },
     {
       "issue": 969,
