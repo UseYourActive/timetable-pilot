@@ -42,6 +42,7 @@ so every metric has at most the listed number of series. Names are as Prometheus
 | server | `timetable_planning_duration_seconds` | timer | `kind` (timetable, exams), `outcome` (finished, failed) | 4 | Time from start to end of a run; runs started before a restart have none |
 | server | `timetable_planning_score` | gauge | `kind` (timetable, exams), `level` (hard, medium, soft) | 6 | Score of the last finished run per level; 0 is best. Both solvers score hard and soft today, so `medium` appears only for a three-level score |
 | server | `timetable_sheets_built_total` | counter | — | 1 | Sheets of a timetable really built for search and reading (#423); a request answered from memory does not count, a run that is solving counts on every request |
+| server | `timetable_published_exams_built_total` | counter | — | 1 | Published exam schedules really built for the lookup by faculty number (#970); a lookup answered from memory does not count |
 | server | `timetable_import_total` | counter | `outcome` (accepted, rejected) | 2 | Imports of a perfokarta export; rejected is a whole document refused |
 | server | `timetable_import_duration_seconds` | timer | `outcome` (accepted, rejected) | 2 | Time to read and store an import |
 | server | `timetable_import_rejected_rows_total` | counter | — | 1 | Warnings of stored imports: rows skipped or read with an assumption, and impossible input |
