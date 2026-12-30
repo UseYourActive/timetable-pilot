@@ -11,6 +11,7 @@ import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamSession;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import bg.tuvarna.timetable.exams.entity.WeeklyClass;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
@@ -65,6 +66,24 @@ final class ExamStreams {
             (exam, teacher, wish) -> wish,
             ConstraintCollectors.min(
                 (Exam exam, String teacher, TeacherPreference wish) -> exam, BY_ID));
+  }
+
+  /**
+   * Placed exams at a time at which one of their examiners teaches, once per sitting and class
+   * (rule E18): the sitting, the class and the exam of the sitting with the lowest id.
+   */
+  static TriConstraintStream<String, WeeklyClass, Exam> classesOfExaminers(
+      ConstraintFactory factory) {
+    return placed(factory)
+        .join(
+            factory.forEach(WeeklyClass.class).filter(weekly -> !weekly.examiners().isEmpty()),
+            Joiners.equal(exam -> exam.assignedSlot().date(), WeeklyClass::date),
+            Joiners.filtering((exam, weekly) ->
+                weekly.overlapMinutes(exam) > 0 && weekly.isTaughtByExaminerOf(exam)))
+        .groupBy(
+            (exam, weekly) -> exam.getSitting(),
+            (exam, weekly) -> weekly,
+            ConstraintCollectors.min((Exam exam, WeeklyClass weekly) -> exam, BY_ID));
   }
 
   /**

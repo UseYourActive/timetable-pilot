@@ -103,11 +103,16 @@ public class ExamService {
    * @param limit the time limit
    */
   public ExamSchedule solve(ExamSessionInput input, List<Room> rooms, Duration limit) {
+    return solve(problem(input, rooms), limit);
+  }
+
+  /** Solves a problem of {@link #problem}, such as one with weekly classes, and waits for it. */
+  ExamSchedule solve(ExamSchedule problem, Duration limit) {
     try {
       return solverManager
           .solveBuilder()
           .withProblemId(UUID.randomUUID())
-          .withProblem(problem(input, rooms))
+          .withProblem(problem)
           .withConfigOverride(
               new SolverConfigOverride<ExamSchedule>().withTerminationSpentLimit(limit))
           .run()
