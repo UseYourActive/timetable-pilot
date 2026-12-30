@@ -16,6 +16,17 @@ export function counted(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** The days as the user reads them; the time grid of the server names only the teaching ones. */
+export const WEEKDAYS: Record<Schemas['Weekday'], string> = {
+  MONDAY: 'понеделник',
+  TUESDAY: 'вторник',
+  WEDNESDAY: 'сряда',
+  THURSDAY: 'четвъртък',
+  FRIDAY: 'петък',
+  SATURDAY: 'събота',
+  SUNDAY: 'неделя',
+};
+
 /** The room types as the user reads them. */
 export const ROOM_TYPES: Record<Schemas['RoomType'], string> = {
   LECTURE_HALL: 'лекционна зала',

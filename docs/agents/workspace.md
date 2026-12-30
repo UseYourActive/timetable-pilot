@@ -40,7 +40,9 @@ Before the tests, `frontend/e2e/global-setup.ts` looks for a published timetable
 
 `frontend/e2e/lesson-cancellation.spec.ts` (`npm run e2e -- lesson-cancellation.spec.ts`) marks a class of the published timetable as not held on a date: staff do it with the keyboard at 390 px, a visitor without a login reads „Отпада на …“ in that week only, and staff take it back. The record is withdrawn also when a step fails, because the tests share this timetable. axe checks both dialogs.
 
-The workspace has no authentication service, so the login of the exam, the editing and the cancellation test is faked: `loginAsStaff` in `frontend/e2e/staff.ts` answers only `/auth/login` and `/auth/refresh`, with the token of `.run/staff-token` (or `E2E_STAFF_TOKEN`), which the server checks as always. The tests fail when anything else than the server answers a call under `/api/`. Without a token they stop at once and name the setup command.
+`frontend/e2e/teacher-commitments-server.spec.ts` (`npm run e2e -- teacher-commitments-server.spec.ts`) reads the commitments of a teacher at 390 × 844, turns „Не е заетост“ on and off and checks what the server stored (#900). The decision is put back also when a step fails. axe checks the page.
+
+The workspace has no authentication service, so the login of the exam, the editing, the cancellation and the commitments test is faked: `loginAsStaff` in `frontend/e2e/staff.ts` answers only `/auth/login` and `/auth/refresh`, with the token of `.run/staff-token` (or `E2E_STAFF_TOKEN`), which the server checks as always. The tests fail when anything else than the server answers a call under `/api/`. Without a token they stop at once and name the setup command.
 
 The server accepts changes only from a page at `http://localhost:5173` (`quarkus.http.cors.origins`): a dev server on another port gets 403 for the import and for every change by hand.
 

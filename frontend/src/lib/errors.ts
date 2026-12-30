@@ -15,6 +15,13 @@ export function withRequestNumber(text: string, e: unknown): string {
   return `${text}${/[.!?…]$/.test(text) ? '' : '.'}${NUMBER_LABEL}${e.requestId}.`;
 }
 
+/** A Bulgarian message for a failed request; a Bulgarian reason of the server is added, any other text is not (D8.2). */
+export function failure(action: string, e: unknown): string {
+  const detail = e instanceof Error ? e.message : String(e);
+  const reason = /[а-я]/i.test(detail) ? detail : 'Сървърът не отговаря или върна грешка; опитайте отново.';
+  return withRequestNumber(`${action} ${reason}`, e);
+}
+
 /**
  * For calls that repeat by themselves: the message on the screen stays while only the request number
  * is new. Otherwise it would change every few seconds, while the user copies it or a screen reader
