@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:26:24.953Z",
+  "at": "2026-12-30T13:27:14.945Z",
   "limit": null,
   "tickets": [
     {
@@ -205,11 +205,11 @@
     {
       "issue": 959,
       "title": "CI: find the slowest tests of the backend jobs and shorten them",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T13:26:24.953Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T13:27:14.945Z"
     },
     {
       "issue": 960,
