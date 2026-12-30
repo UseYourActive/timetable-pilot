@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:03:36.486Z",
+  "at": "2026-12-30T02:04:24.108Z",
   "limit": null,
   "tickets": [
     {
@@ -168,10 +168,10 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "pr",
-      "reason": "PR #938 is approved and waits to be merged; 3 tickets wait for its files",
+      "reason": "PR #938 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,938,null,null,null,null,null]",
-      "since": "2026-12-30T01:58:11.535Z"
+      "state": "[\"pr\",\"checks\",null,938,null,null,null,null,null]",
+      "since": "2026-12-30T02:04:24.108Z"
     },
     {
       "issue": 897,
