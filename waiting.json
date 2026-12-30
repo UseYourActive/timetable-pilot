@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:20:12.621Z",
+  "at": "2026-12-30T13:21:07.484Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,13 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,956,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T13:20:12.621Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #956",
+      "also": [
+        "PR #956 is being changed"
+      ],
+      "state": "[\"running\",null,null,956,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T13:21:07.484Z"
     },
     {
       "issue": 892,
@@ -158,13 +160,11 @@
     {
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #955",
-      "also": [
-        "PR #955 is being changed"
-      ],
-      "state": "[\"running\",null,null,955,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T13:14:56.935Z"
+      "kind": "next",
+      "reason": "next: solver-engineer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,955,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-30T13:21:07.484Z"
     },
     {
       "issue": 951,
@@ -203,22 +203,13 @@
       "since": "2026-12-30T11:46:41.203Z"
     },
     {
-      "issue": 957,
-      "title": "CI: do not repeat the design scan for files with which it has passed",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T13:18:05.102Z"
-    },
-    {
       "issue": 958,
       "title": "CI: run ui-speed and frontend only when something they test has changed",
-      "kind": "idea",
-      "reason": "idea: waits for its turn, one idea at a time",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T13:17:15.190Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-30T13:21:07.484Z"
     },
     {
       "issue": 959,
@@ -228,6 +219,15 @@
       "also": [],
       "state": "[\"idea\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-30T13:17:15.190Z"
+    },
+    {
+      "issue": 960,
+      "title": "Do not repeat the design scan for files with which it has passed",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T13:21:07.484Z"
     }
   ]
 }
