@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:59:09.034Z",
+  "at": "2026-12-30T14:01:06.675Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "pr",
-      "reason": "PR #956 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,956,null,null,null,null,null]",
-      "since": "2026-12-30T13:57:36.130Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T14:01:06.675Z"
     },
     {
       "issue": 892,
