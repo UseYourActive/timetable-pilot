@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:43:25.727Z",
+  "at": "2026-12-30T15:44:10.355Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #982 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T15:37:00.700Z"
+      "state": "[\"pr\",\"checks\",null,982,null,null,null,null,null]",
+      "since": "2026-12-30T15:44:10.355Z"
     },
     {
       "issue": 970,
@@ -194,13 +194,11 @@
     {
       "issue": 978,
       "title": "Nightly: the mutation job only restores the Maven cache, and a test checks who saves it in every workflow",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #981",
-      "also": [
-        "PR #981 is approved and waits to be merged; no ticket waits for its files"
-      ],
-      "state": "[\"running\",null,null,981,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T15:42:40.247Z"
+      "kind": "pr",
+      "reason": "PR #981 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,981,null,null,null,null,null]",
+      "since": "2026-12-30T15:44:10.355Z"
     }
   ]
 }
