@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:39:15.865Z",
+  "at": "2026-12-30T14:42:27.198Z",
   "limit": null,
   "tickets": [
     {
@@ -206,10 +206,10 @@
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
       "kind": "same-file",
-      "reason": "same file as PR #974: `tools/ci`",
+      "reason": "same file as PR #975: `tools/ci`",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci\",974,null,null,null,null,null]",
-      "since": "2026-12-30T14:39:15.865Z"
+      "state": "[\"same-file\",null,\"tools/ci\",975,null,null,null,null,null]",
+      "since": "2026-12-30T14:42:27.198Z"
     },
     {
       "issue": 970,
@@ -225,7 +225,9 @@
       "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
       "kind": "running",
       "reason": "running: debugger",
-      "also": [],
+      "also": [
+        "PR #975 is being changed"
+      ],
       "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
       "since": "2026-12-30T14:35:53.693Z"
     }
