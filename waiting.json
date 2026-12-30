@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T17:36:50.926Z",
+  "at": "2026-12-30T17:37:49.423Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #985",
-      "also": [
-        "PR #985 is being changed"
-      ],
-      "state": "[\"running\",null,null,985,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T17:21:40.132Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,985,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T17:37:49.423Z"
     },
     {
       "issue": 952,
