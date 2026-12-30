@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:55:15.772Z",
+  "at": "2026-12-30T13:56:51.597Z",
   "limit": null,
   "tickets": [
     {
@@ -140,13 +140,11 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #956",
-      "also": [
-        "PR #956 is being changed"
-      ],
-      "state": "[\"running\",null,null,956,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T13:21:07.484Z"
+      "kind": "pr",
+      "reason": "PR #956 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,956,null,null,null,null,null]",
+      "since": "2026-12-30T13:56:51.597Z"
     },
     {
       "issue": 892,
@@ -216,11 +214,13 @@
     {
       "issue": 963,
       "title": "Tests of timetable-auth: start Keycloak once per run, not twice",
-      "kind": "next",
-      "reason": "next: test-writer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,965,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-30T13:55:15.772Z"
+      "kind": "running",
+      "reason": "running: test-writer on PR #965",
+      "also": [
+        "PR #965 is being changed"
+      ],
+      "state": "[\"running\",null,null,965,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-30T13:56:51.597Z"
     },
     {
       "issue": 964,
