@@ -7,7 +7,6 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
@@ -22,16 +21,24 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
+import bg.tuvarna.timetable.planning.control.TimetableService;
+import bg.tuvarna.timetable.planning.control.TimetableStore;
+import bg.tuvarna.timetable.planning.entity.Assignment;
 import bg.tuvarna.timetable.planning.entity.LessonSpec;
+import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Timeslot;
+import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.students.control.LookupLimiter;
 import bg.tuvarna.timetable.students.control.StudentExamLookup;
 import bg.tuvarna.timetable.students.entity.StudentList;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -65,6 +72,9 @@ class StudentExamsResourceTest {
   @Inject ExamStore store;
   @Inject ExamCalendarFileStore calendars;
   @Inject LookupLimiter limiter;
+  @Inject TimetableStore timetableStore;
+  @Inject TimetableService timetables;
+  @Inject EntityManager em;
 
   private String specialty;
   private UUID datasetId;
@@ -262,22 +272,34 @@ class StudentExamsResourceTest {
   }
 
   @Test
-  void timetable_and_exam_lookups_count_against_one_limit_without_a_login() {
-    published(fullTimeSession("ft"));
-
-    for (int i = 0; i < 30; i++) {
+  void timetable_and_exam_lookups_count_against_one_limit_without_a_login() throws Exception {
+    // Each lookup reads every published exam schedule, and every published timetable until one has
+    // the group: with those of earlier classes it gets slower with every new class (#964).
+    List<UUID> others = publishedExamSchedules();
+    setPublication(others, Publication.DRAFT);
+    UUID timetable = null;
+    try {
+      published(fullTimeSession("ft"));
+      timetable = publishedTimetable();
+      for (int i = 0; i < 30; i++) {
+        given()
+            .get("/api/students/" + FULL + (i % 2 == 0 ? "/exams" : "/timetable"))
+            .then()
+            .statusCode(200);
+      }
       given()
-          .get("/api/students/" + FULL + (i % 2 == 0 ? "/exams" : "/timetable"))
+          .get("/api/students/" + FULL + "/exams")
           .then()
-          .statusCode(not(equalTo(429)));
+          .statusCode(429)
+          .header("Retry-After", notNullValue())
+          .body("status", equalTo(429));
+      given().get("/api/students/" + FULL + "/timetable").then().statusCode(429);
+    } finally {
+      setPublication(others, Publication.PUBLISHED);
+      if (timetable != null) {
+        timetables.cancel(timetable);
+      }
     }
-    given()
-        .get("/api/students/" + FULL + "/exams")
-        .then()
-        .statusCode(429)
-        .header("Retry-After", notNullValue())
-        .body("status", equalTo(429));
-    given().get("/api/students/" + FULL + "/timetable").then().statusCode(429);
   }
 
   // ------------------------------------------------------------------ fixtures
@@ -414,6 +436,56 @@ class StudentExamsResourceTest {
   private UUID published(Map<String, Object> document) {
     UUID id = solved(document);
     service.publish(id, "maria");
+    return id;
+  }
+
+  private List<UUID> publishedExamSchedules() {
+    return service.list(false).stream().filter(ExamRun::isPublic).map(ExamRun::id).toList();
+  }
+
+  /** Only the state changes, so setting it back leaves the schedules as they were. */
+  private void setPublication(List<UUID> examSchedules, Publication publication) {
+    QuarkusTransaction.requiringNew()
+        .run(() ->
+            examSchedules.forEach(id ->
+                em.createNativeQuery("update exam_schedule set publication = ?1 where id = ?2")
+                    .setParameter(1, publication.name())
+                    .setParameter(2, id)
+                    .executeUpdate()));
+  }
+
+  /** A published weekly timetable with only the classes of the group of {@link #FULL}. */
+  private UUID publishedTimetable() throws Exception {
+    UUID id = UUID.randomUUID();
+    timetableStore.create(
+        new TimetableRun(id, datasetId, RunStatus.SOLVING, now(), null, 60, 0, 0, null, null));
+    List<Assignment> assignments =
+        timetables.assignments(id).orElseThrow().getLessons().stream()
+            .filter(lesson ->
+                lesson.getGroups().stream()
+                    .anyMatch(g ->
+                        g.cohortKey().equals(groupB.cohortKey())
+                            && g.group().equals(groupB.group())
+                            && g.subgroup().equals("а")))
+            .map(lesson -> {
+              Timeslot slot = lesson.getCandidateTimeslots().getFirst();
+              return new Assignment(
+                  lesson.getId(),
+                  slot.day(),
+                  slot.startHour(),
+                  lesson.getCandidateRooms().getFirst().id(),
+                  false,
+                  slot.date());
+            })
+            .toList();
+    timetableStore.finish(
+        id,
+        RunStatus.SOLVED,
+        now(),
+        "0hard/0soft",
+        Fixtures.mapper().writeValueAsString(assignments),
+        null);
+    timetables.publish(id);
     return id;
   }
 
