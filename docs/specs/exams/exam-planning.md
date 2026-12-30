@@ -175,7 +175,20 @@ Notes:
 Part-time exams are held during the term, while the classes of the full-time students go on. For E17 and E18 the problem
 holds one fact `WeeklyClass` per class and exam day: start, end, room, discipline, type, the teacher's name and the
 examiners of the session who are that teacher. `WeeklyClasses.of(timetable, termStart, session)` makes them from a solved
-weekly timetable (#902). Runs started in the application do not pass a timetable yet (#903), so both rules find nothing there.
+weekly timetable (#902).
+
+* **Which timetable (#903):** a new run takes the weekly timetable published last, of whatever import, also when it was
+  created earlier than another one. Drafts and cancelled timetables never count, and staff cannot choose another one. One
+  term start is stored for the whole application, so the timetable is taken to belong to that term. The import of a session
+  reads no timetable.
+* **A stored schedule keeps it (#903):** the run stores the id of the timetable, the name of its import, the time of its
+  publication, the classes held on the exam days and the examiners who were not checked. Reading the schedule, its violations,
+  the ignored wishes and a move by hand all use these classes, so cancelling the timetable, publishing another one or a
+  new term start changes nothing. To plan around a newer timetable, staff start a new run.
+* **What staff see (#903):** `GET /api/exam-schedules/{examScheduleId}/weekly-check` (staff and admin, in every state of the run) gives
+  `state`, the timetable, the number of different classes and `uncheckedExaminers`, sorted by name. `CHECKED`: planned
+  around at least one class. `NO_CLASSES`: the timetable has none on an exam day, as in January. `NO_TIMETABLE`: none was
+  published. `NOT_RECORDED`: the run is older than this record; it is read without weekly classes, as before.
 
 * Only the exam days of the session count, and only classes with a time and a room.
 * A weekly class is held on a date when the weekday fits and its weeks contain the teaching week of the date (week 1 is
@@ -279,6 +292,9 @@ rules and the ignored wishes are read again, also when the score is the same.
 | 14a | Given a weekly class in the room of an exam at an overlapping hour, then E17 is a hard violation, and the solver takes a free room when there is one | `ExamRulesTest.E17_RoomWeeklyClass`, `ExamServiceTest` (#902) |
 | 14b | Given an exam during a class of an examiner, then E18 costs 20 soft points once per sitting | `ExamRulesTest.E18_TeacherWeeklyClass` (#902) |
 | 14c | Given a weekly timetable and a session, then each class is a fact on exactly the exam days it is held on, and examiners who cannot be matched are listed with the reason | `WeeklyClassesTest`, `ExaminerNamesTest` (#902) |
+| 14d | Given several imports with a published timetable, when a run starts, then it uses the one published last, never a draft or a cancelled one | `TimetableServiceTest`, `ExamWeeklyCheckResourceTest` (#903) |
+| 14e | Given a solved run, when its weekly timetable is cancelled, another is published or the term start changes, then score, violations and weekly check stay the same | `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
+| 14f | Given a run, when staff ask for its weekly check, then it names the timetable and the unchecked examiners, or says `NO_CLASSES`, `NO_TIMETABLE` or `NOT_RECORDED` | `UsedTimetableTest`, `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |

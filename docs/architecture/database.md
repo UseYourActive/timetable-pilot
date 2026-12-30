@@ -94,6 +94,7 @@ erDiagram
     timestamp cancelled_at
     varchar cancelled_by
     integer version
+    jsonb weekly_timetable
   }
   calendar_file {
     uuid id PK
