@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:00:47.096Z",
+  "at": "2026-12-30T01:01:37.900Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 895,
       "title": "Моят разпис: show when the timetable was published and which classes moved",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-30T00:48:56.323Z"
+      "state": "[\"next\",null,null,937,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T01:01:37.900Z"
     },
     {
       "issue": 896,
@@ -195,19 +195,21 @@
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
       "kind": "same-file",
-      "reason": "same file as ticket #896: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java`",
+      "reason": "same file as PR #937: `frontend/src/lib/format.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java\",null,896,null,null,null,null]",
-      "since": "2026-12-30T00:57:13.074Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",937,null,null,null,null,null]",
+      "since": "2026-12-30T01:01:37.900Z"
     },
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,936,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2026-12-30T01:00:47.096Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #936",
+      "also": [
+        "PR #936 is being changed"
+      ],
+      "state": "[\"running\",null,null,936,null,null,null,\"solver-engineer\",null]",
+      "since": "2026-12-30T01:01:37.900Z"
     },
     {
       "issue": 903,
@@ -231,19 +233,19 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as ticket #896: `thesis/chapters/4.2-modules.md`",
+      "reason": "same file as PR #937: `thesis/chapters/4.2-modules.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",null,896,null,null,null,null]",
-      "since": "2026-12-30T00:57:13.074Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",937,null,null,null,null,null]",
+      "since": "2026-12-30T01:01:37.900Z"
     },
     {
       "issue": 935,
       "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
       "kind": "same-file",
-      "reason": "same file as ticket #895: `frontend/src/components/DayView.tsx`",
+      "reason": "same file as PR #937: `frontend/src/components/SheetView.tsx`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/DayView.tsx\",null,895,null,null,null,null]",
-      "since": "2026-12-30T00:58:09.015Z"
+      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",937,null,null,null,null,null]",
+      "since": "2026-12-30T01:01:37.900Z"
     }
   ]
 }
