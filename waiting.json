@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:48:37.425Z",
+  "at": "2026-12-30T14:49:30.306Z",
   "limit": null,
   "tickets": [
     {
@@ -190,15 +190,6 @@
       "also": [],
       "state": "[\"pr\",\"checks\",null,974,null,null,null,null,null]",
       "since": "2026-12-30T14:39:15.865Z"
-    },
-    {
-      "issue": 964,
-      "title": "Tests of timetable-app: three slow tests take at most 15 s together and check the same",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T14:48:37.425Z"
     },
     {
       "issue": 969,
