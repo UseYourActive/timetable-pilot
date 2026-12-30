@@ -1,5 +1,6 @@
-// The cases that read a workflow, most of them ci.yml. They take a second, so the quick check runs them for every changed workflow (#969); the
-// slow cases, which try the shell scripts with real waits, are in ci.test.mjs and background.test.mjs.
+// The cases that read a workflow, most of them ci.yml. They take a second, so the quick check runs them for every
+// changed workflow (#969); the slow cases, which try the shell scripts with real waits, are in ci.test.mjs and
+// background.test.mjs.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
