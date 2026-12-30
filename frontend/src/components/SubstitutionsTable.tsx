@@ -11,6 +11,12 @@ const STATUS: Record<SubstitutionNeed['status'], { label: string; color: 'error'
   OUTSIDE_TERM: { label: 'извън семестъра', color: 'info' },
 };
 
+/** A class recorded as not held on the date (F2, #889) needs nobody to cover it. */
+const CANCELLED = { label: 'отпада', color: 'default' } as const;
+
+/** What the last column says about one line. */
+const statusOf = (need: SubstitutionNeed) => (need.cancelled ? CANCELLED : STATUS[need.status]);
+
 /** Dated absences: the classes another teacher has to cover on those dates. */
 export function SubstitutionsTable({ needs }: { needs: SubstitutionNeed[] }) {
   const { visible, more } = useShowMore(needs.length);
@@ -47,7 +53,7 @@ export function SubstitutionsTable({ needs }: { needs: SubstitutionNeed[] }) {
               <TableCell>{n.room ?? '—'}</TableCell>
               <TableCell>{n.groups.join('; ')}</TableCell>
               <TableCell>
-                <Chip size="small" color={STATUS[n.status].color} label={STATUS[n.status].label} />
+                <Chip size="small" color={statusOf(n).color} label={statusOf(n).label} />
               </TableCell>
             </TableRow>
           ))}

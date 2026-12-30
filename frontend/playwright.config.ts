@@ -12,8 +12,8 @@ const PORT = 4179;
  */
 export default defineConfig({
   testDir: 'e2e',
-  // Need a server: playwright.search.config.ts (`npm run e2e`, #252, #270, #295).
-  testIgnore: ['search.spec.ts', 'exams.spec.ts', 'editing.spec.ts'],
+  // Need a server: playwright.search.config.ts (`npm run e2e`, #252, #270, #295, #889).
+  testIgnore: ['search.spec.ts', 'exams.spec.ts', 'editing.spec.ts', 'lesson-cancellation.spec.ts'],
   // Speed measurements must not share the processor with each other.
   workers: 1,
   fullyParallel: false,
