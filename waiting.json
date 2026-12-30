@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:25:10.357Z",
+  "at": "2026-12-30T14:25:56.478Z",
   "limit": null,
   "tickets": [
     {
@@ -186,10 +186,10 @@
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
       "kind": "pr",
-      "reason": "PR #962 is approved and waits to be merged; 1 ticket waits for its files",
+      "reason": "PR #962 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,962,null,null,null,null,null]",
-      "since": "2026-12-30T14:16:19.834Z"
+      "state": "[\"pr\",\"checks\",null,962,null,null,null,null,null]",
+      "since": "2026-12-30T14:25:56.478Z"
     },
     {
       "issue": 961,
@@ -199,15 +199,6 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",962,null,null,null,null,null]",
       "since": "2026-12-30T13:28:16.896Z"
-    },
-    {
-      "issue": 963,
-      "title": "Tests of timetable-auth: start Keycloak once per run, not twice",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T14:25:10.357Z"
     },
     {
       "issue": 964,
