@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T19:49:49.363Z",
+  "at": "2026-12-30T19:52:10.349Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 952,
       "title": "Изпити: the field „Започни от“ and the line „Преместени изпити“",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #990",
-      "also": [
-        "PR #990 is being changed"
-      ],
-      "state": "[\"running\",null,null,990,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-30T19:49:49.363Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T19:52:10.349Z"
     }
   ]
 }
