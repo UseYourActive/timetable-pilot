@@ -1,13 +1,19 @@
 package bg.tuvarna.timetable.exams.control;
 
+import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.api.solver.SolverManager;
+import ai.timefold.solver.core.config.solver.SolverConfig;
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.exams.entity.ExamRule;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /** Exam inputs and a service on the real solver configuration, for solve tests and runs. */
@@ -46,6 +52,26 @@ final class ExamSolveFixtures {
     return new ExamService(manager, ExamGaps.defaults(), weights);
   }
 
+  /** The same service with a random seed, for runs that are compared with each other. */
+  static ExamService service(ExamConstraintWeights weights, long seed) {
+    SolverConfig config =
+        SolverConfig.createFromXmlResource(ExamSolving.CONFIG)
+            .withRandomSeed(seed)
+            .withTerminationSpentLimit(Duration.ofSeconds(60));
+    return new ExamService(
+        SolverManager.create(SolverFactory.create(config)), ExamGaps.defaults(), weights);
+  }
+
+  /** The default weights with another setting of one rule. */
+  static ExamConstraintWeights with(ExamRule changed, Setting setting) {
+    Map<String, Setting> settings = new HashMap<>();
+    ExamConstraintWeights defaults = defaultWeights();
+    for (ExamRule rule : ExamRule.values()) {
+      settings.put(rule.id(), rule == changed ? setting : defaults.settingOf(rule));
+    }
+    return new ExamConstraintWeights(settings);
+  }
+
   /** The weights of application.properties. */
   static ExamConstraintWeights defaultWeights() {
     return new ExamConstraintWeights(
@@ -64,6 +90,9 @@ final class ExamSolveFixtures {
                 bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 5),
             "exam-teacher-weekly-class",
             new bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting(
-                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 20)));
+                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 20),
+            "exam-keep-placement",
+            new bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting(
+                bg.tuvarna.timetable.planning.entity.Rule.Level.SOFT, 10)));
   }
 }

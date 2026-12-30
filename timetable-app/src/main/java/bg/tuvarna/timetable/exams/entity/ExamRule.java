@@ -33,7 +33,9 @@ public enum ExamRule {
   TEACHER_DAILY_LOAD(
       "exam-teacher-daily-load", "E14", "Преподавател с повече от един изпит на ден", Level.SOFT),
   TEACHER_WEEKLY_CLASS(
-      "exam-teacher-weekly-class", "E18", "Изпит, докато преподавателят води занятие", Level.SOFT);
+      "exam-teacher-weekly-class", "E18", "Изпит, докато преподавателят води занятие", Level.SOFT),
+  KEEP_PLACEMENT(
+      "exam-keep-placement", "E19", "Изпит, преместен от предишното си място", Level.SOFT);
 
   private final String id;
   private final String specRule;

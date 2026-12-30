@@ -2,10 +2,17 @@ package bg.tuvarna.timetable.exams.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.exams.control.ExamSessionInput.ExamInput;
+import bg.tuvarna.timetable.exams.control.ExamSessionInput.GroupInput;
 import bg.tuvarna.timetable.exams.entity.Exam;
+import bg.tuvarna.timetable.exams.entity.ExamKind;
+import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamRule;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
+import bg.tuvarna.timetable.exams.entity.StudyForm;
+import bg.tuvarna.timetable.planning.entity.Room;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -81,5 +88,75 @@ class ExamServiceTest {
           assertThat(violation.rule().specRule()).isEqualTo("E17");
           assertThat(violation.hard()).isTrue();
         });
+  }
+
+  private static ExamInput input(String id, String group, String teacher, String sitting) {
+    return new ExamInput(
+        id,
+        "Дисциплина " + id,
+        List.of(new GroupInput("СИТ", 2, null, group, null)),
+        List.of(teacher),
+        20,
+        null,
+        null,
+        null,
+        null,
+        sitting,
+        null,
+        null,
+        null);
+  }
+
+  @Test
+  void after_a_day_is_closed_only_its_exams_get_another_date_or_hour() {
+    // Four groups with an exam each on four days; the two parts of a sitting are on the third day.
+    LocalDate monday = ExamMother.MONDAY;
+    LocalDate closed = monday.plusDays(2);
+    ExamSessionInput session =
+        new ExamSessionInput(
+            true,
+            new ExamSessionInput.Session(
+                ExamKind.REGULAR,
+                StudyForm.FULL_TIME,
+                2026,
+                "ZIMEN",
+                monday,
+                monday.plusDays(11),
+                null,
+                null,
+                null),
+            null,
+            List.of(
+                input("a", "1", "T1", null),
+                input("b", "2", "T2", null),
+                input("c1", "3", "T3", "c"),
+                input("c2", "4", "T3", "c"),
+                input("d", "1", "T1", null)),
+            null);
+    ExamService service = ExamSolveFixtures.service();
+    List<Room> rooms = List.of(ExamMother.HALL, ExamMother.HALL_2, ExamMother.LAB);
+    LocalTime nine = LocalTime.of(9, 0);
+    List<ExamPlacement> old =
+        List.of(
+            new ExamPlacement("a", monday, nine, ExamMother.HALL.id()),
+            new ExamPlacement("b", monday.plusDays(1), nine, ExamMother.HALL.id()),
+            new ExamPlacement("c1", closed, nine, ExamMother.HALL.id()),
+            new ExamPlacement("c2", closed, nine, ExamMother.HALL_2.id()),
+            new ExamPlacement("d", monday.plusDays(8), nine, ExamMother.HALL.id()));
+
+    ExamSchedule problem = service.problem(session.closedAlsoOn(List.of(closed)), rooms);
+    ExamPlacements.startFrom(problem, old);
+    ExamSchedule solved = service.solve(problem, Duration.ofSeconds(2));
+
+    assertThat(solved.getScore()).isEqualTo(HardSoftScore.ZERO);
+    List<ExamPlacement> now = ExamPlacements.of(solved);
+    assertThat(now).hasSize(5).contains(old.get(0), old.get(1), old.get(4));
+    ExamPlacement first = now.get(2);
+    ExamPlacement second = now.get(3);
+    assertThat(first.examId()).isEqualTo("c1");
+    assertThat(first.date()).isNotEqualTo(closed).isEqualTo(second.date());
+    assertThat(first.start()).isEqualTo(second.start());
+    assertThat(first.roomId()).isNotEqualTo(second.roomId());
+    assertThat(ExamPlacements.moved(solved)).isEqualTo(2);
   }
 }
