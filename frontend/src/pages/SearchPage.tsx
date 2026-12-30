@@ -38,6 +38,7 @@ import { TeacherWeek } from '../components/TeacherWeek';
 import { WeekSwitcher } from '../components/WeekSwitcher';
 import { groupCalendarKey } from '../lib/calendarKey';
 import { addressFromQuery, hasFilter, queryFromAddress } from '../lib/address';
+import { movedCount, publishedLine } from '../lib/earlierPlace';
 import { describeError } from '../lib/errors';
 import { pushEntry } from '../lib/historyEntry';
 import { localDate, startWeek, teachingWeek } from '../lib/teachingWeek';
@@ -360,6 +361,14 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
   // The line of the count keeps its place while the sheets load, so the switcher below it does not move (D9.2).
   const countPending = hasRun && !student && !byTeacher && hasFilter(query) && !error && (!sheets || waitsForTerm);
 
+  // Once per answer, over all sheets found and not only those drawn or of the week (Q005).
+  const moved = useMemo(() => movedCount(found ?? []), [found]);
+  // A student can have another timetable than the newest one; without its status nothing is said about it.
+  const publishedText = publishedLine(student ? runs.find((r) => r.id === student.timetableId) : run, moved);
+  const published = publishedText && !!shown?.length && (
+    <Typography variant="body2">{publishedText}</Typography>
+  );
+
   // One message in the card that found the timetables, not one in the card of each of them.
   const calendarsMessage = calendarsError && !!shown?.length && (
     <Alert severity="error" sx={{ mt: 2 }}>
@@ -550,6 +559,7 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
       {/* Without a timetable of the student, the sheets below belong to the filters. */}
       {!student && examSection}
       {byTeacher && switcher}
+      {byTeacher && published}
       {teacherSheets && (
         <TeacherWeek sheets={teacherSheets} grid={grid} narrowed={hasFilter({ ...query, teacher: undefined })} week={week} />
       )}
@@ -567,23 +577,36 @@ export function SearchPage({ runs, runsLoaded = true, grid, loadError }: Props) 
         </Typography>
       )}
       {countPending && (
-        <Typography variant="body2" aria-hidden>
-          <Skeleton width="12em" />
-        </Typography>
+        <Box aria-hidden>
+          <Typography variant="body2">
+            <Skeleton width="12em" />
+          </Typography>
+          {/* As high as the line to come, which takes two rows on a phone. */}
+          {publishedText && (
+            <Typography variant="body2">
+              <Skeleton sx={{ transform: 'none' }}>
+                <span>{publishedText}</span>
+              </Skeleton>
+            </Typography>
+          )}
+        </Box>
       )}
       {shown && shown.length > 0 && (
-        <Typography
-          ref={countRef}
-          role="status"
-          tabIndex={-1}
-          variant="body2"
-          color="text.secondary"
-          sx={{ scrollMarginTop: (t) => t.spacing(2) }}
-        >
-          {shown.length === 1 ? 'Намерен е 1 разпис' : `Намерени са ${shown.length} разписа`}
-          {shown.length > visible ? `, показани ${visible}` : ''}
-          {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}
-        </Typography>
+        <Box>
+          <Typography
+            ref={countRef}
+            role="status"
+            tabIndex={-1}
+            variant="body2"
+            color="text.secondary"
+            sx={{ scrollMarginTop: (t) => t.spacing(2) }}
+          >
+            {shown.length === 1 ? 'Намерен е 1 разпис' : `Намерени са ${shown.length} разписа`}
+            {shown.length > visible ? `, показани ${visible}` : ''}
+            {student ? ' за вашата подгрупа. Календарът съдържа занятията на цялата група.' : '.'}
+          </Typography>
+          {!byTeacher && published}
+        </Box>
       )}
       {/* Below the count, which a lookup by number brings to the top of the screen (#552). */}
       {!byTeacher && switcher}
