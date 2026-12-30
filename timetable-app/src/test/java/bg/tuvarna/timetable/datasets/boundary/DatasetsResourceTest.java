@@ -245,6 +245,31 @@ class DatasetsResourceTest {
     assertThat(storedDatasets()).isEqualTo(before);
   }
 
+  @Test
+  void a_name_of_201_characters_is_refused_with_the_limit() {
+    given()
+        .contentType(ContentType.JSON)
+        .queryParam("name", "я".repeat(201))
+        .body(ONE_TEACHER)
+        .post("/api/datasets")
+        .then()
+        .statusCode(400)
+        .body("detail", equalTo("Грешно поле name: текстът може да е най-много 200 знака."));
+  }
+
+  @Test
+  void the_reason_for_a_pattern_is_not_the_regular_expression() {
+    given()
+        .header("Accept-Language", "en")
+        .contentType(ContentType.JSON)
+        .queryParam("name", "a\0b")
+        .body(ONE_TEACHER)
+        .post("/api/datasets")
+        .then()
+        .statusCode(400)
+        .body("detail", equalTo("Грешно поле name: непозволена стойност."));
+  }
+
   static Stream<String> acceptedNames() {
     return Stream.of("Зимна сесия 2027", "я".repeat(200));
   }

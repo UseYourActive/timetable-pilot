@@ -111,7 +111,7 @@ class ExamProposalResourceTest {
         .get(path(UUID.randomUUID()))
         .then()
         .statusCode(400)
-        .body("detail", equalTo("Липсва semester: изберете ZIMEN или LETEN."));
+        .body("detail", equalTo("Грешно поле semester: липсва задължително поле."));
   }
 
   @ParameterizedTest

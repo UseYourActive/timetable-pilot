@@ -43,6 +43,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * End to end on data/ai-sit.json: import, generate (full-time, R1–R13), explain, view with search
@@ -674,5 +676,18 @@ class TimetablesResourceTest {
         .post("/api/timetables")
         .then()
         .statusCode(400);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"*/*", "text/calendar", "text/html", "application/json"})
+  void an_export_of_a_course_out_of_range_is_answered_as_json(String accept) {
+    given()
+        .accept(accept)
+        .get("/api/timetables/00000000-0000-0000-0000-000000000001/export?course=9")
+        .then()
+        .statusCode(400)
+        .contentType(ContentType.JSON)
+        .body("status", equalTo(400))
+        .body("detail", equalTo("Грешно поле course: стойността трябва да е най-много 6."));
   }
 }
