@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:43:29.655Z",
+  "at": "2026-12-30T13:45:32.040Z",
   "limit": null,
   "tickets": [
     {
@@ -160,13 +160,11 @@
     {
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #955",
-      "also": [
-        "PR #955 is being changed"
-      ],
-      "state": "[\"running\",null,null,955,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-30T13:35:25.560Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T13:45:32.040Z"
     },
     {
       "issue": 951,
@@ -190,10 +188,10 @@
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
       "kind": "same-file",
-      "reason": "same file as PR #955: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java`",
+      "reason": "same file as ticket #964: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java\",955,null,null,null,null,null]",
-      "since": "2026-12-30T12:13:55.363Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,964,null,null,null,null]",
+      "since": "2026-12-30T13:45:32.040Z"
     },
     {
       "issue": 954,
