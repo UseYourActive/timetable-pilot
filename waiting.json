@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:47:20.820Z",
+  "at": "2026-12-30T15:51:12.621Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "pr",
-      "reason": "PR #982 waits for its checks",
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,982,null,null,null,null,null]",
-      "since": "2026-12-30T15:44:10.355Z"
+      "state": "[\"next\",null,null,982,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T15:51:12.621Z"
     },
     {
       "issue": 970,
@@ -190,15 +190,6 @@
       "also": [],
       "state": "[\"pr\",\"checks\",null,984,null,null,null,null,null]",
       "since": "2026-12-30T15:47:20.820Z"
-    },
-    {
-      "issue": 978,
-      "title": "Nightly: the mutation job only restores the Maven cache, and a test checks who saves it in every workflow",
-      "kind": "pr",
-      "reason": "PR #981 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,981,null,null,null,null,null]",
-      "since": "2026-12-30T15:44:10.355Z"
     }
   ]
 }
