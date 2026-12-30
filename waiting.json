@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:45:39.235Z",
+  "at": "2026-12-30T14:47:04.493Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #971",
-      "also": [
-        "PR #971 is being changed"
-      ],
-      "state": "[\"running\",null,null,971,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T14:34:09.791Z"
+      "kind": "pr",
+      "reason": "PR #971 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,971,null,null,null,null,null]",
+      "since": "2026-12-30T14:47:04.493Z"
     },
     {
       "issue": 954,
@@ -232,11 +230,11 @@
     {
       "issue": 976,
       "title": "Nightly: the mutation job saves a Maven cache that has not run the plugin pre-fetch",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T14:45:39.235Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T14:47:04.493Z"
     }
   ]
 }
