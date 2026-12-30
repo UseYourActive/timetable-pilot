@@ -73,6 +73,17 @@ soft and the examiners who were not matched are listed.
 
 A run takes the weekly timetable published last (`PublishedTimetables`, #903) and stores what it used of it (see Storage).
 
+### Starting from an earlier schedule (#950)
+
+A run can start from the stored places of an earlier schedule of the same session (`ExamPlacements.startFrom`), as a weekly
+re-solve does (R15). An exam keeps two things. Its **start** exists only when the old place is still allowed; the soft rule E19
+(`exam-keep-placement`) charges for leaving it. Its **old place** is kept also when it is closed by now, so the number of moved
+exams includes those that had to move. Two other ways were measured or rejected:
+
+* Starting at the old places without a rule moves almost every exam (416 of 438, #948), because a move costs nothing.
+* Pinning the other exams moves only the needed ones, but then no exam can give way to a freed one, also when that would
+  break fewer rules. With E19 a move stays possible and has a price.
+
 ### Input format
 
 One JSON document per session, `ExamSessionInput` (example:

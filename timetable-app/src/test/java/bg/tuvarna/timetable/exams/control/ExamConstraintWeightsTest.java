@@ -23,6 +23,7 @@ class ExamConstraintWeightsTest {
     assertThat(weights.weightOf(ExamRule.MIN_DAYS_BETWEEN)).isEqualTo(HardSoftScore.ONE_HARD);
     assertThat(weights.weightOf(ExamRule.RESIT_AFTER_REGULAR)).isEqualTo(HardSoftScore.ONE_HARD);
     assertThat(weights.weightOf(ExamRule.SPREAD)).isEqualTo(HardSoftScore.ONE_SOFT);
+    assertThat(weights.weightOf(ExamRule.KEEP_PLACEMENT)).isEqualTo(HardSoftScore.ONE_SOFT);
   }
 
   @Test
@@ -37,8 +38,8 @@ class ExamConstraintWeightsTest {
   @ParameterizedTest
   @EnumSource(
       value = ExamRule.class,
-      names = {"ROOM_WEEKLY_CLASS", "TEACHER_WEEKLY_CLASS"})
-  void the_rules_about_weekly_classes_can_have_every_level(ExamRule rule) {
+      names = {"ROOM_WEEKLY_CLASS", "TEACHER_WEEKLY_CLASS", "KEEP_PLACEMENT"})
+  void the_rules_about_weekly_classes_and_kept_places_can_have_every_level(ExamRule rule) {
     assertThat(weightAt(rule, Level.HARD)).isEqualTo(HardSoftScore.ofHard(7));
     assertThat(weightAt(rule, Level.SOFT)).isEqualTo(HardSoftScore.ofSoft(7));
     assertThat(weightAt(rule, Level.OFF)).isEqualTo(HardSoftScore.ZERO);
