@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { changedFiles, citedPaths, componentTests, MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, runCheck, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf } from './check.mjs';
+import { changedFiles, citedPaths, componentTests, LEFT_TO_CI, MAX_TESTS, missingOffline, plan as planOf, problems, resultOf, runCheck, SERVER_MODULES, testsFor, toolTestsFor, unableReason, usersOf, workflowGuards } from './check.mjs';
 import { firstChange, median } from './first-change.mjs';
 import { ensurePortFree, fetchQuarkusArtifacts, installClientPackages, lastLines, readOnlyUser, SetupError, startAndWait } from './setup.mjs';
 
-/** plan() without reading the repository: no other Java sources and no cited files unless a test gives them. */
-const plan = (files, exists, sources = () => [], cited = () => []) => planOf(files, exists, sources, cited);
+/** plan() without reading the repository: no other Java sources, no cited files and no guards unless a test gives them. */
+const plan = (files, exists, sources = () => [], cited = () => [], guards = () => []) => planOf(files, exists, sources, cited, guards);
 const only = (...present) => (file) => present.includes(file);
 const names = (checks) => checks.map((c) => c.name);
 const MAIN = 'timetable-app/src/main/java/bg/tuvarna/timetable/';
@@ -281,6 +281,68 @@ test('a removed workflow runs the workflow test, but its syntax is not checked (
   assert.deepEqual(names(plan([gone], only('tools/github/workflows.test.mjs'))), ['tool tests']);
   const syntax = plan([gone, left], only(left)).find((c) => c.name === 'workflow syntax');
   assert.ok(syntax.args.includes(left) && !syntax.args.includes(gone));
+});
+
+const CI = '.github/workflows/ci.yml';
+const GUARDS = ['tools/ci/ci-workflow.test.mjs', 'tools/ci/summary-workflow.test.mjs', 'tools/design/report.test.mjs', 'tools/github/node-version.test.mjs', 'tools/github/workflows.test.mjs'];
+/** The arguments of the one check `tool tests` for the changed files, sorted. */
+const guardRun = (files, exists = () => true) => {
+  const runs = plan(files, exists, undefined, undefined, () => GUARDS).filter((c) => c.name === 'tool tests');
+  assert.equal(runs.length, 1, 'one check for all tests');
+  assert.equal(runs[0].args[0], '--test');
+  return runs[0].args.slice(1).sort();
+};
+
+test('a changed, new or removed workflow runs every test that reads a workflow, each once (#969)', () => {
+  assert.deepEqual(guardRun([CI]), GUARDS);
+  assert.deepEqual(guardRun(['.github/workflows/new.yaml']), GUARDS);
+  const gone = (file) => file !== CI;
+  assert.deepEqual(guardRun([CI], gone), GUARDS);
+  assert.ok(!names(plan([CI], gone, undefined, undefined, () => GUARDS)).includes('workflow syntax'), 'a removed workflow has no syntax');
+  assert.deepEqual(guardRun([CI], (file) => file !== GUARDS[0]), GUARDS.slice(1), 'a removed guard does not run');
+});
+
+test('a test that changed together with a workflow runs once, also the one that is left to CI (#969)', () => {
+  assert.deepEqual(guardRun([CI, GUARDS[1]]), GUARDS);
+  assert.deepEqual(guardRun([CI, LEFT_TO_CI]), [...GUARDS, LEFT_TO_CI].sort());
+});
+
+test('without a changed workflow the tests that read one are not looked for (#969)', () => {
+  const none = () => { throw new Error('no guards needed'); };
+  for (const file of ['tools/ci/changes.mjs', '.nvmrc', '.github/actions/agent/action.yml', 'docs/spec.md', 'frontend/src/App.tsx', `${MAIN}rooms/control/Rooms.java`]) {
+    assert.deepEqual(plan([file], () => true, undefined, undefined, none), plan([file], () => true), file);
+  }
+});
+
+test('the tests that read a workflow are found in the repository, without the one left to CI and the tasks of the evaluation (#969)', () => {
+  const found = workflowGuards();
+  for (const guard of [...GUARDS, 'tools/ci/reuse.test.mjs']) assert.ok(found.includes(guard), guard);
+  assert.ok(!found.includes(LEFT_TO_CI));
+  assert.deepEqual(found.filter((f) => f.startsWith('tools/agent-eval/tasks/')), []);
+  const args = planOf([CI], existsSync, () => [], () => []).filter((c) => c.name === 'tool tests').flatMap((c) => c.args);
+  for (const guard of [...GUARDS, 'tools/ci/reuse.test.mjs']) assert.equal(args.filter((a) => a === guard).length, 1, guard);
+  assert.ok(!args.includes(LEFT_TO_CI));
+});
+
+/**
+ * The lines that read a workflow or could: its path in a call that reads or joins, relative to the test or alone in a
+ * constant, and a `new URL` of the repository whose path is not written out, as in `read('.github/workflows/ci.yml')`.
+ */
+const workflowReads = (text) => text.split('\n').filter((line) =>
+  /\b(read\w*|open\w*|join|resolve)\(.*\.github\/workflows|\/\.github\/workflows|\w\s*=\s*['"`]\.github\/workflows/.test(line)
+  || /\bnew URL\((?!'[^']*')[^)]*import\.meta\.url/.test(line));
+
+test('the test left to CI reads no workflow, so no guard hides there (#969)', () => {
+  for (const line of [
+    "const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');",
+    "const yaml = readFileSync('.github/workflows/pulse.yml', 'utf8');",
+    "const files = readdirSync(join(root, '.github/workflows'));",
+    "const CI = '.github/workflows/ci.yml';",
+    'const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), \'utf8\');',
+  ]) assert.deepEqual(workflowReads(line), [line]);
+  for (const file of [LEFT_TO_CI, 'tools/ci/ci-helpers.mjs']) {
+    assert.deepEqual(workflowReads(readFileSync(file, 'utf8')), [], `move the case to tools/ci/ci-workflow.test.mjs, which the quick check runs: ${file}`);
+  }
 });
 
 test('a changed playbook or AGENTS.md runs the playbook test', () => {

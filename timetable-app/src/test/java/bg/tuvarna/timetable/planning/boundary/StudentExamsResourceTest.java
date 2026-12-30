@@ -21,6 +21,7 @@ import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
+import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.control.TimetableService;
 import bg.tuvarna.timetable.planning.control.TimetableStore;
 import bg.tuvarna.timetable.planning.entity.Assignment;
@@ -33,6 +34,8 @@ import bg.tuvarna.timetable.planning.entity.TimetableRun;
 import bg.tuvarna.timetable.students.control.LookupLimiter;
 import bg.tuvarna.timetable.students.control.StudentExamLookup;
 import bg.tuvarna.timetable.students.entity.StudentList;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -42,9 +45,14 @@ import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -72,9 +80,11 @@ class StudentExamsResourceTest {
   @Inject ExamStore store;
   @Inject ExamCalendarFileStore calendars;
   @Inject LookupLimiter limiter;
+  @Inject RoomCatalog rooms;
   @Inject TimetableStore timetableStore;
   @Inject TimetableService timetables;
   @Inject EntityManager em;
+  @Inject MeterRegistry registry;
 
   private String specialty;
   private UUID datasetId;
@@ -272,6 +282,83 @@ class StudentExamsResourceTest {
   }
 
   @Test
+  void a_schedule_is_built_once_and_is_gone_after_it_is_cancelled() {
+    published(fullTimeSession("old"));
+    lookedUp(FULL);
+    double before = built();
+
+    UUID added = published(session(StudyForm.FULL_TIME, List.of(exam("new", groupOf(""), null))));
+
+    assertThat(lookedUp(FULL)).contains("old-whole", "new");
+    assertThat(built()).isEqualTo(before + 1);
+    assertThat(lookedUp(FULL)).contains("old-whole", "new");
+    assertThat(lookedUp(OTHER_SUBGROUP)).contains("old-other-subgroup", "new");
+    assertThat(built()).isEqualTo(before + 1);
+    assertThat(given().get("/q/metrics").then().statusCode(200).extract().asString())
+        .contains("timetable_published_exams_built_total");
+
+    service.cancel(added, "maria");
+
+    assertThat(lookedUp(FULL)).contains("old-whole").doesNotContain("new");
+    assertThat(built()).isEqualTo(before + 1);
+  }
+
+  @Test
+  void a_newer_schedule_of_the_same_session_replaces_the_places_of_the_older_one() {
+    UUID session = imported(session(StudyForm.FULL_TIME, List.of(exam("e", groupOf(""), null))));
+    UUID older = solved(session, placedAt("e", "2027-01-25"));
+    service.publish(older, "maria");
+    assertPlace(older, "2027-01-25");
+
+    UUID newer = solved(session, placedAt("e", "2027-01-28"));
+    assertPlace(older, "2027-01-25"); // the draft changes nothing
+    service.publish(newer, "maria");
+
+    assertPlace(newer, "2027-01-28");
+  }
+
+  @Test
+  void a_calendar_stored_after_the_first_lookup_is_in_the_next_answer() {
+    UUID published = published(fullTimeSession("ft"));
+    given().get("/api/students/" + FULL + "/exams").then().body("calendars", empty());
+    double before = built();
+    String whole =
+        new StudentGroup(specialty, groupB.course(), groupB.language(), groupB.group(), "")
+            .toString();
+    String key = StudentExamLookup.groupCalendarKey(ExamKind.REGULAR, StudyForm.FULL_TIME, whole);
+
+    file(published, key, whole);
+
+    given().get("/api/students/" + FULL + "/exams").then().body("calendars.key", contains(key));
+    assertThat(built()).isEqualTo(before);
+  }
+
+  @Test
+  void ten_parallel_first_lookups_build_each_schedule_once() throws Exception {
+    published(fullTimeSession("first"));
+    lookedUp(FULL);
+    double before = built();
+    published(fullTimeSession("second"));
+    published(fullTimeSession("third"));
+
+    ExecutorService pool = Executors.newFixedThreadPool(10);
+    try {
+      List<Future<List<String>>> lookups = new ArrayList<>();
+      for (int i = 0; i < 10; i++) {
+        lookups.add(pool.submit(() -> lookedUp(FULL)));
+      }
+      for (Future<List<String>> lookup : lookups) {
+        assertThat(lookup.get(30, TimeUnit.SECONDS))
+            .contains("first-whole", "second-whole", "third-whole");
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+
+    assertThat(built()).isEqualTo(before + 2);
+  }
+
+  @Test
   void timetable_and_exam_lookups_count_against_one_limit_without_a_login() throws Exception {
     // Each lookup reads every published exam schedule, and every published timetable until one has
     // the group: with those of earlier classes it gets slower with every new class (#964).
@@ -303,6 +390,37 @@ class StudentExamsResourceTest {
   }
 
   // ------------------------------------------------------------------ fixtures
+
+  private static List<String> lookedUp(String number) {
+    return given()
+        .get("/api/students/" + number + "/exams")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path("exams.exam.id");
+  }
+
+  private static void assertPlace(UUID examSchedule, String date) {
+    given()
+        .get("/api/students/" + FULL + "/exams")
+        .then()
+        .statusCode(200)
+        .body("exams.examScheduleId", contains(examSchedule.toString()))
+        .body("exams.exam.date", contains(date));
+  }
+
+  private double built() {
+    Counter counter = registry.find("timetable.published.exams.built").counter();
+    return counter == null ? 0 : counter.count();
+  }
+
+  private String placedAt(String exam, String date) {
+    String room = rooms.rooms().getFirst().id();
+    return """
+    [{"examId": "%s", "date": "%s", "start": "08:00", "roomId": "%s"}]\
+    """
+        .formatted(exam, date, room);
+  }
 
   private String notFound(String number) {
     return given()
@@ -423,13 +541,20 @@ class StudentExamsResourceTest {
 
   /** A solved draft of the session; exams without a fixed slot stay unplaced. */
   private UUID solved(Map<String, Object> document) {
+    return solved(imported(document), "[]");
+  }
+
+  private UUID imported(Map<String, Object> document) {
     ExamSessionInput input = Fixtures.mapper().convertValue(document, ExamSessionInput.class);
-    UUID session = service.importSession(input, null).id();
+    return service.importSession(input, null).id();
+  }
+
+  private UUID solved(UUID session, String placements) {
     UUID id = UUID.randomUUID();
     ExamRun run = ExamRun.started(id, session, now(), 1, 0);
     store.create(run);
     store.finish(
-        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", "[]", null, 0);
+        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", placements, null, 0);
     return id;
   }
 

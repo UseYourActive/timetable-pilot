@@ -436,6 +436,30 @@ class ExamRunsTest {
   }
 
   @Test
+  void the_placements_of_a_run_have_no_score_and_no_weekly_classes() {
+    weekly.published = mondayClass();
+    ExamRun run = solvedRun(oneExam(TERM_MONDAY, true));
+
+    ExamSchedule whole = service.schedule(run.id()).orElseThrow();
+    ExamSchedule placed = service.placements(run.id()).orElseThrow();
+
+    assertThat(whole.getScore()).isNotNull();
+    assertThat(whole.getWeeklyClasses()).isNotEmpty();
+    assertThat(placed.getScore()).isNull();
+    assertThat(placed.getWeeklyClasses()).isEmpty();
+    assertThat(ExamPlacements.of(placed)).isNotEmpty().isEqualTo(ExamPlacements.of(whole));
+  }
+
+  @Test
+  void an_unknown_run_and_a_run_whose_session_is_gone_have_no_placements() {
+    ExamRun run = stored(RunStatus.SOLVED);
+    store.sessions.clear();
+
+    assertThat(service.placements(run.id())).isEmpty();
+    assertThat(service.placements(UUID.randomUUID())).isEmpty();
+  }
+
+  @Test
   void runs_left_solving_by_a_restart_are_failed_on_start() {
     ExamRun left = stored(RunStatus.SOLVING);
     ExamRun done = stored(RunStatus.SOLVED);

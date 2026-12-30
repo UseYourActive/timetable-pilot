@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ALL, FILTERED, alertsChanged, changedFiles, choose, chosenFor, designChanged, sonarGithub } from './changes.mjs';
 import { gate } from './gate.mjs';
+import { fetchedByName, PLAIN_GIT, plugins, PROVIDER, repository, rootPom, SCANNER, stepOutput } from './ci-helpers.mjs';
 import { leaveOut } from './reuse.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
 
@@ -188,16 +189,6 @@ test('a pull request with server code only gets no design scan and asks GitHub n
   assert.deepEqual(asked.filter((name) => name.startsWith('design-')), []);
 });
 
-test('ci.yml connects the design scan: an output of changes, a job that reads it, and ci-ok waits for it (#446)', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.match(ci, /^ {6}design: \$\{\{ steps\.choose\.outputs\.design \}\}$/m);
-  assert.match(ci, /\n {2}design:\n(?: {4}#.*\n)* {4}needs: changes\n {4}if: needs\.changes\.outputs\.design == 'true'\n/);
-  assert.match(ci, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bdesign\b/);
-  assert.equal(existsSync(new URL('../../.github/workflows/design.yml', import.meta.url)), false, 'one place for the scan');
-  // A called workflow may ask for no more than its caller grants, else the nightly does not start.
-  assert.match(readFileSync(new URL('../../.github/workflows/nightly.yml', import.meta.url), 'utf8'), /\n {2}ci:\n {4}permissions:\n(?: {6}.*\n)* {6}pull-requests: write/);
-});
-
 test('the gate accepts a design scan left out on purpose, and no failed or unexplained skipped one (#446)', () => {
   const end = (chosen, result) => gate({ changes: changes({ design: chosen }), design: { result } });
   assert.deepEqual(end('false', 'skipped'), []);
@@ -274,53 +265,6 @@ test('changes.mjs prints the choice of sonar-github for the files of a pull requ
 // it; the settings of the developer are left out, because core.quotePath=false or diff.renames=false would hide it.
 const CYRILLIC = ['thesis/chapters/А-source-code.md', 'thesis/chapters/Б-manual.md', 'thesis/chapters/В-additional.md', 'thesis/data/Б-manual-run.txt'];
 const MANUAL = CYRILLIC[1];
-const PLAIN_GIT = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
-
-/** A repository with these files in its first commit; `commit` makes one change and returns the commit before it. */
-function repository(t, files) {
-  const cwd = mkdtempSync(join(tmpdir(), 'changed-'));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const git = (...args) => {
-    const { status, stdout, stderr } = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', ...args], { cwd, env: PLAIN_GIT, encoding: 'utf8' });
-    assert.equal(status, 0, stderr);
-    return stdout.trim();
-  };
-  const write = (path, text) => {
-    mkdirSync(dirname(join(cwd, path)), { recursive: true });
-    writeFileSync(join(cwd, path), text);
-  };
-  const save = () => {
-    git('add', '-A');
-    git('commit', '-q', '-m', 'change');
-  };
-  git('init', '-q');
-  for (const path of files) write(path, `first text of ${path}\n`);
-  save();
-  const commit = (change) => {
-    const before = git('rev-parse', 'HEAD');
-    change();
-    save();
-    return before;
-  };
-  return {
-    cwd,
-    edit: (...paths) => commit(() => paths.forEach((path) => write(path, 'new text\n'))),
-    remove: (path) => commit(() => rmSync(join(cwd, path))),
-    move: (from, to) => commit(() => {
-      mkdirSync(dirname(join(cwd, to)), { recursive: true });
-      git('mv', from, to);
-    }),
-  };
-}
-
-/** Runs a command as a step of a pull request and returns what it writes to GITHUB_OUTPUT. */
-function stepOutput(cwd, base, command, ...args) {
-  const out = join(cwd, '.git', 'step-output');
-  writeFileSync(out, '');
-  const { status, stderr } = spawnSync(command, args, { cwd, env: { ...PLAIN_GIT, EVENT: 'pull_request', BASE: base, GITHUB_OUTPUT: out }, encoding: 'utf8' });
-  assert.equal(status, 0, stderr);
-  return readFileSync(out, 'utf8');
-}
 
 test('changed files with Cyrillic names in the thesis run none of the slow jobs (#737)', (t) => {
   const { cwd, edit, remove } = repository(t, CYRILLIC);
@@ -346,19 +290,6 @@ test('a server file next to a Cyrillic name and a file moved to docs/ run every 
   const unknown = edit('нова-папка/файл.txt');
   assert.deepEqual(changedFiles(unknown, cwd), ['нова-папка/файл.txt']);
   assert.deepEqual(chosen(unknown), FILTERED);
-});
-
-test('the thesis job builds for a Cyrillic name and for a file moved out of thesis/, not for another document (#737)', (t) => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const [, block] = ci.match(/- name: Changes in the thesis\n(?: {8}.*\n)*? {8}run: \|\n((?: {10}.*\n)+)/) ?? [];
-  assert.ok(block, 'the step "Changes in the thesis" of ci.yml was found');
-  const script = block.replace(/^ {10}/gm, '').replaceAll('${{ github.event_name }}', 'pull_request');
-  assert.doesNotMatch(script, /\$\{\{/, 'no other expression is left');
-  const { cwd, edit, move } = repository(t, [MANUAL, 'thesis/notes.md', 'docs/spec.md']);
-  const thesis = (base) => stepOutput(cwd, base, 'bash', '-e', '-c', script);
-  assert.equal(thesis(edit(MANUAL)), 'thesis=true\n');
-  assert.equal(thesis(move('thesis/notes.md', 'docs/notes.md')), 'thesis=true\n');
-  assert.equal(thesis(edit('docs/spec.md')), '');
 });
 
 test('outside a pull request every job runs', () => {
@@ -456,35 +387,6 @@ test('every file of the repository that starts ui-speed starts backend, so no ch
   assert.deepEqual(starting.filter((file) => !choose([file]).backend), []);
 });
 
-/** What is wrong with the connection of the two client jobs in the text of ci.yml. */
-function clientJobGaps(yaml) {
-  const jobs = yaml.split(/^jobs:\n/m)[1].split(/^ {2}(?=[\w-]+:\n)/m);
-  const block = (name) => (jobs.find((job) => job.startsWith(`${name}:\n`)) ?? '').split('\n');
-  return Object.entries({ frontend: 'backend', 'ui-speed': 'ui-speed' }).flatMap(([name, choice]) => [
-    ...(block('changes').includes(`      ${name}: \${{ steps.choose.outputs.${choice} }}`) ? [] : [`${name}: output`]),
-    ...(block(name).includes('    needs: changes') ? [] : [`${name}: needs`]),
-    ...(block(name).includes(`    if: needs.changes.outputs.${name} == 'true'`) ? [] : [`${name}: if`]),
-    ...(/^ {4}needs: \[(.*)\]$/m.exec(block('ci-ok').join('\n'))?.[1].split(', ').includes(name) ? [] : [`${name}: ci-ok`]),
-  ]);
-}
-
-test('ci.yml connects frontend to the choice of backend and ui-speed to its own, and ci-ok waits for both (#961)', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.deepEqual(clientJobGaps(ci), []);
-  const broken = (from, to) => {
-    assert.ok(ci.includes(from), from);
-    return clientJobGaps(ci.replace(from, to));
-  };
-  assert.deepEqual(broken('frontend: ${{ steps.choose.outputs.backend }}', 'frontend: ${{ steps.choose.outputs.ui-speed }}'), ['frontend: output']);
-  for (const name of ['frontend', 'ui-speed']) {
-    const condition = `    if: needs.changes.outputs.${name} == 'true'\n`;
-    assert.deepEqual(broken(condition, ''), [`${name}: if`]);
-    assert.deepEqual(broken(condition, "    if: needs.changes.outputs.e2e == 'true'\n"), [`${name}: if`]);
-    assert.deepEqual(broken(`    needs: changes\n${condition}`, condition), [`${name}: needs`]);
-    assert.deepEqual(broken(` ${name}, `, ' '), [`${name}: ci-ok`]);
-  }
-});
-
 const ok = { result: 'success' };
 const changes = (outputs) => ({ result: 'success', outputs });
 
@@ -514,8 +416,6 @@ test('a failed monitoring job fails the gate, and one left out by changes passes
   assert.deepEqual(gate({ changes: chosen('true'), container: ok, monitoring: ok }), []);
   assert.deepEqual(gate({ changes: chosen('false'), container: { result: 'skipped' }, monitoring: { result: 'skipped' } }), []);
   assert.equal(gate({ changes: chosen('true'), container: ok, monitoring: { result: 'skipped' } }).length, 1, 'it was needed');
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.match(ci, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bmonitoring\b/, 'ci-ok waits for it');
 });
 
 test('the gate accepts a skipped sonar-github only when it was left out, and reports every other end (#638)', () => {
@@ -608,33 +508,6 @@ test('the threshold is read from timetable-app/pom.xml and stays at 80', () => {
 // #170: a PR restored a Maven cache without the spotless and PIT plugins, and Central answered HTTP 429 for longer
 // than Maven's own retries wait. tools/ci/maven-plugins.sh fetches the plugins first and waits longer between tries.
 const script = fileURLToPath(new URL('./maven-plugins.sh', import.meta.url));
-// One try makes two Maven calls (#602): the provider of Surefire, then the plugins. `at` names the call that fails in the
-// first `fails` tries and sleeps `sleep` seconds in the first `slow` tries; the other call succeeds at once.
-// It prints `error` as an error of Maven, or `lines` as they are (#635: the wrapper does not write `[ERROR]`).
-// `env` adds MAVEN_BUDGET and the like (#292). `calls` holds the arguments of every call, `args` those of the last one.
-const PROVIDER = 'org.apache.maven.surefire:surefire-junit-platform';
-const plugins = (fails, error = 'HTTP Status: 429', { sleep = 0, slow = 99, at = 'plugins', lines = [`[ERROR] ${error}`], env = {} } = {}) => {
-  const dir = mkdtempSync(join(tmpdir(), 'mvnw-'));
-  const fake = join(dir, 'mvnw');
-  writeFileSync(join(dir, 'calls'), '');
-  writeFileSync(join(dir, 'failure'), `${lines.join('\n')}\n`);
-  writeFileSync(fake, `#!/usr/bin/env bash
-echo "$*" >> ${dir}/calls
-case "$*" in *${PROVIDER}*) call=provider ;; *) call=plugins ;; esac
-echo x >> ${dir}/$call
-[ $call = ${at} ] || exit 0
-n=$(wc -l < ${dir}/$call)
-[ $n -gt ${slow} ] || sleep ${sleep}
-[ $n -gt ${fails} ] || { cat ${dir}/failure >&2; exit 1; }
-`);
-  chmodSync(fake, 0o755);
-  const started = Date.now();
-  const run = spawnSync('bash', [script], { env: { ...process.env, MVNW: fake, MAVEN_WAITS: '0.1 0.1 0.1', ...env }, encoding: 'utf8', timeout: 30000 });
-  const seconds = (Date.now() - started) / 1000;
-  const calls = readFileSync(join(dir, 'calls'), 'utf8').split('\n').filter(Boolean);
-  const provider = calls.filter((args) => args.includes(PROVIDER)).length;
-  return { status: run.status, tries: Math.max(provider, calls.length - provider), calls, args: calls.at(-1) ?? '', out: run.stdout, err: run.stderr, seconds };
-};
 
 test('the plugin download tries again after a failure and asks Central again', () => {
   const run = plugins(2);
@@ -721,31 +594,6 @@ test('the download fetches every annotation processor of the root pom, which onl
   assert.deepEqual(fetched.sort(), [...processors, scanner].sort());
 });
 
-// #973: the SonarQube scanner is named only on the command line of two steps of ci.yml, so `resolve-plugins` cannot see
-// it; in run 52765676350 every test of the backend job had passed when Central answered 429 for its pom.
-const SCANNER = 'org.sonarsource.scanner.maven:sonar-maven-plugin';
-const rootPom = () => readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
-/** The text with every `${name}` replaced by that property of the root pom. */
-const resolved = (text, pom) => text.replace(/\$\{([^}]+)\}/g, (all, name) => pom.split(`<${name}>`)[1]?.split('<')[0] ?? all);
-/** What the script fetches by name, as group:artifact:version: its `get` goals and the plugins that it calls itself. */
-function fetchedByName() {
-  const pom = rootPom();
-  const args = plugins(0).calls.flatMap((call) => call.split(' '));
-  return new Set(args.flatMap((arg) => {
-    const id = arg.match(/:get@(.+)$/)?.[1];
-    if (id) return [resolved(pom.match(new RegExp(`<id>${id}</id>\\s*<configuration>\\s*<artifact>(.+?)</artifact>`))?.[1] ?? `no execution ${id}`, pom)];
-    if (arg.startsWith('-Dartifact=')) return [arg.replace('-Dartifact=', '')];
-    return arg.match(/^([\w.-]+:[\w.-]+:\d[\w.-]*):[\w-]+$/)?.slice(1) ?? [];
-  }));
-}
-/** The plugins that a workflow calls as group:artifact:version:goal. */
-const calledPlugins = (yaml) => [...yaml.matchAll(/(?<=\s)([\w-]+(?:\.[\w-]+)+:[\w.-]+:\d[\w.-]*):[a-z][\w@-]*(?=\s)/g)].map((m) => m[1]);
-/** Those of them that the script does not fetch in that version. */
-function notFetched(yaml) {
-  const fetched = fetchedByName();
-  return calledPlugins(yaml).filter((plugin) => !fetched.has(plugin));
-}
-
 test('the download fetches the SonarQube scanner in the version of the root pom (#973)', () => {
   const pom = rootPom();
   const version = pom.match(/<sonar-maven-plugin\.version>([^<]+)<\/sonar-maven-plugin\.version>/)?.[1];
@@ -758,16 +606,6 @@ test('the download fetches the SonarQube scanner in the version of the root pom 
   // Unformatted code ends the Maven call at spotless:check, so the scanner has to come before it.
   assert.ok(run.args.indexOf(`:get@${id}`) < run.args.indexOf('spotless:check'), run.args);
   assert.ok(fetchedByName().has(`${SCANNER}:${version}`));
-});
-
-test('every plugin that ci.yml calls by full coordinates is fetched in the same version (#973)', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.equal(calledPlugins(ci).filter((plugin) => plugin.startsWith(`${SCANNER}:`)).length, 2, 'backend and sonar-github were found');
-  assert.deepEqual(notFetched(ci), []);
-  const other = ci.replace(/sonar-maven-plugin:\d[\d.]*:sonar/, 'sonar-maven-plugin:5.8.0.1:sonar');
-  assert.notEqual(other, ci);
-  assert.deepEqual(notFetched(other), [`${SCANNER}:5.8.0.1`]);
-  assert.deepEqual(notFetched(`${ci}\n        run: ./mvnw -B org.example:some-maven-plugin:1.0:run\n`), ['org.example:some-maven-plugin:1.0']);
 });
 
 test('a 429 for the SonarQube scanner is tried again after a wait, and fails after four tries (#973)', () => {
@@ -1097,119 +935,6 @@ test('a Java process that ignores the end of its try is killed within the 5 s af
 
 test('the default budget is 1200 s', () => {
   assert.match(readFileSync(script, 'utf8'), /^budget="\$\{MAVEN_BUDGET:-1200\}"$/m);
-});
-
-test('every CI job that runs the plugin download has a time limit of its budget plus 10 minutes for the build', () => {
-  const budget = Number(readFileSync(script, 'utf8').match(/^budget="\$\{MAVEN_BUDGET:-(\d+)\}"$/m)[1]);
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => job.includes('tools/ci/maven-plugins.sh'));
-  const names = jobs.map((job) => job.split(':')[0]);
-  for (const name of ['backend', 'backend-services', 'container', 'monitoring', 'mutation-shard']) assert.ok(names.includes(name), `${name} was found`);
-  for (const job of jobs) {
-    const limit = job.match(/^ {4}timeout-minutes: (\d+)$/m);
-    assert.ok(limit, `job ${job.split(':')[0]} has no timeout-minutes`);
-    assert.ok(Number(limit[1]) >= budget / 60 + 10, `job ${job.split(':')[0]} ends at ${limit[1]} min, before ${budget / 60} + 10`);
-  }
-});
-
-test('every CI job with the Maven cache fetches the plugins before its first Maven command', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => /cache: maven/.test(job));
-  assert.ok(jobs.length >= 3, 'backend, container and mutation-shard were found');
-  for (const job of jobs) {
-    const first = job.indexOf('./mvnw');
-    const warm = job.indexOf('tools/ci/maven-plugins.sh');
-    assert.ok(warm >= 0 && warm < first, `job ${job.split(':')[0]} builds before it fetches the plugins`);
-  }
-  // The backend and backend-services jobs together verify the backend (#196); the script fetches for all of it.
-  const verified = new Set([...ci.matchAll(/-T 1C -pl (\S+) verify/g)].flatMap((m) => m[1].split(',')));
-  const fetched = readFileSync(script, 'utf8').match(/modules='([^']+)'/)[1].split(',');
-  assert.deepEqual([...verified].sort(), [...fetched].sort(), 'the script fetches for the modules of the backend jobs');
-});
-
-// #304: setup-java keys the cache on the hash of the pom files only and never replaces an entry with that key, so
-// main kept a cache saved before maven-plugins.sh existed and every PR job fetched maven-dependency-plugin again.
-const keyFiles = ['**/pom.xml', 'tools/ci/maven-plugins.sh'];
-/** The jobs of a workflow with `cache: maven` whose `cache-dependency-path` misses one of `keyFiles`, with what is missing. */
-function cacheKeyGaps(yaml) {
-  const body = yaml.split(/^jobs:\n/m)[1] ?? '';
-  return body.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => /cache: maven/.test(job)).flatMap((job) => {
-    const block = job.match(/^( +)cache-dependency-path: \|\n((?:\1 +\S.*\n?)+)/m);
-    const listed = block ? block[2].split('\n').map((line) => line.trim()).filter(Boolean) : [];
-    const missing = keyFiles.filter((file) => !listed.includes(file));
-    return missing.length ? [`${job.split(':')[0]} lacks ${missing.join(', ')}`] : [];
-  });
-}
-
-test('every CI job with the Maven cache keys it on the pom files and the plugin pre-fetch', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.ok((ci.match(/cache: maven/g) ?? []).length >= 3, 'backend, container and mutation-shard were found');
-  assert.deepEqual(cacheKeyGaps(ci), []);
-});
-
-test('a Maven cache keyed on the pom files only, or on none, is reported with the name of its job', () => {
-  const step = (extra) => `jobs:\n  backend:\n    steps:\n      - uses: actions/setup-java@x\n        with:\n          cache: maven\n${extra}      - run: ./mvnw verify\n`;
-  assert.deepEqual(cacheKeyGaps(step('          cache-dependency-path: |\n            **/pom.xml\n')), ['backend lacks tools/ci/maven-plugins.sh']);
-  assert.deepEqual(cacheKeyGaps(step('')), ['backend lacks **/pom.xml, tools/ci/maven-plugins.sh']);
-  assert.deepEqual(cacheKeyGaps('jobs:\n  container:\n    steps:\n      - uses: actions/setup-java@x\n        with: { distribution: temurin, cache: maven }\n'), ['container lacks **/pom.xml, tools/ci/maven-plugins.sh']);
-  assert.deepEqual(cacheKeyGaps(step('          cache-dependency-path: |\n            **/pom.xml\n            tools/ci/maven-plugins.sh\n')), []);
-});
-
-test('every job that the changes job may leave out has an output of that job of the same name, which the gate reads', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const outputs = ci.match(/\n  changes:\n[\s\S]*?\n {4}outputs:\n([\s\S]*?)\n {4}steps:/)[1];
-  const named = new Set([...outputs.matchAll(/^ {6}([\w-]+):/gm)].map((m) => m[1]));
-  const filtered = [...ci.matchAll(/^ {2}([\w-]+):\n(?: {4}.*\n)*? {4}if: needs\.changes\.outputs\.([\w-]+) == 'true'/gm)];
-  assert.ok(filtered.length >= 4, 'backend, backend-services, container and mutation-shard were found');
-  for (const [, job, output] of filtered) {
-    assert.ok(named.has(output), `${job} reads the output ${output}, which the changes job does not set`);
-    if (job !== 'mutation-shard') assert.equal(output, job, `${job} is left out by the output of another job`);
-  }
-  assert.match(outputs, /backend-services: \$\{\{ steps\.choose\.outputs\.backend \}\}/, 'backend-services runs exactly when backend runs');
-  assert.match(outputs, /^ {6}frontend: \$\{\{ steps\.choose\.outputs\.backend \}\}$/m, 'frontend runs exactly when backend runs (#961)');
-});
-
-/** The names of FILTERED that a workflow does not connect: no output of `changes`, or no job that waits for it and reads it. */
-function unconnected(yaml) {
-  const jobs = yaml.split(/^jobs:\n/m)[1].split(/^ {2}(?=[\w-]+:\n)/m);
-  const outputs = jobs.find((job) => job.startsWith('changes:'))?.match(/^ {4}outputs:\n((?: {6}.*\n)+)/m)?.[1] ?? '';
-  return FILTERED.flatMap((name) => {
-    const output = outputs.split('\n').includes(`      ${name}: \${{ steps.choose.outputs.${name} }}`);
-    const job = jobs.some((text) => {
-      const lines = text.split('\n');
-      return lines.includes('    needs: changes') && lines.includes(`    if: needs.changes.outputs.${name} == 'true'`);
-    });
-    return [...(output ? [] : [`${name} has no output`]), ...(job ? [] : [`${name} has no job`])];
-  });
-}
-
-test('every filtered job is connected in ci.yml: an output of changes, and a job that waits for it and reads it (#578)', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.deepEqual(unconnected(ci), []);
-  for (const name of FILTERED) {
-    const output = `      ${name}: \${{ steps.choose.outputs.${name} }}\n`;
-    const condition = `    needs: changes\n    if: needs.changes.outputs.${name} == 'true'\n`;
-    assert.deepEqual(unconnected(ci.replace(output, '')), [`${name} has no output`]);
-    assert.deepEqual(unconnected(ci.replace(condition, '    needs: changes\n')), [`${name} has no job`]);
-    assert.deepEqual(unconnected(ci.replace(condition, condition.split('\n')[1] + '\n')), [`${name} has no job`]);
-  }
-});
-
-// #388: the wait covers the queue time of the other jobs (backend-services waited 18 min for a runner in 52197712206).
-// A step limit below the budget of the script would cancel the wait without a reason, as the old 5 minutes did.
-test('the step that waits for artifacts of other jobs outlasts the budget of the wait, and the job has room for it', () => {
-  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  const byDefault = Number(readFileSync(waitScript, 'utf8').match(/^budget="\$\{BUDGET:-(\d+)\}"$/m)[1]);
-  const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => job.includes('tools/ci/wait-artifact.sh'));
-  assert.deepEqual(jobs.map((job) => job.split(':')[0]), ['backend']);
-  const steps = jobs[0].split(/^ {6}(?=- )/m).filter((step) => step.includes('tools/ci/wait-artifact.sh'));
-  assert.equal(steps.length, 1, 'the wait step was found');
-  const calls = steps[0].match(/tools\/ci\/wait-artifact\.sh/g).length;
-  const budget = Number(steps[0].match(/^ +BUDGET: '?(\d+)'?$/m)?.[1] ?? byDefault);
-  const step = Number(steps[0].match(/^ {8}timeout-minutes: (\d+)$/m)?.[1]);
-  const job = Number(jobs[0].match(/^ {4}timeout-minutes: (\d+)$/m)?.[1]);
-  assert.ok(step > (calls * budget) / 60, `the step ends at ${step} min, before ${calls} waits of ${budget / 60} min`);
-  assert.ok(job >= 30 + step, `the job ends at ${job} min, before 30 for the build plus ${step} for the wait`);
 });
 
 // #196: the Sonar step of the backend job waits for the artifacts of the frontend and backend-services jobs.
