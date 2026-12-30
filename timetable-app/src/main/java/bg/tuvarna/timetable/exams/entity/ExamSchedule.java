@@ -19,6 +19,10 @@ public class ExamSchedule {
   @ProblemFactCollectionProperty private List<ExamSlot> slots;
   @ProblemFactCollectionProperty private List<Room> rooms;
   @ProblemFactCollectionProperty private List<TeacherPreference> preferences;
+
+  /** The classes held on the exam days (E17, E18); empty when no weekly timetable is known. */
+  @ProblemFactCollectionProperty private List<WeeklyClass> weeklyClasses = List.of();
+
   @PlanningEntityCollectionProperty private List<Exam> exams;
   private ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides;
   @PlanningScore private @Nullable HardSoftScore score;
@@ -68,6 +72,15 @@ public class ExamSchedule {
 
   public List<TeacherPreference> getPreferences() {
     return preferences;
+  }
+
+  public List<WeeklyClass> getWeeklyClasses() {
+    return weeklyClasses;
+  }
+
+  /** Plans the exams around these classes of the weekly timetable (E17, E18). */
+  public void setWeeklyClasses(List<WeeklyClass> weeklyClasses) {
+    this.weeklyClasses = List.copyOf(weeklyClasses);
   }
 
   public List<Exam> getExams() {

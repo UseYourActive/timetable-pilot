@@ -164,10 +164,12 @@ test.describe('a class that is not held on one date', () => {
     const restore = card.getByRole('button', { name: new RegExp(`^Възстанови: .*${formatDate(date)}`) });
     await expect(restore).toHaveCount(1);
     await expectFits(page);
+    // The grids of the sheets below the card scroll here, so each takes the focus (#935).
+    await expect(sheets.first()).toHaveAttribute('tabindex', '0');
+    await expectNoSeriousViolations(page);
     if (process.env.CANCEL_SCREENSHOTS) await page.screenshot({ path: `${process.env.CANCEL_SCREENSHOTS}/card-390.png`, fullPage: true });
     await page.setViewportSize({ width: 1400, height: 900 });
     await expect(sheets.getByText(text).first()).toBeVisible();
-    // Not at 390 px: there the grids of the sheets below the card scroll without keyboard access, which is older than it.
     await expectNoSeriousViolations(page);
     if (process.env.CANCEL_SCREENSHOTS) await page.screenshot({ path: `${process.env.CANCEL_SCREENSHOTS}/card-1400.png` });
 

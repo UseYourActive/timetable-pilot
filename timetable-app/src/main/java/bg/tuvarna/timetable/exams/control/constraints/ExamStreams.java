@@ -11,8 +11,10 @@ import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamSession;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import bg.tuvarna.timetable.exams.entity.WeeklyClass;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -34,6 +36,9 @@ final class ExamStreams {
   private static final BiJoiner<Exam, Exam> SHARE_STUDENTS =
       Joiners.filtering((first, second) ->
           !first.getSitting().equals(second.getSitting()) && first.sharesStudentsWith(second));
+
+  private static final BiPredicate<Exam, Exam> BOTH_PLACED =
+      (first, second) -> first.getSlot() != null && second.getSlot() != null;
 
   private static final Function<Exam, List<String>> EXAMINERS = Exam::getExaminers;
   private static final Function<List<String>, Iterable<String>> SELF = list -> list;
@@ -68,11 +73,32 @@ final class ExamStreams {
   }
 
   /**
+   * Placed exams at a time at which one of their examiners teaches, once per sitting and class
+   * (rule E18): the sitting, the class and the exam of the sitting with the lowest id.
+   */
+  static TriConstraintStream<String, WeeklyClass, Exam> classesOfExaminers(
+      ConstraintFactory factory) {
+    return placed(factory)
+        .join(
+            factory.forEach(WeeklyClass.class).filter(weekly -> !weekly.examiners().isEmpty()),
+            Joiners.equal(exam -> exam.assignedSlot().date(), WeeklyClass::date),
+            Joiners.filtering((exam, weekly) ->
+                weekly.overlapMinutes(exam) > 0 && weekly.isTaughtByExaminerOf(exam)))
+        .groupBy(
+            (exam, weekly) -> exam.getSitting(),
+            (exam, weekly) -> weekly,
+            ConstraintCollectors.min((Exam exam, WeeklyClass weekly) -> exam, BY_ID));
+  }
+
+  /**
    * Pairs of placed exams of different sittings with a student in common (rules E2, E3, E13). Both
-   * exams of a pair are placed.
+   * exams of a pair are placed. Who shares students never changes during a run, so the pairs are
+   * found once at its start; looking for them after every move took most of the time (#902).
    */
   static BiConstraintStream<Exam, Exam> groupPairs(ConstraintFactory factory) {
-    return placed(factory).join(placed(factory), Joiners.lessThan(Exam::getId), SHARE_STUDENTS);
+    return factory
+        .precompute(facts -> facts.forEachUnfilteredUniquePair(Exam.class, SHARE_STUDENTS))
+        .filter(BOTH_PLACED);
   }
 
   /** {@link #groupPairs} with the session, for the minimum gap. */

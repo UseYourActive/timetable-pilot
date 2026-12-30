@@ -9,8 +9,10 @@ import static bg.tuvarna.timetable.exams.control.ExamMother.HALL_2;
 import static bg.tuvarna.timetable.exams.control.ExamMother.LAB;
 import static bg.tuvarna.timetable.exams.control.ExamMother.exam;
 import static bg.tuvarna.timetable.exams.control.ExamMother.fullTime;
+import static bg.tuvarna.timetable.exams.control.ExamMother.weekly;
 import static bg.tuvarna.timetable.exams.control.ExamMother.wish;
 
+import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import ai.timefold.solver.core.api.score.stream.Constraint;
 import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
 import ai.timefold.solver.test.api.score.stream.ConstraintVerifier;
@@ -22,9 +24,11 @@ import bg.tuvarna.timetable.exams.entity.ExamSession;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
+import bg.tuvarna.timetable.exams.entity.WeeklyClass;
 import bg.tuvarna.timetable.planning.entity.RoomType;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Nested;
@@ -500,6 +504,123 @@ class ExamRulesTest {
               wish("T1", PreferenceKind.UNWANTED, MONDAY, null, null),
               wish("T1", PreferenceKind.UNAVAILABLE, MONDAY, null, null))
           .rewardsWith(0);
+    }
+  }
+
+  private static final LocalTime CLASS_START = LocalTime.of(9, 15);
+  private static final LocalTime CLASS_END = LocalTime.of(11, 0);
+
+  @Nested
+  class E17_RoomWeeklyClass {
+    private final WeeklyClass lecture = weekly(0, CLASS_START, CLASS_END, HALL);
+
+    @Test
+    void an_exam_in_the_room_of_a_class_costs_the_quarter_hours_they_overlap() {
+      // 9:00-10:45 and 9:15-11:00 overlap 90 minutes.
+      verifier
+          .verifyThat(rule(ExamRule.ROOM_WEEKLY_CLASS))
+          .given(exam("a").at(0, 9).in(HALL).build(), lecture)
+          .penalizesBy(6);
+    }
+
+    @Test
+    void every_exam_and_class_counts() {
+      verifier
+          .verifyThat(rule(ExamRule.ROOM_WEEKLY_CLASS))
+          .given(
+              exam("a").at(0, 9).hours(3).build(),
+              exam("b").at(0, 9).build(),
+              lecture,
+              weekly(0, LocalTime.of(11, 15), LocalTime.of(12, 45), HALL))
+          .penalizesBy(7 + 2 + 6); // a until 11:45: 105 and 30 minutes, b: 90 minutes
+    }
+
+    @Test
+    void an_exam_that_ends_when_the_class_begins_is_fine() {
+      verifier
+          .verifyThat(rule(ExamRule.ROOM_WEEKLY_CLASS))
+          .given(exam("a").at(0, 9).build(), weekly(0, LocalTime.of(10, 45), LocalTime.NOON, HALL))
+          .penalizesBy(0);
+    }
+
+    @Test
+    void an_exam_that_begins_when_the_class_ends_is_fine() {
+      verifier
+          .verifyThat(rule(ExamRule.ROOM_WEEKLY_CLASS))
+          .given(exam("a").at(0, 11).build(), lecture)
+          .penalizesBy(0);
+    }
+
+    @Test
+    void another_room_another_date_and_an_exam_without_a_room_are_fine() {
+      verifier
+          .verifyThat(rule(ExamRule.ROOM_WEEKLY_CLASS))
+          .given(
+              exam("a").at(0, 9).in(HALL_2).build(),
+              exam("b").at(1, 9).in(HALL).build(),
+              exam("c").at(0, 9).in(null).build(),
+              lecture)
+          .penalizesBy(0);
+    }
+  }
+
+  @Nested
+  class E18_TeacherWeeklyClass {
+    private final WeeklyClass lecture = weekly(0, CLASS_START, CLASS_END, LAB, "T1");
+
+    @Test
+    void an_exam_during_a_class_of_an_examiner_penalizes_one() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_WEEKLY_CLASS))
+          .given(exam("a").examiners("T2", "T1").at(0, 9).build(), lecture)
+          .penalizesBy(1);
+    }
+
+    @Test
+    void it_costs_20_soft_points_with_the_configured_weight() {
+      Exam during = exam("a").at(0, 9).build();
+      ExamSchedule schedule =
+          new ExamSchedule(
+              FULL_TIME,
+              List.of(during.assignedSlot()),
+              List.of(HALL, HALL_2, LAB),
+              List.of(during),
+              ExamSolveFixtures.defaultWeights().overrides());
+      schedule.setWeeklyClasses(List.of(lecture));
+      verifier.verifyThat().givenSolution(schedule).scores(HardSoftScore.ofSoft(-20));
+    }
+
+    @Test
+    void a_sitting_in_three_rooms_counts_once() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_WEEKLY_CLASS))
+          .given(
+              exam("a1").sitting("a").in(HALL).build(),
+              exam("a2").sitting("a").in(HALL_2).build(),
+              exam("a3").sitting("a").in(LAB).build(),
+              lecture)
+          .penalizesBy(1);
+    }
+
+    @Test
+    void an_exam_counts_before_it_has_a_room() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_WEEKLY_CLASS))
+          .given(exam("a").at(0, 9).in(null).build(), lecture)
+          .penalizesBy(1);
+    }
+
+    @Test
+    void another_hour_date_or_teacher_is_fine() {
+      verifier
+          .verifyThat(rule(ExamRule.TEACHER_WEEKLY_CLASS))
+          .given(
+              exam("a").at(0, 11).build(),
+              exam("b").at(1, 9).build(),
+              exam("c").examiners("T2").at(0, 9).build(),
+              weekly(0, CLASS_START, CLASS_END, HALL_2),
+              lecture)
+          .penalizesBy(0);
     }
   }
 }

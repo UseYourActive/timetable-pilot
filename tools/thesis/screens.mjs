@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Screenshots of the running client for section 4.4 of the thesis (#115), always with the same data and size.
 //
-//   node tools/thesis/screens.mjs [--base http://localhost:5173] [--api http://localhost:8095] [--seconds 30] [--visitor]
+//   node tools/thesis/screens.mjs [--base http://localhost:5173] [--api http://localhost:8095] [--seconds 30] [--visitor | --rules]
 //
 // --visitor takes only the pictures of the visitor again, from the timetable an earlier execution on the same server
 // planned and published; the record in thesis/data/4.4-screens.txt then stays and must name that timetable.
+// --rules takes only the picture of the table of rules again. It shows no timetable, so it needs no application of main
+// and no recorded run, and a branch that adds a rule can take it from its own server; the record stays.
 //
 // Needs the server with the sample (node tools/workspace/setup.mjs) and the client dev server
 // (cd frontend && npx vite, port 5173, which forwards /api to the server). The workspace has no Keycloak, so the
@@ -261,15 +263,43 @@ async function requireRecorded(commit) {
   }
 }
 
+/** The table of rules on the settings page, which depends on the catalogue of rules and on no timetable. */
+async function rulesShot(page) {
+  await cardOnTop(page, 'Правила на планирането');
+  await shot(page, 'rules');
+}
+
+async function openSettings(page) {
+  await page.goto(`${BASE}/#settings`);
+  await page.getByRole('heading', { name: 'Настройки' }).waitFor();
+}
+
+function launch() {
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+  return chromium.launch(executablePath ? { executablePath } : {});
+}
+
+async function rulesOnly() {
+  const browser = await launch();
+  try {
+    const page = await (await session(browser, true)).newPage();
+    await openSettings(page);
+    await page.getByRole('heading', { name: /^Задължителни правила/ }).waitFor();
+    await rulesShot(page);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main() {
+  if (process.argv.includes('--rules')) return rulesOnly();
   const commit = commitOfMain();
   const visitorOnly = process.argv.includes('--visitor');
   if (visitorOnly) await requireRecorded(commit);
   const dataset = await prepare();
   let record;
   const shown = {};
-  const executablePath = process.env.PLAYWRIGHT_CHROMIUM ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  const browser = await launch();
   try {
     // The planner: import, plan, explanation, teachers, settings, publish, export.
     if (!visitorOnly) {
@@ -333,11 +363,9 @@ async function main() {
       await page.getByRole('option').first().click();
       await shot(page, 'teachers');
 
-      await page.goto(`${BASE}/#settings`);
-      await page.getByRole('heading', { name: 'Настройки' }).waitFor();
+      await openSettings(page);
       await shot(page, 'settings');
-      await cardOnTop(page, 'Правила на планирането');
-      await shot(page, 'rules');
+      await rulesShot(page);
 
       await page.goto(`${BASE}/#exams`);
       await page.getByRole('heading', { name: /Изпит/ }).first().waitFor();

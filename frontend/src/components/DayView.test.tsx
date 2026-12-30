@@ -67,7 +67,26 @@ describe('DayView', () => {
   it('names the language of a group that is not taught in Bulgarian, as the grid does', () => {
     render(<DayView sheet={{ ...partTime, language: 'ENGLISH' }} grid={DEFAULT_GRID} />);
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('СИТ (ENGLISH), 1 курс, група 1');
-    expect(screen.getByRole('region', { name: /група 1 \(ENGLISH\) по дни/ })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /група 1 \(ENGLISH\), .+ по дни$/ })).toBeInTheDocument();
+  });
+
+  it('gives each week of a part-time group its own name (#935)', () => {
+    const [first, last] = partTime.days;
+    render(
+      <>
+        <DayView sheet={partTime} grid={DEFAULT_GRID} />
+        <DayView sheet={{ ...partTime, days: [{ ...first, date: '2026-10-12' }, { ...last, date: '2026-10-17' }] }} grid={DEFAULT_GRID} />
+      </>,
+    );
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Разпис СИТ 1 курс група 1, 03.10.2026 г. – 10.10.2026 г. по дни',
+      'Разпис СИТ 1 курс група 1, 12.10.2026 г. – 17.10.2026 г. по дни',
+    ]);
+  });
+
+  it('keeps the name of a weekly sheet without dates', () => {
+    render(<DayView sheet={{ ...partTime, days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }] }} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('region', { name: 'Разпис СИТ 1 курс група 1 по дни' })).toBeInTheDocument();
   });
 });
 

@@ -84,6 +84,28 @@ public final class Fixtures {
     }
   }
 
+  /** The perfokarta whose first row {@link #correctedSampleJson()} leaves out. */
+  public static final String CORRECTED_CARD = "e4b84d46-e473-45e7-a2c5-e0a351464b8f";
+
+  /**
+   * The sample after a correction: the first row of one perfokarta, a lab of „Бази от данни“, is
+   * gone, so the ids of the later classes of that perfokarta moved on to other classes. The removed
+   * class has two twins; the last of the three in the order of the import is not recognised.
+   */
+  public static String correctedSampleJson() {
+    PerfokartaExport export = sampleExport();
+    export.getTeachers().stream()
+        .flatMap(teacher -> teacher.getYears().stream())
+        .flatMap(year -> year.getPerfokartas().stream())
+        .filter(card -> CORRECTED_CARD.equals(card.getId()))
+        .forEach(card -> card.setRows(card.getRows().subList(1, card.getRows().size())));
+    try {
+      return mapper().writeValueAsString(export);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   /**
    * A one-teacher export in which subgroup 1а of course 1 has 16 full-term labs of 2 hours: 32
    * hours a week, over the R6 limit of 30.

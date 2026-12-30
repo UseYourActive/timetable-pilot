@@ -37,3 +37,5 @@ bg.tuvarna.timetable.exams.control.constraints.TeacherDailyLoad
 bg.tuvarna.timetable.exams.control.constraints.TeacherUnavailable
 bg.tuvarna.timetable.exams.control.constraints.TeacherUnwanted
 bg.tuvarna.timetable.exams.control.constraints.TeacherPreferred
+bg.tuvarna.timetable.exams.control.constraints.RoomWeeklyClass
+bg.tuvarna.timetable.exams.control.constraints.TeacherWeeklyClass

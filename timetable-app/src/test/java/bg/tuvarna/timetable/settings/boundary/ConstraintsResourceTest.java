@@ -43,7 +43,11 @@ class ConstraintsResourceTest {
         .body("find { it.id == 'room-conflict' }.level", equalTo("HARD"))
         .body("find { it.id == 'room-conflict' }.weight", equalTo(1))
         .body("find { it.id == 'exam-spread' }.solver", equalTo("EXAM"))
-        .body("find { it.id == 'exam-spread' }.level", equalTo("SOFT"));
+        .body("find { it.id == 'exam-spread' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'exam-room-weekly-class' }.level", equalTo("HARD"))
+        .body("find { it.id == 'exam-room-weekly-class' }.weight", equalTo(1))
+        .body("find { it.id == 'exam-teacher-weekly-class' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'exam-teacher-weekly-class' }.weight", equalTo(20));
   }
 
   @Test

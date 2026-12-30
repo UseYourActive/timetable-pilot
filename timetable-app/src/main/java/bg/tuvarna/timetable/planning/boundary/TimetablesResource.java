@@ -7,6 +7,7 @@ import ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore;
 import bg.tuvarna.timetable.api.TimetablesApi;
 import bg.tuvarna.timetable.api.model.ChangeKind;
 import bg.tuvarna.timetable.api.model.ChangePlace;
+import bg.tuvarna.timetable.api.model.ClassMatches;
 import bg.tuvarna.timetable.api.model.ConstraintViolation;
 import bg.tuvarna.timetable.api.model.FilterOptions;
 import bg.tuvarna.timetable.api.model.GenerateRequest;
@@ -34,6 +35,7 @@ import bg.tuvarna.timetable.api.model.TimetableChange;
 import bg.tuvarna.timetable.api.model.TimetableChanges;
 import bg.tuvarna.timetable.api.model.TimetableStatus;
 import bg.tuvarna.timetable.api.model.WeekParity;
+import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
 import bg.tuvarna.timetable.export.control.ExportFileStore;
 import bg.tuvarna.timetable.export.control.RoomSheets;
@@ -63,7 +65,9 @@ import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -188,6 +192,28 @@ public class TimetablesResource implements TimetablesApi {
                 against == null
                     ? "Няма разпис " + timetableId
                     : "Няма разпис " + timetableId + " или " + against));
+  }
+
+  @Override
+  @RolesAllowed({STAFF, ADMIN})
+  public ClassMatches getClassMatches(UUID timetableId, @Nullable UUID datasetId) {
+    if (datasetId == null) {
+      throw new BadRequestException(
+          ProblemMappers.problem(
+              Response.Status.BAD_REQUEST,
+              "Посочете импорт (datasetId), чиито занятия да се търсят"));
+    }
+    return timetables
+        .classMatches(timetableId, datasetId)
+        .map(matches ->
+            new ClassMatches()
+                .timetableId(timetableId)
+                .datasetId(datasetId)
+                .recognised(matches.recognised())
+                .added(matches.added())
+                .removed(matches.removed()))
+        .orElseThrow(
+            () -> new NotFoundException("Няма разпис " + timetableId + " или импорт " + datasetId));
   }
 
   static TimetableChanges changes(UUID timetableId, TimetableDiff diff) {

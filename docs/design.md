@@ -164,6 +164,9 @@ The theme makes every `Table` small (rows of 33 px) with a grey head row in bold
 - **D10.2** Touch targets are at least 24 × 24 px (WCAG 2.5.8); the small fields and buttons of the
   theme are 36–40 px high. *Check:* measure the smallest control.
 - **D10.3** The timetable sheet keeps its official layout and scrolls sideways inside its card (D5.4).
+  While it is wider than the card, it can be reached with Tab, shows a focus ring of 2 px in the primary colour and
+  scrolls with the arrow keys; a sheet that fits is no Tab stop (`ScrollArea.tsx`, WCAG 2.1.1 and 2.4.7). *Check:*
+  at 390 px, do Tab and the right arrow key show the last hours of the day?
 
 ## Good examples for each kind of page
 
