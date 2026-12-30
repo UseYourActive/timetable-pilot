@@ -387,4 +387,87 @@ class OfficialTimetableTest {
         .hasSize(2)
         .allMatch(l -> l.endsWith("generated 0"));
   }
+
+  // ---------------------------------------------------------------- the changes of building
+
+  private static BuildingChanges changes(Lesson... lessons) {
+    return BuildingChanges.of(week(lessons));
+  }
+
+  private static BuildingChanges pairs(int groupChanges, int groups, int changes, int teachers) {
+    return new BuildingChanges(
+        new BuildingChanges.Pairs(groupChanges, groups),
+        new BuildingChanges.Pairs(changes, teachers));
+  }
+
+  @Test
+  void changes_of_building_are_counted_per_subgroup_and_teacher() throws Exception {
+    JsonNode raw =
+        export(
+            List.of(
+                teacher(
+                    "t1",
+                    "pk1",
+                    List.of(
+                        row("1а", 0, official("MONDAY", 1, 2, "НУК320")),
+                        row("1а", 0, official("MONDAY", 3, 2, "ТВ201")), // a change
+                        row("1а", 0, official("MONDAY", 5, 2, "ТВ201")), // the same building
+                        row("1а", 0, official("MONDAY", 7, 2, "НУК320")), // after lunch
+                        row("1а", 0, official("MONDAY", 11, 2, "ТВ201"))))), // a free period
+            false);
+
+    assertThat(BuildingChanges.of(build(raw).timetable())).isEqualTo(pairs(1, 2, 1, 2));
+    assertThat(run(raw, 0, NO_SOLVER))
+        .contains("building changes, groups: official 1 of 2 (50.0 %)")
+        .contains("building changes, teachers: official 1 of 2 (50.0 %)");
+  }
+
+  @Test
+  void changes_of_building_look_at_odd_and_even_weeks_and_the_own_term() {
+    WeekSet odd = WeekSet.fullTerm().oddWeeks();
+    Lesson every = lesson().groups(A, B).at(DayOfWeek.MONDAY, 1).build();
+    Lesson oddFirst = lesson().groups(A, B).weeks(odd).at(DayOfWeek.MONDAY, 1).build();
+    Lesson oddNext =
+        lesson().groups(A, B).weeks(odd).at(DayOfWeek.MONDAY, 3).in(LessonMother.LAB).build();
+    Lesson evenNext =
+        lesson()
+            .groups(A, B)
+            .weeks(WeekSet.fullTerm().evenWeeks())
+            .at(DayOfWeek.MONDAY, 3)
+            .in(LessonMother.LAB)
+            .build();
+    Lesson joined =
+        lesson().groups(A, B).shorterTerms(Map.of(A, 10)).at(DayOfWeek.MONDAY, 1).build();
+    Lesson late =
+        lesson()
+            .groups(A, B)
+            .weeks(WeekSet.range(11, 15))
+            .at(DayOfWeek.MONDAY, 3)
+            .in(LessonMother.LAB)
+            .build();
+
+    assertThat(changes(every, oddNext)).isEqualTo(pairs(2, 2, 1, 1));
+    assertThat(changes(oddFirst, evenNext)).isEqualTo(pairs(0, 0, 0, 0));
+    // the term of 1а ends before the second class begins
+    assertThat(changes(joined, late)).isEqualTo(pairs(1, 1, 1, 1));
+  }
+
+  @Test
+  void a_room_without_a_building_makes_no_pair() {
+    Lesson hall = lesson().at(DayOfWeek.MONDAY, 1).build();
+    Lesson gym = lesson().at(DayOfWeek.MONDAY, 3).in(LessonMother.GYM).build();
+    Lesson noRoom = lesson().at(DayOfWeek.MONDAY, 3).build();
+    noRoom.setRoom(null);
+
+    assertThat(changes(hall, gym, noRoom)).isEqualTo(pairs(0, 0, 0, 0));
+  }
+
+  @Test
+  void a_timetable_without_pairs_has_a_share_of_zero() throws Exception {
+    String out = run(cases(), 5, (problem, seconds) -> problem);
+
+    assertThat(out.lines().filter(l -> l.startsWith("building changes")))
+        .hasSize(2)
+        .allMatch(l -> l.endsWith("generated 0 of 0 (0.0 %)"));
+  }
 }

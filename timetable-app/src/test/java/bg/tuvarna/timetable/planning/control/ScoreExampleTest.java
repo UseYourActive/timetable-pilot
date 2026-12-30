@@ -65,22 +65,25 @@ class ScoreExampleTest {
   @Test
   void the_start_costs_two_idle_hours_of_subgroup_b() {
     // 1б: lecture in hours 1-2, lab in hours 5-6, so hours 3 and 4 are idle: 2 x 2 = -4soft.
-    assertThat(score()).isEqualTo(HardSoftScore.of(0, -4));
+    // 1а goes from 608 Е straight to 408 ТВ: R19, weight 1, so -1soft more.
+    assertThat(score()).isEqualTo(HardSoftScore.of(0, -5));
   }
 
   @Test
   void moving_the_lab_of_b_next_to_the_lecture_clashes_with_the_lab_of_a() {
     labB.setTimeslot(new Timeslot(MONDAY, 3));
     // The gap is gone, but T2 and room 408 ТВ are used twice in hours 3-4 (R10 twice).
-    assertThat(score()).isEqualTo(HardSoftScore.of(-2, 0));
-    assertThat(score()).isLessThan(HardSoftScore.of(0, -4));
+    // Both subgroups go from 608 Е straight to 408 ТВ (R19): 2 x 1 = -2soft.
+    assertThat(score()).isEqualTo(HardSoftScore.of(-2, -2));
+    assertThat(score()).isLessThan(HardSoftScore.of(0, -5));
   }
 
   @Test
   void swapping_the_two_labs_only_moves_the_gap_to_subgroup_a() {
     labA.setTimeslot(new Timeslot(MONDAY, 5));
     labB.setTimeslot(new Timeslot(MONDAY, 3));
-    assertThat(score()).isEqualTo(HardSoftScore.of(0, -4));
+    // The gap costs 2 x 2 and the change of building of 1б (R19) one.
+    assertThat(score()).isEqualTo(HardSoftScore.of(0, -5));
   }
 
   @Test
@@ -90,23 +93,25 @@ class ScoreExampleTest {
     lecture.setTimeslot(new Timeslot(MONDAY, 3));
     labA.setTimeslot(new Timeslot(MONDAY, 5));
     labB.setTimeslot(new Timeslot(MONDAY, 1));
-    // T2 idles in hours 3-4: teacher-gaps, weight 1, so -2soft, better than the -4soft of the
-    // start.
-    assertThat(score()).isEqualTo(HardSoftScore.of(0, -2));
-    assertThat(score()).isGreaterThan(HardSoftScore.of(0, -4));
+    // T2 idles in hours 3-4: teacher-gaps, weight 1, so -2soft. 1б goes from 408 ТВ to 608 Е and
+    // 1а from 608 Е to 408 ТВ (R19): -2soft more. Together better than the -5soft of the start.
+    assertThat(score()).isEqualTo(HardSoftScore.of(0, -4));
+    assertThat(score()).isGreaterThan(HardSoftScore.of(0, -5));
   }
 
   @Test
   void two_exchanges_of_times_reach_the_same_position_without_a_worse_one() {
     // NextToMoveFactory exchanges the times and each class keeps its room.
     exchangeTimes(lecture, labB);
-    assertThat(score()).isEqualTo(HardSoftScore.of(0, -4));
+    // 1б waits two hours (2 x 2) and 1а goes from 408 ТВ to 608 Е (R19, 1).
+    assertThat(score()).isEqualTo(HardSoftScore.of(0, -5));
 
     exchangeTimes(lecture, labA);
     assertThat(lecture.getTimeslot()).isEqualTo(new Timeslot(MONDAY, 3));
     assertThat(labA.getTimeslot()).isEqualTo(new Timeslot(MONDAY, 5));
     assertThat(labB.getTimeslot()).isEqualTo(new Timeslot(MONDAY, 1));
-    assertThat(score()).isEqualTo(HardSoftScore.of(0, -2));
+    // The position of the test above: T2 waits two hours (2 x 1) and two changes of building (2).
+    assertThat(score()).isEqualTo(HardSoftScore.of(0, -4));
   }
 
   private static void exchangeTimes(Lesson first, Lesson second) {

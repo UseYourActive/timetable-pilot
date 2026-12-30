@@ -19,6 +19,8 @@ interface Held {
   entry: SheetEntry;
   /** The full name, as the fields offer it; a class has only the short one. */
   teacher: string;
+  /** Of the sheet that has the class. */
+  specialty: string;
   date: string;
   week: number;
   nextWeek: number;
@@ -39,9 +41,11 @@ function heldClass(sheets: Sheet[], term: Term, teachers: FilterOptions['teacher
     const name = teachers.find((t) => t.id === id)?.name;
     return teachers.filter((t) => t.name === name).length === 1 ? name : undefined;
   };
-  const entries = sheets.flatMap((s) => s.entries).filter((e) => !e.date && !e.cancelledDates?.length);
+  const entries = sheets
+    .flatMap(({ specialty, entries: all }) => all.map((entry) => ({ specialty, entry })))
+    .filter(({ entry }) => !entry.date && !entry.cancelledDates?.length);
   for (let week = term.teachingWeeks - 1; week >= 1; week--) {
-    for (const entry of entries) {
+    for (const { specialty, entry } of entries) {
       const teacher = nameOf(entry.teacherId);
       if (!teacher) continue;
       const dateIn = (n: number) => (weekDates(term.termStartDate, n) as Record<string, string>)[entry.day];
@@ -49,7 +53,7 @@ function heldClass(sheets: Sheet[], term: Term, teachers: FilterOptions['teacher
         !!entry.weekNumbers?.includes(n) && dateIn(n) >= term.termStartDate && !holidayOn(term.nonTeachingDays, dateIn(n));
       if (!heldIn(week)) continue;
       for (let nextWeek = week + 1; nextWeek <= term.teachingWeeks; nextWeek++) {
-        if (heldIn(nextWeek)) return { entry, teacher, date: dateIn(week), week, nextWeek };
+        if (heldIn(nextWeek)) return { entry, teacher, specialty, date: dateIn(week), week, nextWeek };
       }
     }
   }
@@ -114,7 +118,7 @@ test.describe('a class that is not held on one date', () => {
   });
 
   test('staff mark it, a visitor reads it in that week only, and staff take it back', async ({ page, browser }) => {
-    const { entry, teacher, date, week, nextWeek } = held;
+    const { entry, teacher, specialty, date, week, nextWeek } = held;
     const short = `${date.slice(8)}.${date.slice(5, 7)}`;
     const text = `Отпада на ${short}`;
     console.log(`Class ${entry.lessonId} (${entry.subject}) of ${teacher} on ${date}, week ${week}, next in week ${nextWeek}`);
@@ -128,11 +132,19 @@ test.describe('a class that is not held on one date', () => {
     const teacherField = page.getByRole('combobox', { name: 'Преподавател' });
     await teacherField.fill(teacher);
     await page.getByRole('option', { name: teacher, exact: true }).first().click();
+    // The page shows 10 sheets at first and a teacher may have more, so the specialty brings the sheet of the class (#885).
+    const filtered = page.waitForResponse(
+      (r) => r.url().includes('/sheets?') && [...new URL(r.url()).searchParams.values()].includes(specialty),
+    );
+    await page.getByRole('combobox', { name: 'Специалност' }).click();
+    await page.getByRole('option', { name: specialty, exact: true }).click();
+    await filtered;
     const card = page.getByRole('region', { name: 'Отпаднали занятия' });
     const opener = card.getByRole('button', { name: 'Отбележи отпаднало занятие' });
     await expect(opener).toBeEnabled();
     const sheets = page.locator('[aria-label^="Разпис "]');
     await expect(sheets.first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Покажи още/ }), 'every sheet is shown').toHaveCount(0);
     await expect(sheets.getByText(text)).toHaveCount(0);
 
     // From here with the keyboard alone, on a phone.
