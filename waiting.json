@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:42:25.937Z",
+  "at": "2026-12-30T00:47:15.426Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
-      "kind": "pr",
-      "reason": "PR #934 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,934,null,null,null,null,null]",
-      "since": "2026-12-30T00:35:33.627Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T00:47:15.426Z"
     },
     {
       "issue": 895,
@@ -194,11 +194,11 @@
     {
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "same-file",
-      "reason": "same file as PR #934: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/boundary/TimetablesResource.java\",934,null,null,null,null,null]",
-      "since": "2026-12-29T23:56:24.562Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T00:47:15.426Z"
     },
     {
       "issue": 897,
@@ -249,10 +249,10 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #934: `thesis/chapters/4.2-modules.md`",
+      "reason": "same file as PR #932: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",934,null,null,null,null,null]",
-      "since": "2026-12-29T23:56:24.562Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",932,null,null,null,null,null]",
+      "since": "2026-12-30T00:47:15.426Z"
     },
     {
       "issue": 935,
