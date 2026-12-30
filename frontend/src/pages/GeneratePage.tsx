@@ -35,7 +35,7 @@ import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { SubstitutionsTable } from '../components/SubstitutionsTable';
 import { ViolationsList } from '../components/ViolationsList';
-import { describeError } from '../lib/errors';
+import { describeError, describeRefusal } from '../lib/errors';
 import { formatDateTime, progress, statusLabel, timetableLabel } from '../lib/format';
 import { useRunDetail } from '../lib/runDetail';
 import { startOptions } from '../lib/startFrom';
@@ -168,7 +168,7 @@ export function GeneratePage({
       onSelectRun(started.id);
       onChanged();
     } catch (e) {
-      setError(`Разписът не беше стартиран. ${describeError(e)}`);
+      setError(`Разписът не беше стартиран. ${describeRefusal(e)}`);
     } finally {
       setStarting(false);
     }
