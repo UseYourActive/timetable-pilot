@@ -38,6 +38,12 @@ What is already known comes from the official schedules: see the [exam findings]
 | P2 | May a draft be discarded (cancelled) without being published, and may a cancelled one be published again? | no to both, as in the state diagram; a new run is generated instead | УМО | |
 | P3 | May the sample of `data/` (perfokarta export of the faculty) be imported and a timetable of it be published on the public server (#170), so that visitors see a published timetable at once? | since #353 the installation publishes it once (`deploy/sample.sh`); `TIMETABLE_SAMPLE=0` leaves it out | owner, УМО | Owner, 2026-12-28: yes, the sample may be published on the public server, with made-up students. |
 
+## Commitments in the perfokarta (R11)
+
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| C1 | Are the hours of a „ДРУГА ЗАЕТОСТ“ entry meant as busy or as wanted? In `data/ai-sit.json` 14 of 27 teachers have such entries with a note, and some notes ask for exactly these hours | busy, unless staff decide „Не е заетост“ for the entry on „Преподаватели“ (#899, #900) | УМО | |
+
 ## Absence of a teacher
 
 | # | Question | Used until answered | Who may know | Answer |

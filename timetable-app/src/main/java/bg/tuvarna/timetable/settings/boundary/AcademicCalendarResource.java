@@ -27,9 +27,6 @@ public class AcademicCalendarResource implements AcademicCalendarApi {
 
   @Override
   public List<NonTeachingDay> replaceNonTeachingDays(List<NonTeachingDay> days) {
-    if (days == null) {
-      throw new IllegalArgumentException("Липсва списък с неучебни дни.");
-    }
     return NonTeachingDays.dtos(
         store
             .replace(
@@ -47,9 +44,6 @@ public class AcademicCalendarResource implements AcademicCalendarApi {
 
   @Override
   public List<NonTeachingDay> suggestPublicHolidays(Integer year) {
-    if (year == null) {
-      throw new IllegalArgumentException("Липсва година.");
-    }
     return NonTeachingDays.dtos(PublicHolidays.of(year));
   }
 }

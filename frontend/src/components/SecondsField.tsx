@@ -41,7 +41,8 @@ export function SecondsField({ value, onChange, disabled, hint }: Props) {
       helperText={wrong ? `Въведете цяло число от ${MIN} до ${MAX}.` : hint}
       // The field is narrower than the hint: beside other fields the line runs on under the button.
       slotProps={{ formHelperText: { sx: hint === undefined ? undefined : { whiteSpace: { md: 'nowrap' } } } }}
-      sx={{ width: { md: 160 } }}
+      // Wide selects beside it give way instead, so its label is not cut off.
+      sx={{ width: { md: 160 }, flexShrink: 0 }}
     />
   );
 }

@@ -10,7 +10,6 @@ import bg.tuvarna.timetable.api.model.TeacherCommitmentDecision;
 import bg.tuvarna.timetable.api.model.TeacherWeeklyCommitments;
 import bg.tuvarna.timetable.api.model.Weekday;
 import bg.tuvarna.timetable.api.model.WeeklyCommitment;
-import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.datasets.control.DatasetService;
 import bg.tuvarna.timetable.planning.control.AvailabilityStore;
 import bg.tuvarna.timetable.planning.control.TeacherCommitments;
@@ -18,15 +17,11 @@ import bg.tuvarna.timetable.planning.entity.Availability;
 import bg.tuvarna.timetable.planning.entity.LiftedCommitment;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 /** When teachers cannot or would like to teach (F6), entered by staff. */
 @RolesAllowed({STAFF, ADMIN})
@@ -90,30 +85,6 @@ public class TeachersResource implements TeachersApi {
             LocalTime.parse(body.getFrom()),
             LocalTime.parse(body.getTo()));
     return dto(commitments.decide(wanted, body.getLifted()));
-  }
-
-  /** A body outside the limits of the contract: the reason in Bulgarian, and the fields. */
-  private record Refused(String title, int status, String detail, List<Field> violations) {}
-
-  private record Field(String field, String message) {}
-
-  /** The limits of the contract are checked before the method; the reason is shown. */
-  @ServerExceptionMapper
-  public Response outOfLimits(ConstraintViolationException e) {
-    Response.Status status = Response.Status.BAD_REQUEST;
-    List<Field> fields =
-        e.getConstraintViolations().stream()
-            .map(v -> new Field(v.getPropertyPath().toString(), v.getMessage()))
-            .toList();
-    return Response.status(status)
-        .type(MediaType.APPLICATION_JSON)
-        .entity(
-            new Refused(
-                status.getReasonPhrase(),
-                status.getStatusCode(),
-                ProblemMappers.describe(e),
-                fields))
-        .build();
   }
 
   private static WeeklyCommitment dto(TeacherCommitments.Decided decided) {

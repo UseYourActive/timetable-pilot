@@ -8,6 +8,7 @@ export type Schemas = components['schemas'];
 export type DatasetSummary = Schemas['DatasetSummary'];
 export type CourseProject = Schemas['CourseProject'];
 export type TimetableStatus = Schemas['TimetableStatus'];
+export type ClassMatches = Schemas['ClassMatches'];
 export type ConstraintViolation = Schemas['ConstraintViolation'];
 export type IgnoredWish = Schemas['IgnoredWish'];
 export type ConstraintRule = Schemas['ConstraintRule'];
@@ -99,6 +100,8 @@ export async function exportHtml(timetableId: string, query: SheetQuery): Promis
 
 export type TeacherAvailability = Schemas['TeacherAvailability'];
 export type AvailabilitySlot = Schemas['AvailabilitySlot'];
+export type TeacherWeeklyCommitments = Schemas['TeacherWeeklyCommitments'];
+export type WeeklyCommitment = Schemas['WeeklyCommitment'];
 
 export type ExamProposal = Schemas['ExamProposal'];
 export type ExamPlaces = Schemas['ExamPlaces'];

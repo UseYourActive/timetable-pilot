@@ -70,6 +70,30 @@ class TeachersResourceTest {
   }
 
   @Test
+  void an_hour_out_of_range_is_named_by_its_place_in_the_body() {
+    put(Map.of("teacher", TEACHER, "slots", List.of(slot("MONDAY", 99, "UNWANTED"))))
+        .then()
+        .statusCode(400)
+        .body("detail", equalTo("Грешно поле slots[0].hour: стойността трябва да е най-много 13."));
+  }
+
+  @Test
+  void two_broken_limits_are_both_named_and_sorted_by_field() {
+    Map<String, Object> body =
+        Map.of("teacher", "Ж".repeat(201), "slots", List.of(slot("MONDAY", 0, "UNWANTED")));
+    for (int i = 0; i < 5; i++) {
+      put(body)
+          .then()
+          .statusCode(400)
+          .body(
+              "detail",
+              equalTo(
+                  "Грешно поле slots[0].hour: стойността трябва да е поне 1. "
+                      + "Грешно поле teacher: текстът може да е най-много 200 знака."));
+    }
+  }
+
+  @Test
   void one_hour_entered_twice_is_refused() {
     put(Map.of(
             "teacher",

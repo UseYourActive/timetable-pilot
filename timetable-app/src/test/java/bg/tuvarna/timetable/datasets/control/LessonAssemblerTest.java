@@ -74,6 +74,14 @@ class LessonAssemblerTest {
     }
 
     @Test
+    void one_note_counts_the_14_teachers_with_a_noted_commitment() {
+      assertThat(result.warnings().stream().filter(w -> w.contains("аетост с бележка")))
+          .containsExactly(
+              "Заетост с бележка при 14 преподаватели: бележката може да иска тези часове, вместо"
+                  + " да ги забранява. Прегледайте ги в „Преподаватели“.");
+    }
+
+    @Test
     void every_part_time_row_becomes_part_time_sessions() {
       // 41 rows; lectures of subgroups а and б with the same weeks are one class (sample: 1-2, 1-3,
       // 1-7, 1-8 and 2-4 week ranges), one 3-hour session per week of the range (R9a).
@@ -632,6 +640,54 @@ class LessonAssemblerTest {
       assertThat(result.teachers().getFirst().blocked())
           .extracting(BlockedTime::reason)
           .allMatch(reason -> Set.of("Друга заетост", "Съвет").contains(reason.strip()));
+    }
+
+    @Test
+    void a_teacher_with_several_noted_commitments_counts_once_and_stays_unnamed() {
+      ImportResult result =
+          withMemberships(
+              work("Друга заетост", "Само следобед."),
+              work("Друга заетост", "Сутрин не мога.").dayOfTheWeek("FRIDAY"));
+
+      assertThat(result.warnings())
+          .containsExactly(
+              "Заетост с бележка при 1 преподавател: бележката може да иска тези часове, вместо"
+                  + " да ги забранява. Прегледайте ги в „Преподаватели“.");
+    }
+
+    @Test
+    void two_teachers_with_a_noted_commitment_are_counted_in_the_plural() {
+      Perfokarta first = perfokarta("BULGARIAN");
+      first.setAdditionalMemberships(List.of(work("Друга заетост", "Само следобед.")));
+      Perfokarta second = perfokarta("BULGARIAN");
+      second.setAdditionalMemberships(List.of(work("Друга заетост", "Само следобед.")));
+      PkTeacher other = teacher(second).teacherId("t-2").teacherName("МАРИЯ ИЗМИСЛЕНА");
+
+      ImportResult result =
+          assembler.assemble(new PerfokartaExport().teachers(List.of(teacher(first), other)));
+
+      assertThat(result.warnings())
+          .singleElement()
+          .asString()
+          .startsWith("Заетост с бележка при 2 преподаватели:");
+    }
+
+    @Test
+    void a_council_with_a_note_and_other_work_without_one_give_no_note_on_the_data() {
+      ImportResult result =
+          withMemberships(
+              work("Катедрен съвет", "В зала 1."),
+              work("Друга заетост", " "),
+              work("Друга заетост", null).dayOfTheWeek("FRIDAY"));
+
+      assertThat(result.commitments()).hasSize(3);
+      assertThat(result.warnings()).isEmpty();
+    }
+
+    private ImportResult withMemberships(PkMembership... memberships) {
+      Perfokarta card = perfokarta("BULGARIAN");
+      card.setAdditionalMemberships(List.of(memberships));
+      return assembler.assemble(new PerfokartaExport().teachers(List.of(teacher(card))));
     }
 
     private PkMembership work(String kind, @Nullable String note) {
