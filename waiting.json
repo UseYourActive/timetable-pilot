@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:35:25.560Z",
+  "at": "2026-12-30T13:37:38.897Z",
   "limit": null,
   "tickets": [
     {
@@ -205,15 +205,6 @@
       "since": "2026-12-30T11:46:41.203Z"
     },
     {
-      "issue": 959,
-      "title": "CI: find the slowest tests of the backend jobs and shorten them",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T13:27:14.945Z"
-    },
-    {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
       "kind": "running",
@@ -232,6 +223,24 @@
       "also": [],
       "state": "[\"same-file\",null,\"tools/ci/paths.mjs\",962,null,null,null,null,null]",
       "since": "2026-12-30T13:28:16.896Z"
+    },
+    {
+      "issue": 963,
+      "title": "Tests of timetable-auth: start Keycloak once per run, not twice",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-30T13:37:38.897Z"
+    },
+    {
+      "issue": 964,
+      "title": "Tests of timetable-app: three slow tests take at most 15 s together and check the same",
+      "kind": "next",
+      "reason": "next: test-writer starts to start",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
+      "since": "2026-12-30T13:37:38.897Z"
     }
   ]
 }
