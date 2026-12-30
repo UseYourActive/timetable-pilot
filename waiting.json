@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T03:11:34.633Z",
+  "at": "2026-12-30T03:12:35.377Z",
   "limit": null,
   "tickets": [
     {
@@ -150,12 +150,12 @@
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #941",
+      "reason": "running: code-reviewer on PR #941",
       "also": [
         "PR #941 is being changed"
       ],
-      "state": "[\"running\",null,null,941,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-30T03:07:28.510Z"
+      "state": "[\"running\",null,null,941,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T03:12:35.377Z"
     },
     {
       "issue": 892,
@@ -180,11 +180,11 @@
     {
       "issue": 903,
       "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T03:11:34.633Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T03:12:35.377Z"
     },
     {
       "issue": 904,
@@ -194,15 +194,6 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[903],null,null,null]",
       "since": "2026-12-29T18:27:52.960Z"
-    },
-    {
-      "issue": 907,
-      "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T03:11:34.633Z"
     }
   ]
 }
