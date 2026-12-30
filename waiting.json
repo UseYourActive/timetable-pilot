@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:38:25.448Z",
+  "at": "2026-12-30T02:39:14.048Z",
   "limit": null,
   "tickets": [
     {
@@ -174,15 +174,6 @@
       "since": "2026-12-30T02:38:25.448Z"
     },
     {
-      "issue": 900,
-      "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T02:38:25.448Z"
-    },
-    {
       "issue": 903,
       "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
       "kind": "same-file",
@@ -203,11 +194,11 @@
     {
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T02:38:25.448Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T02:39:14.048Z"
     }
   ]
 }
