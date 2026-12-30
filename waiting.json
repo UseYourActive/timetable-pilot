@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T11:43:10.062Z",
+  "at": "2026-12-30T11:46:41.203Z",
   "limit": null,
   "tickets": [
     {
@@ -156,15 +156,6 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 949,
-      "title": "Download an exam schedule as HTML in the official layout (F12)",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T11:43:10.062Z"
-    },
-    {
       "issue": 950,
       "title": "Exam solver: start from an earlier schedule and keep exams where they were (rule E19), measured on a closed day",
       "kind": "running",
@@ -190,6 +181,24 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[951],null,null,null]",
       "since": "2026-12-30T11:41:23.794Z"
+    },
+    {
+      "issue": 953,
+      "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
+      "kind": "same-file",
+      "reason": "same file as ticket #950: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java`",
+      "also": [],
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/entity/Exam.java\",null,950,null,null,null,null]",
+      "since": "2026-12-30T11:46:41.203Z"
+    },
+    {
+      "issue": 954,
+      "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
+      "kind": "waits-for",
+      "reason": "waits for ticket #953",
+      "also": [],
+      "state": "[\"waits-for\",null,null,null,null,[953],null,null,null]",
+      "since": "2026-12-30T11:46:41.203Z"
     }
   ]
 }
