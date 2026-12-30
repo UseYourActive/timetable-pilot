@@ -81,10 +81,12 @@ jobs:
       # Restore only (#314): this job builds no timetable-app and finishes first, so its ~/.m2 took the key of the
       # pom hash before the backend job; the mutation shards of the PR then fetched the app's dependencies from
       # Central at once and one met HTTP 429. The jobs that build timetable-app save the cache.
+      # The path is written out as setup-java writes it (#977): GitHub hashes its text into the version of the entry,
+      # so `~/.m2/repository` never finds what setup-java saved. tools/github/workflows.test.mjs compares both.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          path: /home/runner/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml', 'tools/ci/maven-plugins.sh') }}
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - name: Build plugins from Maven Central, with long waits when it answers HTTP 429
         run: tools/ci/maven-plugins.sh
@@ -198,8 +200,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.sonar-github == 'true'
     runs-on: ubuntu-latest
-    # The scanner waits at most 5 minutes for the quality gate.
-    timeout-minutes: 10
+    # The step of the scanner has the limit that counts, 10 minutes. The key of the cache names tools/ci/maven-plugins.sh
+    # (#977), and tools/ci/ci.test.mjs wants 30 minutes for every job that names it, although this one does not run it.
+    timeout-minutes: 30
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
@@ -212,12 +215,14 @@ jobs:
       # of nightly.yml saves one without it; with that entry Maven downloads the scanner here.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
-          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
+          path: /home/runner/.m2/repository
+          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml', 'tools/ci/maven-plugins.sh') }}
           restore-keys: setup-java-${{ runner.os }}-x64-maven-
       - name: SonarQube quality gate (.github only)
         # The root project alone: its sources are pom.xml and .github/. Scanner, project and host as in the backend job.
         if: env.SONAR_TOKEN != ''
+        # The scanner waits at most 5 minutes for the quality gate.
+        timeout-minutes: 10
         run: >
           ./mvnw -B -ntp -pl . org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}

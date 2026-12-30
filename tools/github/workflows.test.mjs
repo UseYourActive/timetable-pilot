@@ -358,6 +358,71 @@ test('savesWithoutVerify reports a dispatch or push job that saves the Maven cac
   assert.deepEqual(savesWithoutVerify(job('workflow_run', './mvnw -B -ntp package')), [], 'a workflow_run does not count');
 });
 
+// #977: GitHub finds a cache only when key and version fit, and the version is a hash over the text of the path. Seven
+// steps wrote `~/.m2/repository`, setup-java saves `/home/runner/.m2/repository`: they never found the entry of main.
+const MAVEN_CACHE_PREFIX = 'setup-java-${{ runner.os }}-x64-maven-';
+const MAVEN_CACHE_KEY = `${MAVEN_CACHE_PREFIX}\${{ hashFiles('**/pom.xml', 'tools/ci/maven-plugins.sh') }}`;
+
+/** The steps `actions/cache/restore` of a workflow, each as its text without comment lines. */
+function restoreSteps(yaml) {
+  const code = yaml.replace(/^ *#.*\n/gm, '');
+  return [...jobs(code).values()].flatMap((job) => job.split(/^ {6}(?=- )/m)).filter((step) => /uses: actions\/cache\/restore@/.test(step));
+}
+
+/** The steps that restore the Maven cache under the key of setup-java, and what keeps them from finding its entry. */
+export function mavenRestores(yaml) {
+  return restoreSteps(yaml).filter((step) => /\bkey: *['"]?setup-java-/.test(step)).map((step) => {
+    const value = (name) => step.match(new RegExp(`^ +${name}: (.*)$`, 'm'))?.[1].trim();
+    const problems = [];
+    if (value('path') !== '/home/runner/.m2/repository') problems.push(`path ${value('path')}`);
+    if (value('key') !== MAVEN_CACHE_KEY) problems.push(`key ${value('key')}`);
+    if (value('restore-keys') !== MAVEN_CACHE_PREFIX) problems.push(`restore-keys ${value('restore-keys')}`);
+    return problems;
+  });
+}
+
+/** The steps of a workflow that restore a Maven cache in any way: a cache action for ~/.m2, or setup-java with `cache: maven`. */
+export function mavenCacheSteps(yaml) {
+  const code = yaml.replace(/^ *#.*\n/gm, '');
+  return [...jobs(code)].flatMap(([name, job]) => job.split(/^ {6}(?=- )/m)
+    .filter((step) => (/uses: actions\/cache(\/restore)?@/.test(step) && /\.m2\b|setup-java-/.test(step)) || /\bcache: *['"]?maven\b/.test(step))
+    .map(() => name));
+}
+
+test('every step that only restores the Maven cache has the path and the key of the jobs that save it (#977)', () => {
+  const found = workflowFiles().flatMap((file) => mavenRestores(read(`.github/workflows/${file}`)).map((problems) => ({ file, problems })));
+  assert.deepEqual(found.filter(({ problems }) => problems.length), []);
+  assert.ok(found.length >= 6, `only ${found.length} steps found: are they written in another way?`);
+  // The files of the key are those of the jobs that save, so a file added there is missed here.
+  const saved = [...read('.github/workflows/ci.yml').matchAll(/^ +cache-dependency-path: \|\n((?: {12}\S.*\n)+)/gm)];
+  assert.ok(saved.length >= 3, 'backend, container and mutation-shard were found');
+  for (const [, files] of saved) {
+    const list = files.trim().split(/\s*\n\s*/).map((file) => `'${file}'`).join(', ');
+    assert.equal(`${MAVEN_CACHE_PREFIX}\${{ hashFiles(${list}) }}`, MAVEN_CACHE_KEY);
+  }
+});
+
+test('mavenRestores reports a path with ~, a key from the pom files alone and missing restore-keys (#977)', () => {
+  const step = (path, key, rest = `          restore-keys: ${MAVEN_CACHE_PREFIX}\n`) =>
+    `on: push\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@x\n      # Restore only.\n      - uses: actions/cache/restore@x # v6\n        with:\n          path: ${path}\n          key: ${key}\n${rest}      - run: ./mvnw package\n`;
+  const right = '/home/runner/.m2/repository';
+  const pomOnly = `${MAVEN_CACHE_PREFIX}\${{ hashFiles('**/pom.xml') }}`;
+  assert.deepEqual(mavenRestores(step(right, MAVEN_CACHE_KEY)), [[]]);
+  assert.deepEqual(mavenRestores(step('~/.m2/repository', MAVEN_CACHE_KEY)), [['path ~/.m2/repository']]);
+  assert.deepEqual(mavenRestores(step(right, pomOnly)), [[`key ${pomOnly}`]]);
+  assert.deepEqual(mavenRestores(step(right, MAVEN_CACHE_KEY, '')), [['restore-keys undefined']]);
+  assert.deepEqual(mavenRestores(step('tools/thesis/.cache', "plantuml-${{ hashFiles('tools/thesis/diagrams.mjs') }}", '')), [], 'another cache');
+});
+
+test('the release restores no Maven cache, so no file of another build gets into a signed image (#977)', () => {
+  const release = read('.github/workflows/release.yml');
+  assert.deepEqual(mavenCacheSteps(release), []);
+  const withStep = (step) => mavenCacheSteps(release.replace(/^ {6}- run: \.\/mvnw /m, (run) => `${step}${run}`));
+  assert.deepEqual(withStep('      - uses: actions/cache/restore@x\n        with:\n          path: ~/.m2/repository\n          key: a\n'), ['image']);
+  assert.deepEqual(withStep('      - uses: actions/cache@x\n        with: { path: /home/runner/.m2/repository, key: a }\n'), ['image']);
+  assert.deepEqual(withStep("      - uses: actions/setup-java@x\n        with: { distribution: temurin, java-version: '21', cache: maven }\n"), ['image']);
+});
+
 test('jobs splits a workflow at its jobs', () => {
   const yaml = 'on: push\njobs:\n  a:\n    steps:\n      - run: x\n  b-c:\n    steps: []\n';
   assert.deepEqual([...jobs(yaml).keys()], ['a', 'b-c']);
