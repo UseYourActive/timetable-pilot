@@ -129,9 +129,8 @@ paths:
         - $ref: '#/components/parameters/DatasetId'
         - name: semester
           in: query
-          # Needed, but not marked so: the generated @NotNull would answer 400 without a detail.
-          required: false
-          description: ZIMEN or LETEN. Always send it; without it, or with another value, the answer is 400 and says why.
+          required: true
+          description: ZIMEN or LETEN. Without it, or with another value, the answer is 400 and says why.
           schema:
             type: string
             enum: [ZIMEN, LETEN]

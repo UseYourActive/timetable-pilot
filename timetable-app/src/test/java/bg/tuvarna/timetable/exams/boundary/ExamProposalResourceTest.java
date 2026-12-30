@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** The exams proposed from an imported dataset, and their way into a session (ticket #883). */
@@ -111,19 +112,25 @@ class ExamProposalResourceTest {
         .get(path(UUID.randomUUID()))
         .then()
         .statusCode(400)
-        .body("detail", equalTo("Липсва semester: изберете ZIMEN или LETEN."));
+        .body("detail", equalTo("Грешно поле semester: липсва задължително поле."));
   }
 
+  /** The server reads an empty parameter as a missing one, and a space as a value. */
   @ParameterizedTest
-  @ValueSource(strings = {"", " "})
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "''|Грешно поле semester: липсва задължително поле.",
+        "' '|Липсва semester: изберете ZIMEN или LETEN."
+      })
   @TestSecurity(user = "maria", roles = "staff")
-  void a_blank_semester_is_400_as_a_missing_one(String semester) {
+  void a_blank_semester_is_400_as_a_missing_one(String semester, String reason) {
     given()
         .queryParam("semester", semester)
         .get(path(UUID.randomUUID()))
         .then()
         .statusCode(400)
-        .body("detail", equalTo("Липсва semester: изберете ZIMEN или LETEN."));
+        .body("detail", equalTo(reason));
   }
 
   @ParameterizedTest

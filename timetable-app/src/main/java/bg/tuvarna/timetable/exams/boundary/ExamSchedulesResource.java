@@ -95,7 +95,7 @@ public class ExamSchedulesResource implements ExamsApi {
 
   @Override
   @RolesAllowed({STAFF, ADMIN})
-  public ExamProposal proposeExams(UUID datasetId, @Nullable String semester) {
+  public ExamProposal proposeExams(UUID datasetId, String semester) {
     Semester asked = Semester.byName(semester).orElseThrow(() -> unknownSemester(semester));
     return proposals
         .propose(datasetId, asked)
@@ -417,9 +417,8 @@ public class ExamSchedulesResource implements ExamsApi {
   }
 
   /** A 400 that tells staff which semesters there are. */
-  private static BadRequestException unknownSemester(@Nullable String name) {
-    String reason =
-        name == null || name.isBlank() ? "Липсва semester" : "Непознат semester „" + name + "“";
+  private static BadRequestException unknownSemester(String name) {
+    String reason = name.isBlank() ? "Липсва semester" : "Непознат semester „" + name + "“";
     return new BadRequestException(
         ProblemMappers.problem(
             Response.Status.BAD_REQUEST, reason + ": изберете ZIMEN или LETEN."));
