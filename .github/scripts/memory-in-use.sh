@@ -11,4 +11,4 @@ table="$(docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | awk '$1 ~
 } END { printf "| **sum** | **%.0f MiB** |\n", s }')"
 out="$(printf '### Memory %s\n\n| Container | Memory |\n| --- | --- |\n%s\n' "$label" "$table")"
 echo "$out"
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "$out" >> "$GITHUB_STEP_SUMMARY"; fi
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "$out" >> "$GITHUB_STEP_SUMMARY"; fi

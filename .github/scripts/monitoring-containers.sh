@@ -13,7 +13,7 @@ config() {
 }
 application="$(config)"
 monitoring="$(comm -13 <(echo "$application") <(config --profile monitoring))"
-[ -n "$monitoring" ] || { echo "the profile monitoring has no service"; exit 1; }
+[[ -n "$monitoring" ]] || { echo "the profile monitoring has no service"; exit 1; }
 containers() { docker ps "$@" --filter label=com.docker.compose.project=timetable --format '{{.Label "com.docker.compose.service"}}' | sort -u; }
 
 # statistics-user (#316) ends once the user exists; every other service restarts, so it is never seen as ended.
@@ -24,5 +24,5 @@ case "$want" in
   off) wrong="$(comm -13 <(echo "$application") <(containers -a))"; what="is still there" ;;
   *) echo "on or off, not $want"; exit 2 ;;
 esac
-if [ -n "$wrong" ]; then echo "monitoring should be $want, but $what:" $wrong; exit 1; fi
+if [[ -n "$wrong" ]]; then echo "monitoring should be $want, but $what:" $wrong; exit 1; fi
 echo "monitoring $want, checked:" $monitoring

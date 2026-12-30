@@ -14,7 +14,7 @@ expect() {
   "$check" "$@"; local got=$?
   sudo pkill -f "^python3 -m http[.]server $port --bind" || true
   for _ in $(seq 1 20); do sudo ss -Hltn "( sport = :$port )" | grep -q . || break; sleep 0.2; done
-  if [ "$got" = "$want" ]; then echo "ok: $listen:$port, Caddy on '${*:-every address}' -> exit $got"
+  if [[ "$got" = "$want" ]]; then echo "ok: $listen:$port, Caddy on '${*:-every address}' -> exit $got"
   else echo "FAILED: $listen:$port, Caddy on '${*:-every address}' -> exit $got, expected $want"; failed=1; fi
 }
 

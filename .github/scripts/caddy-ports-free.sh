@@ -15,25 +15,25 @@ echo "${listeners:-(none)}"
 
 conflicts=""
 while read -r _netid _state _recv _send local _peer users; do
-  [ -n "${local:-}" ] || continue
+  [[ -n "${local:-}" ]] || continue
   addr="${local%:*}"; addr="${addr#[}"; addr="${addr%]}"; addr="${addr%%%*}"; addr="${addr#::ffff:}"
   conflict=0
-  if [ "${#binds[@]}" -eq 0 ]; then
+  if [[ "${#binds[@]}" -eq 0 ]]; then
     conflict=1
   else
     case "$addr" in 0.0.0.0 | :: | '*') conflict=1 ;; esac
     for bind in "${binds[@]}"; do
-      if [ "$addr" = "$bind" ]; then conflict=1; fi
+      if [[ "$addr" = "$bind" ]]; then conflict=1; fi
     done
   fi
   # Who holds it, also when it does not conflict, so a new listener of the runner shows what it is.
   grep -o 'pid=[0-9]*' <<<"${users:-}" | cut -d= -f2 | sort -u | while read -r pid; do
     echo "holder of $local: pid $pid, unit $(ps -o unit= -p "$pid" || echo '-'), $(ps -o user=,args= -p "$pid" || echo gone)"
   done
-  if [ "$conflict" = 1 ]; then conflicts+="$_netid $_state $_recv $_send $local $_peer ${users:-}"$'\n'; fi
+  if [[ "$conflict" = 1 ]]; then conflicts+="$_netid $_state $_recv $_send $local $_peer ${users:-}"$'\n'; fi
 done <<<"$listeners"
 
-if [ -n "$conflicts" ]; then
+if [[ -n "$conflicts" ]]; then
   echo "::error::80 or 443 is taken before the installation:"
   printf '%s' "$conflicts"
   docker ps -a

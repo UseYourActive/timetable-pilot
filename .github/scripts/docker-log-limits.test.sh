@@ -29,9 +29,9 @@ check() {
   if "$@"; then echo "ok: $what"; else echo "FAILED: $what"; cat "$work/errors"; failed=1; fi
 }
 same_json() { jq -e --argjson want "$1" '. == $want' "$config" >/dev/null; }
-no_leftovers() { [ "$(ls -A "$work/docker")" = daemon.json ]; }
+no_leftovers() { [[ "$(ls -A "$work/docker")" = daemon.json ]]; }
 # given [content]: the configuration before the run; without content there is no file and no directory.
-given() { rm -rf "$work/docker"; if [ $# -gt 0 ]; then mkdir "$work/docker"; printf '%s' "$1" > "$config"; fi; }
+given() { rm -rf "$work/docker"; if [[ $# -gt 0 ]]; then mkdir "$work/docker"; printf '%s' "$1" > "$config"; fi; }
 
 # merges <name> <expected JSON>, then a second run that changes nothing
 merges() {

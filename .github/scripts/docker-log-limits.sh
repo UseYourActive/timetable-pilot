@@ -8,10 +8,10 @@ project="${2:-timetable}"
 
 driver="$(docker info --format '{{.LoggingDriver}}')"
 echo "driver: $driver"
-test "$driver" = json-file
+[[ "$driver" = json-file ]]
 
 containers="$(docker ps -aq --filter "label=com.docker.compose.project=$project")"
-[ -n "$containers" ] || { echo "no container of $project"; exit 1; }
+[[ -n "$containers" ]] || { echo "no container of $project"; exit 1; }
 for c in $containers; do
   options="$(docker inspect --format '{{json .HostConfig.LogConfig}}' "$c")"
   echo "$(docker inspect --format '{{.Name}}' "$c") $options"
@@ -22,7 +22,7 @@ done
 # 500,000 lines of 100 characters.
 chatty="$(docker run -d --network none --entrypoint sh "$image" -c 'head -c 50000000 /dev/zero | tr "\0" "x" | fold -w 100')"
 trap 'docker rm -f "$chatty" >/dev/null' EXIT
-test "$(timeout 300 docker wait "$chatty")" = 0
+[[ "$(timeout 300 docker wait "$chatty")" = 0 ]]
 log="$(docker inspect --format '{{.LogPath}}' "$chatty")"
 ls -l "$(dirname "$log")"
 files=("$log"*)
@@ -30,5 +30,5 @@ size="$(cat "${files[@]}" | wc -c)"
 line="$(head -n 2 "$log" | tail -n 1 | wc -c)"
 echo "${#files[@]} files, $size bytes; one line has $line"
 # Exactly 3: fewer would mean that nothing was rotated.
-test "${#files[@]}" = 3
-test "$size" -le $(( 30000000 + line ))
+[[ "${#files[@]}" = 3 ]]
+[[ "$size" -le $(( 30000000 + line )) ]]
