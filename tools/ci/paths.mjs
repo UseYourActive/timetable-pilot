@@ -22,6 +22,13 @@ export const UNRELATED = {
   // The browser tests (#578) start the stack with tools/e2e/. They build it without running the Java
   // tests, so no document can change their result, the access table included.
   e2e: [...NEVER_READ, /^docs\//, /^tools\/(?!(ci|e2e)\/)/],
+  // The browser tests without a server (#961) build the client, whose types come from the contracts of two server
+  // modules, and answer every call themselves. Whatever runs them must run backend too, because frontend, which
+  // checks the same client, runs exactly when backend does; ci.test.mjs checks it for every file.
+  'ui-speed': [
+    ...NEVER_READ, /^docs\//, /^tools\/(?!ci\/)/, /^(scripts|monitoring|keycloak|data|deploy)\//, /^compose[^/]*\.ya?ml$/,
+    /^(pom\.xml|mvnw|mvnw\.cmd)$/, /^\.mvn\//, /^timetable-[^/]+\/(?!src\/main\/openapi\/)/,
+  ],
   // The design scan (#960) starts the same stack as the browser tests, fills it with their main path and runs
   // tools/design/. Only its fingerprint reads this list; which pull requests need a scan says DESIGN_FILES (changes.mjs).
   design: [...NEVER_READ, /^docs\//, /^tools\/(?!(ci|e2e|design)\/)/],

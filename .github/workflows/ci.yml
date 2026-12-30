@@ -29,6 +29,10 @@ jobs:
       monitoring: ${{ steps.choose.outputs.monitoring }}
       # The browser tests (#578): left out when only documents or tools of the agents changed.
       e2e: ${{ steps.choose.outputs.e2e }}
+      # The checks of the client (#961): run exactly when the backend job runs, which waits for their coverage.
+      frontend: ${{ steps.choose.outputs.backend }}
+      # The browser tests without a server (#961): left out when nothing that the client is built from changed.
+      ui-speed: ${{ steps.choose.outputs.ui-speed }}
       mutation: ${{ steps.choose.outputs.mutation }}
       # The fingerprints of the files that a job reads, for the marker it stores when it passed (tools/ci/reuse.mjs).
       container-inputs: ${{ steps.choose.outputs.container-inputs }}
@@ -436,8 +440,11 @@ jobs:
         with: { name: 'e2e-passed-${{ needs.changes.outputs.e2e-inputs }}', path: e2e-passed.txt, retention-days: 7, overwrite: true }
   frontend:
     # The short jobs wait for `changes` (#196): otherwise they take the first free runners and `changes`, which
-    # starts the long jobs, waits behind them (3 min in 52058432357). They still run for every change.
+    # starts the long jobs, waits behind them (3 min in 52058432357).
+    # Runs exactly when backend runs (#961): that job waits for the coverage of this one, and every file that this
+    # job reads starts backend.
     needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -468,8 +475,9 @@ jobs:
   ui-speed:
     # Q005 (#50): the first 10 of 182 sheets within 2 s after the data arrives, in a real browser
     # with a fixed answer instead of the server; the median of 10 runs goes into the job summary.
-    # Waits for `changes` like the other short jobs (#196), so `changes` gets a runner first.
+    # Left out when no changed file can affect the built client (#961, tools/ci/paths.mjs).
     needs: changes
+    if: needs.changes.outputs.ui-speed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

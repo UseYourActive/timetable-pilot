@@ -1,6 +1,7 @@
-// Chooses the jobs of a pull request from its changed files (#99). Each slow job lists only the
+// Chooses the jobs of a pull request from its changed files (#99). Each filtered job lists only the
 // paths that cannot affect it; any other file, a file nobody thought of included, runs the job.
-// Jobs under a minute always run. Outside a pull request (main, manual runs) every job is chosen.
+// `frontend` and `backend-services` follow the choice of `backend` (ci.yml); jobs that ci.yml gives no `if:` on an
+// output of `changes` always run. Outside a pull request (main, manual runs) every job is chosen.
 // Of the chosen jobs, those that passed before with exactly the same files are left out (reuse.mjs).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { UNRELATED } from './paths.mjs';
 import { leaveOut, passedBefore, REUSED } from './reuse.mjs';
 
 /** The jobs whose `if:` reads the output of the `changes` job. */
-export const FILTERED = ['backend', 'container', 'monitoring', 'e2e', 'mutation'];
+export const FILTERED = ['backend', 'container', 'monitoring', 'e2e', 'ui-speed', 'mutation'];
 
 /**
  * @param {string[]} files changed paths, relative to the repository root
