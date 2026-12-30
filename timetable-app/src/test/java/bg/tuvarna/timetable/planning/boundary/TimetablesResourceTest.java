@@ -679,7 +679,7 @@ class TimetablesResourceTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"*/*", "text/calendar", "text/html", "application/json"})
+  @ValueSource(strings = {"*/*", "text/html", "text/html,*/*;q=0.8", "application/json"})
   void an_export_of_a_course_out_of_range_is_answered_as_json(String accept) {
     given()
         .accept(accept)

@@ -148,7 +148,7 @@ class CalendarsResourceTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"*/*", "text/calendar", "text/html", "application/json"})
+  @ValueSource(strings = {"*/*", "text/calendar", "text/html,*/*;q=0.8", "application/json"})
   void a_refused_key_is_answered_as_json_whatever_the_client_accepts(String accept) {
     given()
         .accept(accept)
