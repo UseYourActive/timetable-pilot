@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:43:55.936Z",
+  "at": "2026-12-30T18:44:41.375Z",
   "limit": null,
   "tickets": [
     {
@@ -149,13 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "running",
-      "reason": "running: ui-tester on PR #985",
-      "also": [
-        "PR #985 is approved and waits to be merged; no ticket waits for its files"
-      ],
-      "state": "[\"running\",null,null,985,null,null,null,\"ui-tester\",null]",
-      "since": "2026-12-30T18:42:26.627Z"
+      "kind": "pr",
+      "reason": "PR #985 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,985,null,null,null,null,null]",
+      "since": "2026-12-30T18:44:41.375Z"
     },
     {
       "issue": 952,
