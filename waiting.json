@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:48:56.323Z",
+  "at": "2026-12-30T00:57:13.074Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
-      "kind": "pr",
-      "reason": "PR #932 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,932,null,null,null,null,null]",
-      "since": "2026-12-30T00:48:06.920Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T00:57:13.074Z"
     },
     {
       "issue": 892,
@@ -204,10 +204,10 @@
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
       "kind": "same-file",
-      "reason": "same file as PR #932: `frontend/src/api/client.ts`",
+      "reason": "same file as ticket #896: `timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",932,null,null,null,null,null]",
-      "since": "2026-12-29T23:54:43.433Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/datasets/control/LessonAssembler.java\",null,896,null,null,null,null]",
+      "since": "2026-12-30T00:57:13.074Z"
     },
     {
       "issue": 902,
@@ -240,10 +240,10 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #932: `frontend/src/api/client.ts`",
+      "reason": "same file as ticket #896: `thesis/chapters/4.2-modules.md`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",932,null,null,null,null,null]",
-      "since": "2026-12-30T00:47:15.426Z"
+      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",null,896,null,null,null,null]",
+      "since": "2026-12-30T00:57:13.074Z"
     },
     {
       "issue": 935,
