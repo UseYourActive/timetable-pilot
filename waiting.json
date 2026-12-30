@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T04:39:18.676Z",
+  "at": "2026-12-30T04:49:19.737Z",
   "limit": null,
   "tickets": [
     {
@@ -158,13 +158,11 @@
     {
       "issue": 903,
       "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #944",
-      "also": [
-        "PR #944 is being changed"
-      ],
-      "state": "[\"running\",null,null,944,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T04:39:18.676Z"
+      "kind": "pr",
+      "reason": "PR #944 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,944,null,null,null,null,null]",
+      "since": "2026-12-30T04:49:19.737Z"
     },
     {
       "issue": 904,
