@@ -606,14 +606,75 @@ test('the download fetches the deployment dependencies of the Quarkus modules in
   for (const module of ['timetable-app', 'timetable-export', 'timetable-auth']) assert.ok(modules.includes(module), `${module} is fetched`);
 });
 
-test('the download fetches every annotation processor of the root pom, which only the compiler resolves', () => {
+test('the download fetches every annotation processor of the root pom, which only the compiler resolves, and the scanner', () => {
   const pom = readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
   const paths = pom.match(/<annotationProcessorPaths>([\s\S]*?)<\/annotationProcessorPaths>/)[1];
   const processors = [...paths.matchAll(/<groupId>(.+?)<\/groupId>\s*<artifactId>(.+?)<\/artifactId>\s*<version>(.+?)<\/version>/g)].map((m) => m.slice(1).join(':'));
   assert.ok(processors.length > 0, 'processors were found');
   const called = [...plugins(0).args.matchAll(/maven-dependency-plugin:\d[\d.]*:get@(\S+)/g)].map((m) => m[1]);
   const fetched = called.map((id) => pom.match(new RegExp(`<id>${id}</id>\\s*<configuration>\\s*<artifact>(.+?)</artifact>`))?.[1]);
-  assert.deepEqual(fetched.sort(), processors.sort());
+  const scanner = `${SCANNER}:\${sonar-maven-plugin.version}`;
+  assert.deepEqual(fetched.sort(), [...processors, scanner].sort());
+});
+
+// #973: the SonarQube scanner is named only on the command line of two steps of ci.yml, so `resolve-plugins` cannot see
+// it; in run 52765676350 every test of the backend job had passed when Central answered 429 for its pom.
+const SCANNER = 'org.sonarsource.scanner.maven:sonar-maven-plugin';
+const rootPom = () => readFileSync(new URL('../../pom.xml', import.meta.url), 'utf8');
+/** The text with every `${name}` replaced by that property of the root pom. */
+const resolved = (text, pom) => text.replace(/\$\{([^}]+)\}/g, (all, name) => pom.split(`<${name}>`)[1]?.split('<')[0] ?? all);
+/** What the script fetches by name, as group:artifact:version: its `get` goals and the plugins that it calls itself. */
+function fetchedByName() {
+  const pom = rootPom();
+  const args = plugins(0).calls.flatMap((call) => call.split(' '));
+  return new Set(args.flatMap((arg) => {
+    const id = arg.match(/:get@(.+)$/)?.[1];
+    if (id) return [resolved(pom.match(new RegExp(`<id>${id}</id>\\s*<configuration>\\s*<artifact>(.+?)</artifact>`))?.[1] ?? `no execution ${id}`, pom)];
+    if (arg.startsWith('-Dartifact=')) return [arg.replace('-Dartifact=', '')];
+    return arg.match(/^([\w.-]+:[\w.-]+:\d[\w.-]*):[\w-]+$/)?.slice(1) ?? [];
+  }));
+}
+/** The plugins that a workflow calls as group:artifact:version:goal. */
+const calledPlugins = (yaml) => [...yaml.matchAll(/(?<=\s)([\w-]+(?:\.[\w-]+)+:[\w.-]+:\d[\w.-]*):[a-z][\w@-]*(?=\s)/g)].map((m) => m[1]);
+/** Those of them that the script does not fetch in that version. */
+function notFetched(yaml) {
+  const fetched = fetchedByName();
+  return calledPlugins(yaml).filter((plugin) => !fetched.has(plugin));
+}
+
+test('the download fetches the SonarQube scanner in the version of the root pom (#973)', () => {
+  const pom = rootPom();
+  const version = pom.match(/<sonar-maven-plugin\.version>([^<]+)<\/sonar-maven-plugin\.version>/)?.[1];
+  assert.match(version ?? 'no property', /^\d[\d.]*$/);
+  const id = pom.match(/<id>([^<]+)<\/id>\s*<configuration>\s*<artifact>org\.sonarsource\.scanner\.maven:sonar-maven-plugin:\$\{sonar-maven-plugin\.version\}<\/artifact>/)?.[1];
+  assert.ok(id, 'an execution of the root pom names the scanner with the property');
+  const run = plugins(0);
+  assert.equal(run.status, 0);
+  assert.match(run.args, new RegExp(`maven-dependency-plugin:\\d[\\d.]*:get@${id}( |$)`));
+  // Unformatted code ends the Maven call at spotless:check, so the scanner has to come before it.
+  assert.ok(run.args.indexOf(`:get@${id}`) < run.args.indexOf('spotless:check'), run.args);
+  assert.ok(fetchedByName().has(`${SCANNER}:${version}`));
+});
+
+test('every plugin that ci.yml calls by full coordinates is fetched in the same version (#973)', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.equal(calledPlugins(ci).filter((plugin) => plugin.startsWith(`${SCANNER}:`)).length, 2, 'backend and sonar-github were found');
+  assert.deepEqual(notFetched(ci), []);
+  const other = ci.replace(/sonar-maven-plugin:\d[\d.]*:sonar/, 'sonar-maven-plugin:5.8.0.1:sonar');
+  assert.notEqual(other, ci);
+  assert.deepEqual(notFetched(other), [`${SCANNER}:5.8.0.1`]);
+  assert.deepEqual(notFetched(`${ci}\n        run: ./mvnw -B org.example:some-maven-plugin:1.0:run\n`), ['org.example:some-maven-plugin:1.0']);
+});
+
+test('a 429 for the SonarQube scanner is tried again after a wait, and fails after four tries (#973)', () => {
+  const error = `Could not transfer artifact ${SCANNER}:pom:5.9.0.7382 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)`;
+  const passing = plugins(1, error);
+  assert.equal(passing.status, 0);
+  assert.equal(passing.tries, 2);
+  assert.match(passing.err, /sonar-maven-plugin:pom:5\.9\.0\.7382[\s\S]*Try 1 failed; waiting 0\.1 s before the next/);
+  const failing = plugins(9, error);
+  assert.equal(failing.status, 1);
+  assert.equal(failing.tries, 4);
 });
 
 test('a 429 for a deployment artifact is tried again after a wait, and fails after four tries', () => {

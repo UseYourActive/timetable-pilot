@@ -20,6 +20,9 @@
 # and then failed on 429 for the provider (#602). It is fetched here with its run-time dependencies, in the version of
 # Surefire in the root pom. That takes a Maven call of its own: with two `get` goals and two `-Dartifact` options in one
 # call the last option wins for both, and Maven still reports success.
+# The SonarQube scanner is named only on the command line of two steps of ci.yml, so `resolve-plugins` cannot see it: on
+# run 52765676350 every test of the backend job had passed when Central answered 429 for its pom (#973).
+# `get@fetch-sonar-scanner`, an execution in the root pom like the two above, fetches it with its run-time dependencies.
 # One try is both calls under one `timeout`: first the provider, so that unformatted code, which ends the second call,
 # cannot keep it from being fetched, then everything else. A failure of either is a failed try.
 # `./mvnw` first downloads Maven itself when the machine lacks it, and writes other words than Maven when that fails:
@@ -79,7 +82,7 @@ provider=("$mvnw" -B -ntp -U -N "$dependency:get"
   -Dartifact="org.apache.maven.surefire:surefire-junit-platform:$surefire" -q)
 plugins=("$mvnw" -B -ntp -U -Pmutation -pl "$modules" "$dependency:resolve-plugins"
   "$dependency:get" -Dartifact="org.pitest:pitest-junit5-plugin:$junit5"
-  "$dependency:get@fetch-error-prone" "$dependency:get@fetch-nullaway"
+  "$dependency:get@fetch-error-prone" "$dependency:get@fetch-nullaway" "$dependency:get@fetch-sonar-scanner"
   "io.quarkus.platform:quarkus-maven-plugin:$quarkus:go-offline"
   spotless:check -q)
 # One try, in the process group that `timeout` opens: $1 is a directory for its notes, $2 the seconds until the dump; the

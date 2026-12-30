@@ -203,7 +203,9 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21' }
-      # Restore only, as in backend-services (#314): this job builds nothing. The entry that backend saved holds the scanner.
+      # Restore only, as in backend-services (#314): this job builds nothing. Every job of this workflow
+      # that saves an entry has first run the pre-fetch of the plugins, which includes the scanner (#973). The mutation job
+      # of nightly.yml saves one without it; with that entry Maven downloads the scanner here.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
