@@ -444,45 +444,12 @@ One failure had no later start in both rows and is not in the numbers: at 17:22 
 
 - A job counts with its part inside the stretch. Skipped jobs and jobs cancelled in the queue have no machine minutes; a cancelled job counts what it ran. A matrix is one line. When only some jobs of a run are repeated, GitHub lists the others again under the new attempt; such a copy counts once.
 - It reads the runs created from three hours before the stretch on. A run that is older, or repeated later than that, is missing.
-- With more than 600 runs to read it reads an even sample over workflows and results, says so and multiplies the numbers. The maxima are then estimates and can lie above the 20 machines there are.
+- With more than 600 runs to read it reads an even sample over workflows and results, says so and multiplies the numbers. The maxima are then estimates and can lie above the number of machines there are.
 - It prints how many requests it used; the stretch below took 623 and half a minute.
 
 **Before the changes of #611** (2026-12-28, 09:30-11:15 UTC; 600 of 723 runs read, multiplied by 1.21): 918 jobs with 1825 machine minutes, 17.4 busy machines on average (24 at most, estimated), 24.5 waiting jobs on average (113 at most, estimated), 122 machine minutes for each of the 15 merged PRs. Read once in full, the same stretch gave 912 jobs, 1852 minutes, 17.6 busy machines (20 at most), 24.0 waiting jobs (108 at most) and 123 minutes per merged PR; no share differed from the sample by more than 1 percentage point.
 
-| Workflow | Job | Jobs | Minutes | Share |
-| --- | --- | ---: | ---: | ---: |
-| ci.yml | mutation-shard | 102 | 408 | 22.3 % |
-| agent.yml | run | 84 | 263 | 14.4 % |
-| ci.yml | container | 25 | 181 | 9.9 % |
-| codeql.yml | codeql | 113 | 167 | 9.2 % |
-| ci.yml | e2e | 41 | 133 | 7.3 % |
-| server-install.yml | install | 11 | 133 | 7.3 % |
-| ci.yml | backend | 25 | 118 | 6.5 % |
-| first-failure.yml | watch | 19 | 80 | 4.4 % |
-| ci.yml | backend-services | 24 | 53 | 2.9 % |
-| orchestrator.yml | decide | 60 | 49 | 2.7 % |
-| ci.yml | ui-speed | 34 | 34 | 1.9 % |
-| ci.yml | frontend | 34 | 30 | 1.6 % |
-| ci.yml | docs | 31 | 26 | 1.4 % |
-| design.yml | design | 7 | 23 | 1.3 % |
-| ci.yml | tools | 33 | 22 | 1.2 % |
-| ci.yml | security | 31 | 19 | 1.1 % |
-| ci.yml | thesis | 33 | 19 | 1.0 % |
-| pages.yml | publish | 8 | 15 | 0.8 % |
-| benchmark.yml | benchmark | 4 | 10 | 0.6 % |
-| dependabot-updates | Dependabot | 5 | 10 | 0.5 % |
-| ci.yml | ci-ok | 40 | 7 | 0.4 % |
-| unreliable-tests.yml | compare | 36 | 6 | 0.3 % |
-| ci.yml | changes | 40 | 6 | 0.3 % |
-| gate-guard.yml | judge | 30 | 3 | 0.2 % |
-| ci.yml | alerts | 13 | 3 | 0.2 % |
-| caches.yml | clean | 12 | 2 | 0.1 % |
-| ticket-upkeep.yml | upkeep | 1 | 2 | 0.1 % |
-| pulse.yml | beat | 6 | 2 | 0.1 % |
-| ci.yml | mutation | 7 | 1 | 0.1 % |
-| scorecard.yml | analyse | 1 | 1 | 0.0 % |
-| unstick.yml | look | 2 | 1 | 0.0 % |
-| scheduled-agents.yml | start | 4 | 0 | 0.0 % |
+The share of each workflow and job is in the [comparison below](#before-and-after-the-changes-of-611).
 
 At the end of the stretch 16 tickets waited for a file: 4 for PR #491, 3 for PR #485, 1 each for PR #484 and PR #473, and 7 for tickets without a PR yet.
 
@@ -500,3 +467,164 @@ Compared with the numbers put together by hand in #611, no share differs by more
 | `first-failure.yml` | 4 % | 4.4 % |
 
 Two other numbers differ. #611 names up to 82 waiting jobs: the command looks at every moment, so it also sees short peaks; looks every five minutes find at most 73 in the same jobs. How #611 counted is not recorded. Its 50 tickets that wait for a file, 20 of them for PR #491, are from 15:00 UTC and not from the end of the stretch; with `--to 2026-12-28T15:00Z` the command gives the same 50 and 20.
+
+### Before and after the changes of #611
+Fewer jobs wait and fewer tickets wait for a file, but a merged PR did not get cheaper. Part of the shorter queue has another cause: more machines ran at the same time.
+
+**The stretch after** is 2026-12-29, 08:45 to 10:30 UTC: every change had landed (#625, the last one, at 07:29 UTC), it is almost the same time of day as the stretch before, and it had a similar number of CI runs (34 jobs `changes`, 40 before). It is one of only three stretches with at least 3 agents at work, of all that begin at a quarter of an hour from 05:45 UTC on that day to 10:15 UTC on the next (command E). The other two, at 05:45 and 06:00, lie before #625. A day after the last change there was too little work: 0.6 agents at most.
+
+| Number | Before | After | Command |
+| --- | ---: | ---: | --- |
+| Machine minutes per merged PR | 122 (15 merged) | **158** (9 merged) | A |
+| Machine minutes in all | 1825 | 1423 | A |
+| Share per workflow and job | tables below | tables below | A |
+| Busy machines | 17.4 on average, 24 at most (estimated) | 13.6 on average, **40** at most | A |
+| Waiting jobs | 24.5 on average, 113 at most (estimated) | 2.1 on average, 27 at most | A |
+| Agents at work | 2.5 on average | 3.1 on average | A: minutes of `agent.yml`, job `run` (263 and 322), divided by the 105 minutes of the stretch |
+| Tickets waiting for a file, end of the stretch | 16 of 53 open tickets | 7 of 30 | A; D for the open tickets |
+| Tickets waiting for a file, about 14:57 UTC | 50 of 126 open tickets | 0 of 21 | D |
+| Minutes from approval to merge, until the start of the stretch | 11 | **17** | B |
+| Minutes from approval to merge, until its end | 26 | 9.5 | B |
+| Conflicting pairs, of those with a common file | 125 of 316 (40 %), 175 PRs | 13 of 52 (25 %), 85 PRs | C |
+
+Bold numbers got worse.
+
+**What each change did** (jobs and minutes from A, before and after):
+
+| Ticket | Effect |
+| --- | --- |
+| #617 command for machines and tickets | No visible effect, and none expected: it only measures. |
+| #618 PRs that hold the most tickets first | Probably helped: open PRs held 9 of the 16 waiting tickets before and 1 of 7 after; the others wait for tickets without a PR. Fewer open tickets explain a part of it. |
+| #620 two test files no longer make tickets wait | No visible effect: `ci.test.mjs` and `workflows.test.mjs` had 11 and 7 pairs before and fewer than 4 after, too few to be printed by C. |
+| #621 one file per lesson | `docs/lessons.md` had 182 of the 316 pairs and 51 conflicts before; it is gone from the list of C. The clearest gain of all. |
+| #622 CodeQL only for changed languages | 113 jobs with 167 minutes became 94 with 84. |
+| #623 no repeated server installation test | 11 jobs with 133 minutes became 1 with 14. |
+| #624 repair without a waiting machine | The 80 minutes of `first-failure.yml` are gone. From a failed check to the next start of the orchestrator: median 0.5 minutes over 28 failures (F), 0.7 before. |
+| #578 browser tests only when needed | Together with #625: `e2e` ran 14 times instead of 41, 54 minutes instead of 133. |
+| #580 nine mutation shards instead of fourteen | Little: about 52 minutes for each mutation run (105 for 18 shards) instead of about 56 (408 for 102). Most of the drop from 408 to 105 minutes comes from fewer mutation runs, 2 instead of about 7, and not from this ticket. |
+| #625 no repeated container, monitoring and browser tests | `container` ran 14 times although `backend` ran 27 times; before, both ran 25 times. With the checks that #432 moved to `monitoring`, 181 minutes became 106. |
+
+**What got worse, and the probable cause**
+
+- **Machine minutes per merged PR, 122 to 158.** 9 merges instead of 15 share almost as many CI runs. The number depends on a few merges: 09:30 to 11:15 UTC on the same day gives 115 with 12 merged (A), but only 2.7 agents at work. The savings above are also partly used up by the jobs below.
+- **`design`, 23 to 127 minutes.** Since #806 it is a job of `ci.yml` that blocks a merge. It builds the modules and starts the whole stack for itself, and is not among the reused results. Idea: reuse its result as for `e2e`.
+- **`backend` 118 to 152 and `backend-services` 53 to 81 minutes**, for almost the same number of jobs: more tests. Idea: divide the tests of `backend` or find the slowest ones.
+- **`ui-speed` 34 to 79, `frontend` 30 to 63 minutes.** `ui-speed` runs every browser test without a server, and #652 and later tickets added some; `frontend` has more tests. Both also run for changes that never touch the client. Idea: leave them out then.
+- **`tools` 22 to 37 and `docs` 26 to 32 minutes:** more tests of the scripts, and more pages. Idea: look at the slowest test files of `tools` first.
+- **`orchestrator.yml`, 49 to 73 minutes, 60 to 107 jobs.** Since #624 it also starts after CodeQL, and with free machines fewer starts are replaced by a newer one while they wait. Idea: count how many of the starts after CodeQL change nothing.
+- **`agent.yml`, 263 to 322 minutes.** More agents were at work, which was the aim.
+- **`load.yml` (8 minutes), `sonar-github` (1) and `monitoring` (56)** are new; the last took over a part of `container`. `ticket-upkeep.yml` went from 2 to 4 minutes, with 4 runs instead of 1, and `unstick.yml` ran 3 times instead of 2, about a minute in all. The shares of all other jobs grew only because the total is smaller.
+- **Busy machines at most, 24 to 40.** More than the 20 machines of before were there. That was so before most of the changes: A with `--from 2026-12-28T22:30Z --to 2026-12-29T00:00Z` gives 33.9 busy machines on average, and still 37.1 waiting jobs. So more machines alone did not empty the queue, but how much of it the changes did cannot be told apart. Why GitHub gave more is not known here.
+- **Approval to merge until the start of the stretch, 11 to 17 minutes.** 13 of these 20 PRs waited 14 minutes or longer, all merged before 08:00 UTC. They were probably waiting for the common test of the merge train, which still repeated `container` and the browser tests until #625. The 12 agent PRs merged from 08:45 to 11:15 UTC waited 10 minutes at most (B with `--until 2026-12-29T11:15Z`).
+
+**Share of the machine minutes per job**
+
+| Workflow | Job | Jobs before | Minutes before | Share before | Jobs after | Minutes after | Share after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ci.yml | mutation-shard | 102 | 408 | 22.3 % | 18 | 105 | 7.4 % |
+| agent.yml | run | 84 | 263 | 14.4 % | 59 | 322 | 22.6 % |
+| ci.yml | container | 25 | 181 | 9.9 % | 14 | 50 | 3.5 % |
+| codeql.yml | codeql | 113 | 167 | 9.2 % | 94 | 84 | 5.9 % |
+| ci.yml | backend | 25 | 118 | 6.5 % | 27 | 152 | 10.7 % |
+| ci.yml | e2e | 41 | 133 | 7.3 % | 14 | 54 | 3.8 % |
+| server-install.yml | install | 11 | 133 | 7.3 % | 1 | 14 | 1.0 % |
+| ci.yml | design | 0 | 0 | 0.0 % | 25 | 118 | 8.3 % |
+| ci.yml | backend-services | 24 | 53 | 2.9 % | 26 | 81 | 5.7 % |
+| first-failure.yml | watch | 19 | 80 | 4.4 % | 0 | 0 | 0.0 % |
+| ci.yml | ui-speed | 34 | 34 | 1.9 % | 35 | 79 | 5.5 % |
+| orchestrator.yml | decide | 60 | 49 | 2.7 % | 107 | 73 | 5.1 % |
+| ci.yml | frontend | 34 | 30 | 1.6 % | 36 | 63 | 4.4 % |
+| ci.yml | monitoring | 0 | 0 | 0.0 % | 14 | 56 | 4.0 % |
+| ci.yml | tools | 33 | 22 | 1.2 % | 35 | 37 | 2.6 % |
+| ci.yml | docs | 31 | 26 | 1.4 % | 35 | 32 | 2.2 % |
+| design.yml | design | 7 | 23 | 1.3 % | 2 | 9 | 0.7 % |
+| ci.yml | security | 31 | 19 | 1.1 % | 35 | 17 | 1.2 % |
+| ci.yml | thesis | 33 | 19 | 1.0 % | 34 | 18 | 1.3 % |
+| pages.yml | publish | 8 | 15 | 0.8 % | 7 | 12 | 0.9 % |
+| benchmark.yml | benchmark | 4 | 10 | 0.6 % | 2 | 4 | 0.3 % |
+| dependabot-updates | Dependabot | 5 | 10 | 0.5 % | 0 | 0 | 0.0 % |
+| load.yml | load | 0 | 0 | 0.0 % | 2 | 8 | 0.5 % |
+| ci.yml | ci-ok | 40 | 7 | 0.4 % | 34 | 7 | 0.5 % |
+| unreliable-tests.yml | compare | 36 | 6 | 0.3 % | 33 | 6 | 0.4 % |
+| ci.yml | changes | 40 | 6 | 0.3 % | 34 | 5 | 0.4 % |
+| ticket-upkeep.yml | upkeep | 1 | 2 | 0.1 % | 4 | 4 | 0.3 % |
+| gate-guard.yml | judge | 30 | 3 | 0.2 % | 26 | 3 | 0.2 % |
+| ci.yml | alerts | 13 | 3 | 0.2 % | 16 | 3 | 0.2 % |
+| caches.yml | clean | 12 | 2 | 0.1 % | 9 | 2 | 0.1 % |
+| pulse.yml | beat | 6 | 2 | 0.1 % | 6 | 2 | 0.1 % |
+| ci.yml | mutation | 7 | 1 | 0.1 % | 2 | 0 | 0.0 % |
+| scorecard.yml | analyse | 1 | 1 | 0.0 % | 0 | 0 | 0.0 % |
+| unstick.yml | look | 2 | 1 | 0.0 % | 3 | 1 | 0.1 % |
+| ci.yml | sonar-github | 0 | 0 | 0.0 % | 1 | 1 | 0.1 % |
+| scheduled-agents.yml | start | 4 | 0 | 0.0 % | 2 | 0 | 0.0 % |
+
+**Share of the machine minutes per workflow**
+
+| Workflow | Jobs before | Minutes before | Share before | Jobs after | Minutes after | Share after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ci.yml | 513 | 1060 | 58.1 % | 435 | 879 | 61.8 % |
+| agent.yml | 84 | 263 | 14.4 % | 59 | 322 | 22.6 % |
+| codeql.yml | 113 | 167 | 9.2 % | 94 | 84 | 5.9 % |
+| server-install.yml | 11 | 133 | 7.3 % | 1 | 14 | 1.0 % |
+| first-failure.yml | 19 | 80 | 4.4 % | 0 | 0 | 0.0 % |
+| orchestrator.yml | 60 | 49 | 2.7 % | 107 | 73 | 5.1 % |
+| design.yml | 7 | 23 | 1.3 % | 2 | 9 | 0.7 % |
+| pages.yml | 8 | 15 | 0.8 % | 7 | 12 | 0.9 % |
+| benchmark.yml | 4 | 10 | 0.6 % | 2 | 4 | 0.3 % |
+| dependabot-updates | 5 | 10 | 0.5 % | 0 | 0 | 0.0 % |
+| load.yml | 0 | 0 | 0.0 % | 2 | 8 | 0.5 % |
+| unreliable-tests.yml | 36 | 6 | 0.3 % | 33 | 6 | 0.4 % |
+| ticket-upkeep.yml | 1 | 2 | 0.1 % | 4 | 4 | 0.3 % |
+| gate-guard.yml | 30 | 3 | 0.2 % | 26 | 3 | 0.2 % |
+| caches.yml | 12 | 2 | 0.1 % | 9 | 2 | 0.1 % |
+| pulse.yml | 6 | 2 | 0.1 % | 6 | 2 | 0.1 % |
+| scorecard.yml | 1 | 1 | 0.0 % | 0 | 0 | 0.0 % |
+| unstick.yml | 2 | 1 | 0.0 % | 3 | 1 | 0.1 % |
+| scheduled-agents.yml | 4 | 0 | 0.0 % | 2 | 0 | 0.0 % |
+
+**The commands**
+
+- **A:** `node tools/orchestrator/machines.mjs --from 2026-12-28T09:30Z --to 2026-12-28T11:15Z`; after: `--from 2026-12-29T08:45Z --to 2026-12-29T10:30Z`
+- **B:** `node tools/orchestrator/merge-times.mjs 20 --until 2026-12-28T09:30Z`, the median of the newest 20 PRs merged before that moment. It depends much on the moment, so the table has the start and the end of each stretch: `2026-12-28T09:30Z` and `2026-12-28T11:15Z` (19 PRs) before, `2026-12-29T08:45Z` and `2026-12-29T10:30Z` after.
+- **C:** `conflicts.mjs` always takes the newest PRs, so its numbers move with every merge. This call of its `measure` stops at a date and gives the same pairs again (GitHub names at most 100 files per PR here). After: `merged:2026-12-29T05:32:00Z..2026-12-30T12:00:00Z` instead of `merged:<2026-12-28T15:15:00Z`, all PRs merged since #621:
+
+```bash
+gh pr list --repo "$GITHUB_REPOSITORY" --state merged --search 'merged:<2026-12-28T15:15:00Z' --limit 1000 --json number,createdAt,mergedAt,headRefName,headRefOid,files |
+  node --input-type=module -e '
+    import { text } from "node:stream/consumers";
+    import { measure } from "./tools/orchestrator/conflicts.mjs";
+    const prs = JSON.parse(await text(process.stdin)).filter((p) => p.headRefName.startsWith("feature/"))
+      .sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt)).slice(0, 175);
+    console.log(await measure(prs.map((p) => ({ ...p, head: p.headRefOid, files: p.files.map((f) => f.path) }))));'
+```
+
+- **D:** tickets that waited for a file, of all open tickets with a reason in `waiting.json`:
+
+```bash
+node --input-type=module -e '
+  import { readWaiting } from "./tools/orchestrator/machines.mjs";
+  import { api } from "./tools/orchestrator/gh.mjs";
+  for (const t of ["2026-12-28T11:15Z", "2026-12-28T15:00Z", "2026-12-29T10:30Z", "2026-12-29T15:00Z"]) {
+    const { record } = await readWaiting(api, Date.parse(t));
+    console.log(record.at, record.tickets.filter((x) => x.kind === "same-file").length, "of", record.tickets.length);
+  }'
+```
+
+- **E:** agents at work in every stretch of 105 minutes, one line for each quarter of an hour (about 700 requests):
+
+```bash
+node --input-type=module -e '
+  import { inParallel, jobsOf, listRuns, spans, withoutCopies } from "./tools/orchestrator/machines.mjs";
+  import { api } from "./tools/orchestrator/gh.mjs";
+  const [first, end, length] = [Date.parse("2026-12-29T05:45Z"), Date.parse("2026-12-30T12:00Z"), 105 * 60_000];
+  const runs = (await listRuns(api, first - 180 * 60_000, end, "agent.yml")).filter((r) => r.conclusion !== "skipped");
+  const jobs = (await inParallel(runs, (r) => jobsOf(api, r.id))).flatMap(withoutCopies).filter((j) => j.name === "run");
+  for (let from = first; from + length <= end; from += 15 * 60_000) {
+    const busy = jobs.map((j) => spans(j, { from, to: from + length }).busy).filter(Boolean);
+    console.log(new Date(from).toISOString(), (busy.reduce((sum, [a, b]) => sum + b - a, 0) / length).toFixed(2));
+  }'
+```
+
+- **F:** `node tools/orchestrator/first-failure.mjs --from 2026-12-29T05:32Z --to 2026-12-30T11:00Z`; the numbers before are [above](#from-a-failed-check-to-its-repair).
+
+All of them need `GH_TOKEN` and `GITHUB_REPOSITORY`, and none changes anything on GitHub. A takes about 600 requests for each stretch and E about 700; the agents share the limit per hour, so do not run them all at once.
