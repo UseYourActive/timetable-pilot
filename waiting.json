@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:01:50.525Z",
+  "at": "2026-12-30T14:03:35.063Z",
   "limit": null,
   "tickets": [
     {
@@ -150,10 +150,10 @@
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
       "kind": "same-file",
-      "reason": "same file as ticket #964: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as ticket #953: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,964,null,null,null,null]",
-      "since": "2026-12-30T13:55:15.772Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,953,null,null,null,null]",
+      "since": "2026-12-30T14:03:35.063Z"
     },
     {
       "issue": 952,
@@ -167,11 +167,11 @@
     {
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "same-file",
-      "reason": "same file as ticket #964: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,964,null,null,null,null]",
-      "since": "2026-12-30T13:45:32.040Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T14:03:35.063Z"
     },
     {
       "issue": 954,
@@ -214,11 +214,11 @@
     {
       "issue": 964,
       "title": "Tests of timetable-app: three slow tests take at most 15 s together and check the same",
-      "kind": "running",
-      "reason": "running: test-writer",
+      "kind": "pr",
+      "reason": "PR #967 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
-      "since": "2026-12-30T13:38:35.115Z"
+      "state": "[\"pr\",\"checks\",null,967,null,null,null,null,null]",
+      "since": "2026-12-30T14:03:35.063Z"
     },
     {
       "issue": 966,
@@ -228,6 +228,15 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
       "since": "2026-12-30T13:59:09.034Z"
+    },
+    {
+      "issue": 968,
+      "title": "Student lookup of exams: do not rebuild every published exam schedule on each request",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T14:03:35.063Z"
     }
   ]
 }
