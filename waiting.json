@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:06:12.021Z",
+  "at": "2026-12-30T16:06:57.352Z",
   "limit": null,
   "tickets": [
     {
@@ -178,24 +178,20 @@
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #982",
-      "also": [
-        "PR #982 is being changed"
-      ],
-      "state": "[\"running\",null,null,982,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-30T16:04:35.911Z"
+      "kind": "pr",
+      "reason": "PR #982 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,982,null,null,null,null,null]",
+      "since": "2026-12-30T16:06:57.352Z"
     },
     {
       "issue": 970,
       "title": "Exams by faculty number: build each published exam schedule once, so the lookup does not get slower with every session",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #984",
-      "also": [
-        "PR #984 is approved and waits to be merged; 1 ticket waits for its files"
-      ],
-      "state": "[\"running\",null,null,984,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T16:01:06.540Z"
+      "kind": "pr",
+      "reason": "PR #984 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,984,null,null,null,null,null]",
+      "since": "2026-12-30T16:06:57.352Z"
     }
   ]
 }
