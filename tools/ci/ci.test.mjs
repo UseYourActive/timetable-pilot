@@ -619,6 +619,18 @@ test('a 429 for the SonarQube scanner is tried again after a wait, and fails aft
   assert.equal(failing.tries, 4);
 });
 
+test('a 429 for the plugin of the black-box tests is tried again after a wait, and fails after four tries (#987)', () => {
+  const error = 'Could not transfer artifact org.apache.maven.plugins:maven-failsafe-plugin:pom:3.7.0 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)';
+  const passing = plugins(1, error);
+  assert.equal(passing.status, 0);
+  assert.equal(passing.tries, 2);
+  assert.match(passing.args, / -pl \S*\btimetable-it\b/, 'the module that uses the plugin is fetched for');
+  assert.match(passing.err, /maven-failsafe-plugin:pom:3\.7\.0[\s\S]*Try 1 failed; waiting 0\.1 s before the next/);
+  const failing = plugins(9, error);
+  assert.equal(failing.status, 1);
+  assert.equal(failing.tries, 4);
+});
+
 test('a 429 for a deployment artifact is tried again after a wait, and fails after four tries', () => {
   const error = 'Could not transfer artifact io.quarkus:quarkus-rest-client-jackson-deployment:pom:3.40.2.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)';
   const passing = plugins(1, error);

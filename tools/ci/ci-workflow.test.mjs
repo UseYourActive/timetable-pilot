@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { FILTERED } from './changes.mjs';
-import { fetchedByName, repository, SCANNER, stepOutput } from './ci-helpers.mjs';
+import { fetchedByName, repository, rootPom, SCANNER, stepOutput } from './ci-helpers.mjs';
 
 const script = fileURLToPath(new URL('./maven-plugins.sh', import.meta.url));
 const waitScript = fileURLToPath(new URL('./wait-artifact.sh', import.meta.url));
@@ -102,6 +102,19 @@ test('every CI job that runs the plugin download has a time limit of its budget 
   }
 });
 
+/** The modules that a text of maven-plugins.sh fetches for. */
+const fetchedModules = (text) => text.match(/^modules='([^']+)'$/m)[1].split(',');
+
+/** Where a text of maven-plugins.sh and the first `<modules>` block of a root pom differ; the client is in a later block. */
+function moduleGaps(text, pom) {
+  const fetched = fetchedModules(text);
+  const modules = [...pom.match(/<modules>([\s\S]*?)<\/modules>/)[1].matchAll(/<module>([^<]+)<\/module>/g)].map((m) => m[1]);
+  return [
+    ...modules.filter((module) => !fetched.includes(module)).map((module) => `${module} is not fetched`),
+    ...fetched.filter((module) => !modules.includes(module)).map((module) => `${module} is no backend module`),
+  ];
+}
+
 test('every CI job with the Maven cache fetches the plugins before its first Maven command', () => {
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const jobs = ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => /cache: maven/.test(job));
@@ -111,10 +124,27 @@ test('every CI job with the Maven cache fetches the plugins before its first Mav
     const warm = job.indexOf('tools/ci/maven-plugins.sh');
     assert.ok(warm >= 0 && warm < first, `job ${job.split(':')[0]} builds before it fetches the plugins`);
   }
-  // The backend and backend-services jobs together verify the backend (#196); the script fetches for all of it.
-  const verified = new Set([...ci.matchAll(/-T 1C -pl (\S+) verify/g)].flatMap((m) => m[1].split(',')));
-  const fetched = readFileSync(script, 'utf8').match(/modules='([^']+)'/)[1].split(',');
-  assert.deepEqual([...verified].sort(), [...fetched].sort(), 'the script fetches for the modules of the backend jobs');
+  // The backend and backend-services jobs together verify the backend (#196), all but the black-box tests, which the
+  // container job runs (#987); the script fetches for all of it.
+  const verified = new Set(ci.split(/^ {2}(?=[\w-]+:\n)/m).filter((job) => /^backend(-services)?:/.test(job))
+    .flatMap((job) => [...job.matchAll(/-T 1C -pl (\S+) verify/g)]).flatMap((m) => m[1].split(',')));
+  const fetched = fetchedModules(readFileSync(script, 'utf8'));
+  assert.deepEqual([...verified].filter((module) => !fetched.includes(module)), [], 'the script fetches for the modules of the backend jobs');
+  assert.deepEqual(fetched.filter((module) => !verified.has(module)), ['timetable-it'], 'only the black-box tests run in another job');
+});
+
+// #987: the script left out timetable-it, so the container job asked Maven Central for Failsafe and Testcontainers itself.
+test('the plugin pre-fetch names every backend module of the root pom and no other', () => {
+  assert.deepEqual(moduleGaps(readFileSync(script, 'utf8'), rootPom()), []);
+});
+
+test('a module that only the root pom or only the plugin pre-fetch names is reported', () => {
+  const text = readFileSync(script, 'utf8');
+  const without = text.replace(/^modules='.*'$/m, (line) => line.replace(',timetable-it', ''));
+  assert.notEqual(without, text, 'the copy lacks timetable-it');
+  assert.deepEqual(moduleGaps(without, rootPom()), ['timetable-it is not fetched']);
+  const more = text.replace(/^modules='/m, "modules='timetable-old,");
+  assert.deepEqual(moduleGaps(more, rootPom()), ['timetable-old is no backend module']);
 });
 
 /** Every workflow as [file name, text]. */
