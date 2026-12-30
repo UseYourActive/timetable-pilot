@@ -70,6 +70,31 @@ class ExamRunTest {
   }
 
   @Test
+  void the_source_stays_with_the_run() {
+    UUID source = UUID.randomUUID();
+    ExamRun run = solved().from(source);
+    assertThat(run.sourceId()).isEqualTo(source);
+    assertThat(run.withProgress(null, 2).sourceId()).isEqualTo(source);
+    assertThat(run.with(Publication.Action.PUBLISH, "maria", AT).sourceId()).isEqualTo(source);
+    assertThat(run.from(null).sourceId()).isNull();
+  }
+
+  @Test
+  void only_a_solved_run_of_the_same_session_is_a_source() {
+    ExamRun draft = solved();
+    ExamRun published = draft.with(Publication.Action.PUBLISH, "maria", AT);
+    for (ExamRun run :
+        new ExamRun[] {draft, published, published.with(Publication.Action.CANCEL, "maria", AT)}) {
+      assertThatCode(() -> run.requireSourceFor(run.sessionId())).doesNotThrowAnyException();
+    }
+    assertThatThrownBy(() -> draft.requireSourceFor(UUID.randomUUID()))
+        .isInstanceOf(IllegalArgumentException.class);
+    ExamRun solving = ExamRun.started(UUID.randomUUID(), UUID.randomUUID(), AT, 60, 5);
+    assertThatThrownBy(() -> solving.requireSourceFor(solving.sessionId()))
+        .isInstanceOf(EditConflictException.class);
+  }
+
+  @Test
   void only_a_solved_draft_at_the_loaded_version_may_be_edited() {
     ExamRun draft = solved();
     assertThatCode(() -> draft.requireEditable(0)).doesNotThrowAnyException();

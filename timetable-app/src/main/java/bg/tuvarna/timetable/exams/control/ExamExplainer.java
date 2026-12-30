@@ -19,7 +19,10 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/** Turns the score analysis of an exam schedule into readable violations, hard ones first (F15). */
+/**
+ * Turns the score analysis of an exam schedule into readable entries, one per rule: hard violations
+ * first, met wishes last (F15).
+ */
 public final class ExamExplainer {
 
   /** Examples listed per rule. */
@@ -27,12 +30,17 @@ public final class ExamExplainer {
 
   private ExamExplainer() {}
 
+  /**
+   * Every rule that changes the score, so the entries add up to it: the violations and the reward
+   * for preferred times that are met (E12).
+   */
   public static List<ExamViolation> explain(ScoreAnalysis<HardSoftScore> analysis) {
     return analysis.constraintAnalyses().stream()
-        .filter(constraint -> constraint.score().compareTo(HardSoftScore.ZERO) < 0)
+        .filter(constraint -> !constraint.score().isZero())
         .flatMap(constraint -> summary(constraint).stream())
         .sorted(
-            Comparator.comparing((ExamViolation v) -> !v.hard())
+            Comparator.comparing(ExamViolation::reward)
+                .thenComparing(v -> !v.hard())
                 .thenComparing(ExamViolation::matches, Comparator.reverseOrder())
                 .thenComparing(ExamViolation::rule))
         .toList();

@@ -29,7 +29,9 @@ record ExamScheduleListing(
     @Nullable String publishedBy,
     @Nullable OffsetDateTime cancelledAt,
     @Nullable String cancelledBy,
-    int version) {
+    int version,
+    @Nullable UUID sourceExamScheduleId,
+    @Nullable Integer movedCount) {
 
   /** The domain record of the run. */
   ExamRun toRun() {
@@ -51,6 +53,8 @@ record ExamScheduleListing(
         score,
         error,
         state,
-        version);
+        version,
+        sourceExamScheduleId,
+        movedCount);
   }
 }

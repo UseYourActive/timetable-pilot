@@ -188,11 +188,18 @@ class PreferenceExplainerTest {
   }
 
   @Test
-  void met_preferences_are_not_listed_as_violations() {
+  void met_preferences_are_listed_as_a_reward_and_not_as_violations() {
     ExamSchedule schedule =
         schedule(
             List.of(wish("T1", PreferenceKind.PREFERRED, MONDAY, null, null)), exam("A").build());
-    assertThat(ExamExplainer.explain(ANALYSIS.analyze(schedule))).isEmpty();
+    assertThat(ExamExplainer.explain(ANALYSIS.analyze(schedule)))
+        .singleElement()
+        .satisfies(met -> {
+          assertThat(met.rule()).isEqualTo(ExamRule.TEACHER_PREFERRED);
+          assertThat(met.reward()).isTrue();
+          assertThat(met.hard()).isFalse();
+          assertThat(met.score()).isEqualTo("5soft");
+        });
     assertThat(ignored(schedule)).isEmpty();
   }
 

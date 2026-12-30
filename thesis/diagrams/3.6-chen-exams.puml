@@ -25,6 +25,8 @@ relationship "поставя" as PL {
 }
 relationship "поправка на" as RS {
 }
+relationship "започва от" as SRC {
+}
 ES -1- EE
 EE =N= E
 ES -1- SS
@@ -32,6 +34,8 @@ SS =N= SCH
 SCH -N- PL
 PL -N- E
 PL -N- RM
-E -N- RS
+RS -N- E
 RS -1- E
+SCH -N- SRC
+SRC -1- SCH
 @endchen

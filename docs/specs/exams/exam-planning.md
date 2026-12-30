@@ -51,7 +51,7 @@ Example: [`data/synthetic/exam-session-regular.json`](../../../data/synthetic/ex
 Validation (rejected with a problem detail, #37): unknown enum values, `firstDay > lastDay`, a session of more than
 366 days, both ends counted (#540, checked on import only, so a stored one still opens), no exam
 day in the session, duplicate exam ids, an exam with no examiner, or with no group outside a full-time resit session, a start time with no room
-for `durationHours` before 20:00, a fixed slot outside the session. The import also refuses names that lead nowhere (#532):
+for `durationHours` before 20:00, a fixed slot outside the session (the answer is in Bulgarian and names every such exam with its date, #951). The import also refuses names that lead nowhere (#532):
 a `fixed.room` that is not in the room catalog or is shared by several classes, so no exam can take it, or that is closed (#891), and a
 `resitOf` that names no exam of the document, or the exam itself. The answer names every such exam and value.
 Sessions stored before this check still open and can be planned. When the `fixed.room` of a stored session was closed
@@ -90,8 +90,10 @@ compared as written. Shared sittings, part-time studies, resits and wishes of te
 * Which calendar counts (#534): the import and a new run use the non-teaching days of the academic calendar at that
   moment. A solved schedule keeps the dates, starts and rooms it was solved with: reading it (exams, violations,
   status, a student's exams) uses its stored placements and the session document only, so a non-teaching day added later
-  changes nothing in it. To move its exams off such a day, staff start a new run and publish it (the solver can start it
-  from the old schedule, see [below](#starting-from-an-earlier-schedule); staff cannot ask for that yet, #951). The reasons for ignored
+  changes nothing in it. To move its exams off such a day, staff start a new run from the old schedule with
+  `fromExamScheduleId` and publish it (see [below](#starting-from-an-earlier-schedule), #951); the other exams then mostly stay
+  where they are. An agreed date (E10) on such a day refuses every new run, because the solver may not change an agreement:
+  the 400 names all these exams, and staff correct the dates in the session file and import it again. The reasons for ignored
   wishes never name a day that is non-teaching today as the better one.
 * An exam occupies `[start, start + durationHours × 45 min + (durationHours − 1) × 15 min)`. Two exams
   overlap when they share a date and their ranges intersect.
@@ -157,8 +159,9 @@ Notes:
   it, the best slot that meets it breaks a hard rule or costs more by softer rules (named), the
   solver missed a better slot within its time limit, or the teacher has no exam in this session (#532). Staff see the
   list on the tab „Изпити“ below the exams under „Неспазени желания на преподаватели“ once the chosen run is solved, with a warning that
-  names the teachers without an exam (#551). Met preferred times are not listed as
-  violations.
+  names the teachers without an exam (#551). Met preferred times are not
+  ignored wishes: `GET .../violations` lists them last, as E12 with `reward: true` and positive points, so that its entries
+  add up to the score (#951). The client shows them as „спазено желание“, not as a broken rule.
 * Working out the reasons takes almost a second per wish on a real session, so it stops after
   `timetable.exams.ignored-wishes.time-limit` (default `PT10S`, checked before each wish) or 50 wishes. The wishes left are
   still listed, with the reason that they were not checked (#550).
@@ -220,8 +223,20 @@ is more than a wish.
 ## Starting from an earlier schedule
 
 A fresh run knows nothing of an older schedule, so one day closed late gives almost every exam another date. The solver
-can start from the stored places of an earlier schedule of the same session instead (#950). Nothing calls this yet: the
-request field and the storage come with #951, the page with #952.
+can start from the stored places of an earlier schedule of the same session instead (#950). Staff ask for it with the
+optional `fromExamScheduleId` of `POST /api/exam-schedules` (#951); the field on the tab „Изпити“ comes with #952.
+
+| Source | Answer |
+| --- | --- |
+| A solved schedule of the same session: draft, published or cancelled | 202 with `sourceExamScheduleId`; the source is not changed |
+| Unknown (or the session is unknown) | 404, naming which one |
+| Of another session | 400 |
+| Still solving, or failed | 409 |
+
+The checks run in this order, and a refused start stores nothing. The run uses the places the source has when it starts, also
+when an exam of the source is moved by hand later, and the weekly timetable published last, as every new run. When it is solved,
+also after a stop, `moved` in its status says how many exams left their old place; later moves by hand do not change it. A failed
+run has none, and in a fresh run both fields are absent.
 
 `ExamPlacements.startFrom(schedule, placements)` prepares a problem of `ExamService.problem`, so today's closed days and
 rooms already count. It never adds a candidate (`apply`, which reads a stored schedule, does).
@@ -239,7 +254,9 @@ rooms already count. It never adds a candidate (`apply`, which reads a stored sc
 * `ExamPlacements.moved(schedule)` counts the exams whose date, hour or room is not the old one, or that have no place now.
   It also counts those whose old place is not allowed any more, which E19 leaves out. Exams that the old schedule had
   not placed are not counted.
-* In a fresh run no exam has a start, so E19 matches nothing and `moved` is 0.
+* In a fresh run no exam has a start, so E19 matches nothing.
+* The live score of a solving run contains the points of E19, the stored score of a finished one does not: a stored schedule
+  does not know its start, so the score stays the sum of the entries of `GET .../violations` (violations and the reward E12) and can be compared with that of a fresh run.
 * The weight is measured on the official session with one day closed: [Q006](../../quality/Q006-exam-solver-quality.md).
 
 ## Moving an exam by hand
@@ -326,6 +343,7 @@ On the tab „Изпити“ the button „HTML експорт“ stands beside
 | EX-8 | When staff move one exam of a solved draft, the system shall show which rules change before saving, and shall change only that exam and, for a new time, its sitting (F2, F8, F15). |
 | EX-9 | When staff ask for the exams of a semester of an imported dataset, the system shall propose one exam per discipline and whole group with a full-time lecture, without storing anything (F8). |
 | EX-10 | When somebody who may see an exam schedule asks for its export, the system shall return it as one HTML file in the official layout, whole or for one group or examiner (F12). |
+| EX-11 | When staff start an exam run from a solved schedule of the same session, the system shall keep each exam at its place unless the place is not allowed any more or moving the exam pays off, and shall say how many exams were moved (F2, F8, F13). |
 
 ## Acceptance criteria
 
@@ -364,6 +382,10 @@ On the tab „Изпити“ the button „HTML експорт“ stands beside
 | 14h | Given an earlier schedule of the session, when a run starts from it, then each exam starts at its old place if that is still allowed, else without one, and an agreed slot stays | `ExamPlacementsTest` (#950) |
 | 14i | Given an exam that left its date, hour or room, then E19 costs its weight once, and nothing without a start or when it is `OFF` | `ExamRulesTest.E19_KeepPlacement`, `ExamConstraintWeightsTest` (#950) |
 | 14j | Given a small session with one day closed, when it is solved from the old places, then only the exams of that day get another date or hour | `ExamServiceTest`; the official session is measured in Q006 (#950) |
+| 14k | Given a published schedule with a day or room closed since, when a run starts from it, then no exam is there, the source stays the same and `moved` is the number of exams placed in the source whose date, start or room differs | `ExamFromScheduleResourceTest`, `ExamRunsTest` (#951) |
+| 14l | Given an unknown source, one of another session, or one that is solving or has failed, when a run starts from it, then 404, 400 or 409 says why and nothing is stored | `ExamFromScheduleResourceTest`, `ExamRunsTest` (#951) |
+| 14m | Given a finished run from a source, then its score is the sum of the entries of `GET .../violations`, the reward E12 for met preferred times included, and the `scoreBefore` of a preview | `ExamFromScheduleResourceTest`, `ExamRunsTest`, `ExamExplainerTest` (#951) |
+| 14n | Given agreed dates that were closed later, when a new run starts, then 400 names every such exam in Bulgarian, and the solved schedule still opens | `ExamProblemBuilderTest`, `ExamFromScheduleResourceTest` (#951) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |

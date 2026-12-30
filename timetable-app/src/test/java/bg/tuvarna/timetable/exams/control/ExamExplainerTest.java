@@ -111,6 +111,35 @@ class ExamExplainerTest {
   }
 
   @Test
+  void a_met_wish_comes_after_all_violations_and_the_entries_add_up_to_the_score() {
+    List<TeacherPreference> wishes =
+        List.of(
+            ExamMother.wish("T1", PreferenceKind.PREFERRED, Set.of(DayOfWeek.MONDAY), null, null));
+    ScoreAnalysis<HardSoftScore> analysis =
+        analyze(
+            wishes,
+            exam("A").at(0, 9).build(),
+            exam("B").examiners("T2").at(0, 13).in(HALL_2).build());
+
+    List<ExamViolation> entries = ExamExplainer.explain(analysis);
+
+    assertThat(entries).hasSizeGreaterThan(1);
+    assertThat(entries.getLast().rule()).isEqualTo(ExamRule.TEACHER_PREFERRED);
+    assertThat(entries.getLast().reward()).isTrue();
+    assertThat(entries.subList(0, entries.size() - 1)).noneMatch(ExamViolation::reward);
+    HardSoftScore sum =
+        analysis.constraintAnalyses().stream()
+            .filter(one ->
+                entries.stream()
+                    .anyMatch(entry ->
+                        entry.rule().id().equals(one.constraintRef().constraintName())
+                            && entry.score().equals(one.score().toShortString())))
+            .map(one -> one.score())
+            .reduce(HardSoftScore.ZERO, HardSoftScore::add);
+    assertThat(sum).isEqualTo(analysis.score());
+  }
+
+  @Test
   void a_weekly_class_is_described_with_room_date_hours_and_discipline() {
     Exam exam = exam("A").at(0, 9).build();
     ExamSchedule schedule =

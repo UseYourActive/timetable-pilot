@@ -3,15 +3,15 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, Chip, Stack, Typo
 import type { ConstraintViolation } from '../api/client';
 import { withReadableDates } from '../lib/format';
 
-/** The score explained: one entry per broken rule, hard ones first, with examples. */
+/** The score explained: broken rules, hard ones first, then the wishes that are met (E12), with examples. */
 export function ViolationsList({ violations }: { violations: ConstraintViolation[] }) {
   const hard = violations.filter((v) => v.hard);
-  if (violations.length === 0) {
-    return <Alert severity="success">Няма нарушени правила.</Alert>;
-  }
+  const broken = violations.some((v) => !v.reward);
   return (
     <Stack spacing={1}>
-      {hard.length === 0 ? (
+      {!broken ? (
+        <Alert severity="success">Няма нарушени правила.</Alert>
+      ) : hard.length === 0 ? (
         <Alert severity="success">Всички задължителни правила са спазени.</Alert>
       ) : (
         <Alert severity="warning">
@@ -22,7 +22,11 @@ export function ViolationsList({ violations }: { violations: ConstraintViolation
         <Accordion key={`${v.rule}-${v.constraint}`} disableGutters>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Chip size="small" color={v.hard ? 'error' : 'default'} label={v.hard ? 'твърдо' : 'меко'} />
+              {v.reward ? (
+                <Chip size="small" color="success" label="спазено желание" />
+              ) : (
+                <Chip size="small" color={v.hard ? 'error' : 'default'} label={v.hard ? 'твърдо' : 'меко'} />
+              )}
               <Chip size="small" variant="outlined" label={v.rule} />
               <Typography>
                 {v.constraint} — {v.matches} пъти, {v.score}

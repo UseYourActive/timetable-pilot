@@ -79,6 +79,14 @@ class ExamScheduleRow {
   @Column(name = "version", nullable = false)
   int version;
 
+  /** The schedule this run started from (F2); null for a fresh run. */
+  @Column(name = "source_exam_schedule_id")
+  @Nullable UUID sourceExamScheduleId;
+
+  /** Exams a solved run with a source moved away from it; null otherwise. */
+  @Column(name = "moved_count")
+  @Nullable Integer movedCount;
+
   /** For Hibernate. */
   protected ExamScheduleRow() {}
 
@@ -101,6 +109,8 @@ class ExamScheduleRow {
     this.score = run.score();
     this.error = run.error();
     this.version = run.version();
+    this.sourceExamScheduleId = run.sourceId();
+    this.movedCount = run.moved();
     setPublication(run.publication());
   }
 
@@ -131,7 +141,9 @@ class ExamScheduleRow {
             publishedBy,
             cancelledAt,
             cancelledBy,
-            version)
+            version,
+            sourceExamScheduleId,
+            movedCount)
         .toRun();
   }
 }

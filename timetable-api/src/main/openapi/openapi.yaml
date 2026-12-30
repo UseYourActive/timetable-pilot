@@ -1231,7 +1231,12 @@ paths:
       tags: [exams]
       operationId: startExamSchedule
       summary: Start generating the exam schedule of an imported session
-      description: Staff or admin only.
+      description: >-
+        Staff or admin only. With fromExamScheduleId the run starts from that solved schedule of the
+        same session (F2): an exam starts where the schedule has it now when that day, hour and room
+        are still allowed, and stays there unless moving it pays off (E19). The source itself is not
+        changed. An unknown source is 404, one of another session 400, and one that is solving or
+        has failed 409. An exam whose agreed date is closed by now is 400, with every such exam named.
       requestBody:
         required: true
         content:
@@ -1257,6 +1262,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: The schedule to start from is still solving or has failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/exam-schedules/{examScheduleId}:
     get:
       tags: [exams]
@@ -1307,7 +1318,9 @@ paths:
         - $ref: '#/components/parameters/ExamScheduleId'
       responses:
         '200':
-          description: One entry per exam rule with a non-zero score
+          description: >-
+            One entry per exam rule with a non-zero score, so the scores add up to the score of the run;
+            preferred times that are met (E12) come last, with reward true
           content:
             application/json:
               schema:
@@ -2007,6 +2020,10 @@ components:
           minimum: 1
           maximum: 3600
           description: Solver time limit; the server default applies when absent
+        fromExamScheduleId:
+          type: string
+          format: uuid
+          description: Start from this solved schedule of the same session instead of from nothing
     ExamScheduleStatus:
       type: object
       required: [id, sessionId, sessionName, kind, studyForm, firstDay, lastDay, status, exams, createdAt]
@@ -2061,6 +2078,15 @@ components:
         version:
           type: integer
           description: Grows with every exam moved by hand and saved; a move must send the one it loaded
+        sourceExamScheduleId:
+          type: string
+          format: uuid
+          description: The exam schedule this run started from; absent for a fresh run
+        moved:
+          type: integer
+          description: >-
+            Exams a solved run with a source placed at another date, hour or room than the source had
+            when the run started, or not at all; later moves by hand do not change it; absent otherwise
         publication:
           $ref: '#/components/schemas/Publication'
         publishedAt:
@@ -3047,7 +3073,9 @@ components:
             $ref: '#/components/schemas/RuleChange'
         violations:
           type: array
-          description: Every rule the timetable or exam schedule breaks after the move, hard ones first
+          description: >-
+            Every rule the timetable or exam schedule breaks after the move, hard ones first; for an exam
+            schedule also the preferred times that are met (E12), last and with reward true
           items:
             $ref: '#/components/schemas/ConstraintViolation'
     RuleChange:
@@ -3097,6 +3125,11 @@ components:
           type: integer
         score:
           type: string
+        reward:
+          type: boolean
+          description: >-
+            True when the matches count wishes that are met (E12) and the score is positive, not
+            violations; left out or false for every other rule
         examples:
           type: array
           items:

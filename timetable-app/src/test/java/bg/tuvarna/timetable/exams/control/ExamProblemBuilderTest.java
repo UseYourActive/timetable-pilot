@@ -19,6 +19,7 @@ import bg.tuvarna.timetable.planning.entity.Room;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -344,6 +345,80 @@ class ExamProblemBuilderTest {
     assertThatThrownBy(() -> build(timed(2, fixed, LocalTime.of(9, 0), LocalTime.of(23, 0))))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("late-exam");
+  }
+
+  /** The example with these agreed places for its first exams; nothing else is agreed. */
+  private static ExamSessionInput agreed(ExamSessionInput.FixedSlot... places) {
+    ExamSessionInput in = ExamSolveFixtures.synthetic();
+    List<ExamInput> exams = new ArrayList<>();
+    for (ExamInput exam : in.exams()) {
+      exams.add(
+          new ExamInput(
+              exam.id(),
+              exam.discipline(),
+              exam.groups(),
+              exam.examiners(),
+              exam.students(),
+              exam.form(),
+              exam.durationHours(),
+              exam.roomType(),
+              exam.rooms(),
+              exam.sitting(),
+              exams.size() < places.length ? places[exams.size()] : null,
+              exam.kind(),
+              exam.resitOf()));
+    }
+    return new ExamSessionInput(
+        in.synthetic(), in.session(), in.nonExamDays(), exams, in.teacherPreferences());
+  }
+
+  private static ExamSessionInput.FixedSlot at(int day, int hour) {
+    return new ExamSessionInput.FixedSlot(LocalDate.of(2027, 1, day), LocalTime.of(hour, 0), null);
+  }
+
+  private static final String ADVICE =
+      ". Поправете уговорените дати и часове във файла на сесията и го импортирайте отново.";
+
+  @Test
+  void an_agreed_date_on_a_closed_day_is_refused_in_bulgarian_with_what_to_do() {
+    ExamSessionInput input = agreed(at(26, 8), at(28, 8));
+
+    assertThatThrownBy(() -> build(input.closedAlsoOn(List.of(LocalDate.of(2027, 1, 26)))))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Изпит sit2-math: уговорената дата 26.01.2027 г. не е изпитен ден" + ADVICE);
+  }
+
+  @Test
+  void every_agreed_date_on_a_closed_day_is_named() {
+    ExamSessionInput input = agreed(at(26, 8), at(28, 8));
+
+    assertThatThrownBy(() ->
+            build(
+                input.closedAlsoOn(List.of(LocalDate.of(2027, 1, 26), LocalDate.of(2027, 1, 28)))))
+        .hasMessage(
+            "Изпит sit2-math: уговорената дата 26.01.2027 г. не е изпитен ден; "
+                + "Изпит sit2-oop-1: уговорената дата 28.01.2027 г. не е изпитен ден"
+                + ADVICE);
+  }
+
+  @Test
+  void an_agreed_hour_that_is_no_start_time_is_refused_by_the_hour() {
+    assertThatThrownBy(() -> build(agreed(at(26, 10))))
+        .hasMessage(
+            "Изпит sit2-math: уговореният час 10:00 на 26.01.2027 г. не е начален час, "
+                + "от който изпитът завършва до 20:00"
+                + ADVICE);
+  }
+
+  @Test
+  void a_stored_schedule_with_agreed_dates_that_were_closed_later_can_still_be_read() {
+    ExamSessionInput input = agreed(at(26, 8), at(28, 8));
+
+    ExamSchedule read = ExamSolveFixtures.service().problemToRead(input, Fixtures.rooms());
+
+    assertThat(read.getExams().subList(0, 2))
+        .extracting(exam -> exam.assignedSlot().date())
+        .containsExactly(LocalDate.of(2027, 1, 26), LocalDate.of(2027, 1, 28));
   }
 
   @Test

@@ -15,6 +15,7 @@ import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -43,6 +44,8 @@ public final class ExamProblemBuilder {
   static final LocalTime DAY_END = LocalTime.of(20, 0);
 
   static final int DEFAULT_DURATION = 2;
+
+  private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy 'г.'");
 
   private ExamProblemBuilder() {}
 
@@ -81,6 +84,7 @@ public final class ExamProblemBuilder {
     ExamSessionInput.Session in = input.session();
     ExamSession session = session(in, gaps);
     List<ExamSlot> slots = slots(in, input.nonExamDays() == null ? List.of() : input.nonExamDays());
+    requireAgreedSlots(input, slots, toPlan);
     if (slots.isEmpty()) {
       throw new IllegalArgumentException("The session has no exam day");
     }
@@ -96,6 +100,54 @@ public final class ExamProblemBuilder {
     }
     return new ExamSchedule(
         session, slots, known, exams, preferences(input.teacherPreferences()), weights.overrides());
+  }
+
+  /**
+   * Refuses exams whose agreed slot (rule E10) does not exist, such as a date that was closed after
+   * the import: the solver may not change an agreement.
+   *
+   * @param toPlan whether the exam must also end by 20:00, as in every new run
+   * @throws IllegalArgumentException naming every such exam and what staff can do
+   */
+  private static void requireAgreedSlots(
+      ExamSessionInput input, List<ExamSlot> slots, boolean toPlan) {
+    List<String> errors = new ArrayList<>();
+    for (ExamInput exam : input.exams()) {
+      ExamSessionInput.FixedSlot fixed = exam.fixed();
+      if (fixed == null) {
+        continue;
+      }
+      List<ExamSlot> sameDay =
+          slots.stream().filter(slot -> slot.date().equals(fixed.date())).toList();
+      if (sameDay.isEmpty()) {
+        errors.add(
+            "Изпит %s: уговорената дата %s не е изпитен ден"
+                .formatted(exam.id(), DAY.format(fixed.date())));
+      } else if (sameDay.stream()
+          .noneMatch(slot ->
+              slot.start().equals(fixed.start())
+                  && (!toPlan || slot.startMinute() <= latestStart(exam)))) {
+        errors.add(
+            "Изпит %s: уговореният час %s на %s не е начален час, от който изпитът завършва до %s"
+                .formatted(exam.id(), fixed.start(), DAY.format(fixed.date()), DAY_END));
+      }
+    }
+    if (!errors.isEmpty()) {
+      throw new IllegalArgumentException(
+          String.join("; ", errors)
+              + ". Поправете уговорените дати и часове във файла на сесията и го импортирайте"
+              + " отново.");
+    }
+  }
+
+  private static int duration(ExamInput exam) {
+    return exam.durationHours() == null ? DEFAULT_DURATION : exam.durationHours();
+  }
+
+  /** The last minute of the day at which the exam may start and still end by 20:00 (E1). */
+  private static int latestStart(ExamInput exam) {
+    // Minutes of the day, because LocalTime starts again at 00:00 after midnight.
+    return DAY_END.toSecondOfDay() / 60 - Exam.minutes(duration(exam));
   }
 
   /**
@@ -201,9 +253,8 @@ public final class ExamProblemBuilder {
     if (in.examiners().isEmpty()) {
       throw new IllegalArgumentException("Exam " + in.id() + " has no examiner");
     }
-    int duration = in.durationHours() == null ? DEFAULT_DURATION : in.durationHours();
-    // Minutes of the day, because LocalTime starts again at 00:00 after midnight.
-    int latestStart = DAY_END.toSecondOfDay() / 60 - Exam.minutes(duration);
+    int duration = duration(in);
+    int latestStart = latestStart(in);
     List<ExamSlot> fitting =
         slots.stream().filter(slot -> slot.startMinute() <= latestStart).toList();
     if (fitting.isEmpty() && toPlan) {
@@ -243,9 +294,7 @@ public final class ExamProblemBuilder {
               .stream()
                   .filter(s -> s.date().equals(fixed.date()) && s.start().equals(fixed.start()))
                   .findFirst()
-                  .orElseThrow(() ->
-                      new IllegalArgumentException(
-                          "Fixed slot of " + in.id() + " is outside the session"));
+                  .orElseThrow();
       Room room =
           fixed.room() == null
               ? null
