@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:02:43.787Z",
+  "at": "2026-12-30T15:04:12.635Z",
   "limit": null,
   "tickets": [
     {
@@ -167,13 +167,11 @@
     {
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #971",
-      "also": [
-        "PR #971 is being changed"
-      ],
-      "state": "[\"running\",null,null,971,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-30T15:01:46.604Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,971,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T15:04:12.635Z"
     },
     {
       "issue": 954,
