@@ -1,5 +1,5 @@
 import type { ExamProposal, Schemas } from '../api/client';
-import { formatDate, parseDate, solvedLabel } from './format';
+import { formatDate, formatDay, parseDate, solvedLabel } from './format';
 
 export type ExamSessionInput = Schemas['ExamSessionInput'];
 export type ExamSessionSettings = Schemas['ExamSessionSettings'];
@@ -245,9 +245,7 @@ export function sessionLabel(s: Pick<ExamScheduleStatus, 'kind' | 'studyForm' | 
 /** The state a visitor reads: "Публикуван на 20.12.2026 г.", without a word about rules. */
 export function publishedLabel(run: Pick<ExamScheduleStatus, 'publishedAt'>): string {
   if (!run.publishedAt) return 'Публикуван';
-  const date = new Date(run.publishedAt);
-  const iso = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-  return `Публикуван на ${formatDate(iso)}`;
+  return `Публикуван на ${formatDay(run.publishedAt)}`;
 }
 
 export type ProposedExam = Schemas['ExamInput'];
