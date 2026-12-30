@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:21:25.623Z",
+  "at": "2026-12-30T01:22:29.062Z",
   "limit": null,
   "tickets": [
     {
@@ -165,24 +165,15 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 895,
-      "title": "Моят разпис: show when the timetable was published and which classes moved",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #937",
-      "also": [
-        "PR #937 is being changed"
-      ],
-      "state": "[\"running\",null,null,937,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T01:21:25.623Z"
-    },
-    {
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "pr",
-      "reason": "PR #938 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,938,null,null,null,null,null]",
-      "since": "2026-12-30T01:08:32.124Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #938",
+      "also": [
+        "PR #938 is being changed"
+      ],
+      "state": "[\"running\",null,null,938,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-30T01:22:29.062Z"
     },
     {
       "issue": 897,
@@ -197,10 +188,10 @@
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
       "kind": "same-file",
-      "reason": "same file as PR #937: `frontend/src/lib/format.ts`",
+      "reason": "same file as ticket #935: `frontend/src/lib/format.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",937,null,null,null,null,null]",
-      "since": "2026-12-30T01:01:37.900Z"
+      "state": "[\"same-file\",null,\"frontend/src/lib/format.ts\",null,935,null,null,null,null]",
+      "since": "2026-12-30T01:22:29.062Z"
     },
     {
       "issue": 902,
@@ -243,11 +234,11 @@
     {
       "issue": 935,
       "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
-      "kind": "same-file",
-      "reason": "same file as PR #937: `frontend/src/components/SheetView.tsx`",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"frontend/src/components/SheetView.tsx\",937,null,null,null,null,null]",
-      "since": "2026-12-30T01:01:37.900Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T01:22:29.062Z"
     }
   ]
 }
