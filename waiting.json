@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T19:09:43.718Z",
+  "at": "2026-12-30T19:11:36.506Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 952,
       "title": "Изпити: the field „Започни от“ and the line „Преместени изпити“",
-      "kind": "pr",
-      "reason": "PR #990 waits for its checks",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,990,null,null,null,null,null]",
-      "since": "2026-12-30T19:09:43.718Z"
+      "state": "[\"next\",null,null,990,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T19:11:36.506Z"
     }
   ]
 }
