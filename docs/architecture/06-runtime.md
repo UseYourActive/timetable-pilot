@@ -67,6 +67,19 @@ The [life of a timetable](flows.md#life-of-a-timetable) shows draft, published a
 [Exam schedules through the API](flows.md#exam-schedules-through-the-api-f8-f13-f14-f15).
 Decision: [ADR 0012](../decisions/0012-exam-planning-model.md).
 
+`GET /api/students/{facultyNumber}/exams` reads every published exam schedule, so `PublishedExams` keeps them in memory
+(#970):
+
+1. Each lookup of a listed student reads from the database which runs are published. Runs that are no longer among them,
+   because they were cancelled or replaced by a newer schedule of the session, are forgotten.
+2. A published run that is not kept in its current version is built once: the session document with the stored places
+   (`ExamScheduleService.placements`), without a score and without the weekly classes. Parallel lookups wait for that one
+   build; a failed build is not kept. Each build raises `timetable_published_exams_built_total`.
+3. The number of kept runs has no limit of its own, because every lookup reads all of them. After a restart the first
+   lookup builds them all.
+4. The calendars are read from the database every time and only for schedules with an exam of the student, because the
+   export service writes them after the schedule.
+
 ## Login and a protected call (F14)
 
 ```mermaid

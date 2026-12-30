@@ -18,6 +18,7 @@ import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.students.entity.StudentExams;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
@@ -61,7 +62,9 @@ class StudentExamLookupTest {
 
   private final MemoryStudents students = new MemoryStudents();
   private final MemorySchedules schedules = new MemorySchedules();
-  private final StudentExamLookup lookup = new StudentExamLookup(students, schedules);
+  private final PublishedExams kept =
+      new PublishedExams(schedules::schedule, new SimpleMeterRegistry());
+  private final StudentExamLookup lookup = new StudentExamLookup(students, schedules, kept);
 
   // ------------------------------------------------------------------ matching
 
@@ -170,6 +173,69 @@ class StudentExamLookupTest {
         .extracting(f -> f.exam().getId(), StudentExams.Found::examScheduleId)
         .containsExactly(org.assertj.core.groups.Tuple.tuple("p", published));
     assertThat(schedules.read).containsExactly(published);
+  }
+
+  @Test
+  void twelve_schedules_are_built_once_for_every_student() {
+    students.groups.put("12345", S1A);
+    students.groups.put("67890", G2);
+    List<UUID> all = new ArrayList<>();
+    for (int i = 0; i < 12; i++) {
+      all.add(schedules.add(run(published()), FULL_TIME, exam("one", G1), exam("two", G2)));
+    }
+
+    assertThat(lookup.lookup("12345").orElseThrow().exams()).hasSize(12);
+    assertThat(schedules.read).containsExactlyElementsOf(all);
+
+    assertThat(lookup.lookup("12345").orElseThrow().exams()).hasSize(12);
+    assertThat(lookup.lookup("67890").orElseThrow().exams())
+        .hasSize(12)
+        .allMatch(found -> found.exam().getId().equals("two"));
+    assertThat(schedules.read).hasSize(12);
+  }
+
+  @Test
+  void a_schedule_that_is_cancelled_is_left_out_and_forgotten() {
+    students.groups.put("12345", S1A);
+    UUID stays = schedules.add(run(published()), FULL_TIME, exam("stays", G1));
+    ExamRun goes = run(published());
+    schedules.add(goes, FULL_TIME, exam("goes", G1));
+    assertThat(lookup.lookup("12345").orElseThrow().exams()).hasSize(2);
+    assertThat(kept.entries()).isEqualTo(2);
+
+    schedules.runs.remove(goes); // list(false) leaves cancelled runs out
+
+    assertThat(lookup.lookup("12345").orElseThrow().exams())
+        .extracting(StudentExams.Found::examScheduleId)
+        .containsExactly(stays);
+    assertThat(kept.entries()).isEqualTo(1);
+  }
+
+  @Test
+  void a_published_run_without_a_session_document_is_left_out() {
+    students.groups.put("12345", S1A);
+    schedules.runs.add(run(published()));
+    UUID complete = schedules.add(run(published()), FULL_TIME, exam("a", G1));
+
+    assertThat(lookup.lookup("12345").orElseThrow().exams())
+        .extracting(StudentExams.Found::examScheduleId)
+        .containsExactly(complete);
+  }
+
+  @Test
+  void a_calendar_stored_after_the_first_lookup_is_in_the_next_answer() {
+    students.groups.put("12345", S1A);
+    UUID id = schedules.add(run(published()), FULL_TIME, exam("a", G1));
+    assertThat(lookup.lookup("12345").orElseThrow().calendars()).isEmpty();
+    String key =
+        StudentExamLookup.groupCalendarKey(ExamKind.REGULAR, StudyForm.FULL_TIME, G1.toString());
+
+    schedules.calendars.put(id, List.of(file(id, key, G1.toString())));
+
+    assertThat(lookup.lookup("12345").orElseThrow().calendars())
+        .extracting(ExamCalendarFile::key)
+        .containsExactly(key);
+    assertThat(schedules.read).containsExactly(id);
   }
 
   @Test
@@ -346,8 +412,8 @@ class StudentExamLookupTest {
       return runs;
     }
 
-    @Override
-    public Optional<ExamSchedule> schedule(UUID id) {
+    /** The build function of the kept schedules; notes the runs it was asked for. */
+    Optional<ExamSchedule> schedule(UUID id) {
       read.add(id);
       return Optional.ofNullable(schedules.get(id));
     }

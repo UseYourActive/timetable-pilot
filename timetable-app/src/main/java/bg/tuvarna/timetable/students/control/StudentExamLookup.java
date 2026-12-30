@@ -1,12 +1,10 @@
 package bg.tuvarna.timetable.students.control;
 
 import bg.tuvarna.timetable.datasets.control.LessonAssembler;
-import bg.tuvarna.timetable.exams.control.ExamPlacements;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
-import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSession;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
@@ -33,7 +31,8 @@ import java.util.stream.Collectors;
 
 /**
  * Finds a student's own exams by faculty number in every published exam schedule (F8, F10, ticket
- * #493). Drafts and cancelled schedules are never read.
+ * #493). Drafts and cancelled schedules are never read; the published ones come from {@link
+ * PublishedExams}, which builds each of them once (#970).
  *
  * <p>Full-time: an exam of the whole group or of the student's subgroup. Part-time (open question
  * E9, working value "one group per course"): every exam of the specialty and course, because the
@@ -45,10 +44,14 @@ public class StudentExamLookup {
 
   private final StudentStore students;
   private final Schedules schedules;
+  private final PublishedExams published;
 
   @Inject
   public StudentExamLookup(
-      StudentStore students, ExamScheduleService schedules, ExamCalendarFileStore calendars) {
+      StudentStore students,
+      ExamScheduleService schedules,
+      ExamCalendarFileStore calendars,
+      PublishedExams published) {
     this(
         students,
         new Schedules() {
@@ -58,28 +61,23 @@ public class StudentExamLookup {
           }
 
           @Override
-          public Optional<ExamSchedule> schedule(UUID id) {
-            return schedules.schedule(id);
-          }
-
-          @Override
           public List<ExamCalendarFile> calendars(UUID id) {
             return calendars.list(id);
           }
-        });
+        },
+        published);
   }
 
-  StudentExamLookup(StudentStore students, Schedules schedules) {
+  StudentExamLookup(StudentStore students, Schedules schedules, PublishedExams published) {
     this.students = students;
     this.schedules = schedules;
+    this.published = published;
   }
 
-  /** The part of the exam runs a lookup reads; a seam for unit tests. */
+  /** What a lookup reads from the database every time; a seam for unit tests. */
   interface Schedules {
     /** Every run that is not cancelled. */
     List<ExamRun> list();
-
-    Optional<ExamSchedule> schedule(UUID id);
 
     /** The stored calendars of a run. */
     List<ExamCalendarFile> calendars(UUID id);
@@ -102,16 +100,15 @@ public class StudentExamLookup {
     StudentGroup student = found.get();
     List<StudentExams.Found> exams = new ArrayList<>();
     List<ExamCalendarFile> calendars = new ArrayList<>();
-    for (ExamRun run : schedules.list()) {
-      if (!run.isPublic()) {
+    List<ExamRun> runs = schedules.list().stream().filter(ExamRun::isPublic).toList();
+    published.keepOnly(runs);
+    for (ExamRun run : runs) {
+      Optional<PublishedExams.Kept> kept = published.exams(run);
+      if (kept.isEmpty()) {
         continue;
       }
-      Optional<ExamSchedule> schedule = schedules.schedule(run.id());
-      if (schedule.isEmpty()) {
-        continue;
-      }
-      ExamSession session = schedule.get().getSession();
-      List<Exam> matched = matching(student, session, ExamPlacements.byTime(schedule.get()));
+      ExamSession session = kept.get().session();
+      List<Exam> matched = matching(student, session, kept.get().exams());
       if (matched.isEmpty()) {
         continue;
       }
