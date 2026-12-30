@@ -91,7 +91,8 @@ public final class BuildingChange implements PlanningConstraint {
     }
     DayOfWeek day = lesson.getDay();
     List<ClassEnd> ends = new ArrayList<>(lesson.getGroups().size() + 1);
-    ends.add(new ClassEnd(lesson.getTeacher().id(), day, hour, lesson.getWeeks(), building, lesson));
+    ends.add(
+        new ClassEnd(lesson.getTeacher().id(), day, hour, lesson.getWeeks(), building, lesson));
     for (StudentGroup group : lesson.getGroups()) {
       ends.add(new ClassEnd(group, day, hour, lesson.getSpec().weeksOf(group), building, lesson));
     }
@@ -102,8 +103,8 @@ public final class BuildingChange implements PlanningConstraint {
     List<StudentGroup> groups =
         first.getGroups().stream()
             .filter(second.getGroups()::contains)
-            .filter(group ->
-                first.getSpec().weeksOf(group).overlaps(second.getSpec().weeksOf(group)))
+            .filter(
+                group -> first.getSpec().weeksOf(group).overlaps(second.getSpec().weeksOf(group)))
             .toList();
     boolean sameTeacher =
         first.getTeacher().id().equals(second.getTeacher().id())
