@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:51:23.448Z",
+  "at": "2026-12-30T14:52:12.399Z",
   "limit": null,
   "tickets": [
     {
@@ -221,11 +221,11 @@
     {
       "issue": 977,
       "title": "CI: the jobs that only restore the Maven cache never find it, because the path is written differently",
-      "kind": "next",
-      "reason": "next: debugger starts to start",
+      "kind": "running",
+      "reason": "running: debugger",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-30T14:51:23.448Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
+      "since": "2026-12-30T14:52:12.399Z"
     },
     {
       "issue": 978,
