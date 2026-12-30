@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:05:20.568Z",
+  "at": "2026-12-30T18:06:21.678Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 986,
       "title": "CI: fetch maven-failsafe-plugin in tools/ci/maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T18:05:20.568Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T18:06:21.678Z"
     }
   ]
 }
