@@ -11,28 +11,30 @@ import { leaveOut } from './reuse.mjs';
 import { count, judge, percentage, threshold } from './mutation-score.mjs';
 
 const runs = (files) => Object.keys(choose(files)).filter((job) => choose(files)[job]);
+/** Every filtered job except the browser tests without a server, which read nothing of the server but its contracts (#961). */
+const SERVER_JOBS = ['backend', 'container', 'monitoring', 'e2e', 'mutation'];
 
 test('a document change runs none of the slow jobs', () => {
   assert.deepEqual(runs(['docs/spec.md', 'README.md', 'thesis/text/01.md', 'site/src/index.astro', 'agents/roles/x.md']), []);
 });
 
-test('a client change runs the backend (client coverage for the analysis), the container and the browser tests, not mutation', () => {
-  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container', 'monitoring', 'e2e']);
+test('a client change runs the backend (client coverage for the analysis), the container and all browser tests, not mutation', () => {
+  assert.deepEqual(runs(['frontend/src/App.tsx']), ['backend', 'container', 'monitoring', 'e2e', 'ui-speed']);
 });
 
-test('a server change runs everything', () => {
-  assert.deepEqual(runs(['timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/X.java']), FILTERED);
-  assert.deepEqual(runs(['timetable-export/src/main/java/A.java']), FILTERED);
+test('a server change runs everything but the browser tests without a server', () => {
+  assert.deepEqual(runs(['timetable-app/src/main/java/bg/tuvarna/timetable/planning/control/X.java']), SERVER_JOBS);
+  assert.deepEqual(runs(['timetable-export/src/main/java/A.java']), SERVER_JOBS);
 });
 
 test('shared files run every job that can test them', () => {
-  assert.deepEqual(runs(['pom.xml']), FILTERED);
+  assert.deepEqual(runs(['pom.xml']), SERVER_JOBS);
   assert.deepEqual(runs(['timetable-api/src/main/openapi/openapi.yaml']), FILTERED);
-  assert.deepEqual(runs(['data/ai-sit.json']), FILTERED);
+  assert.deepEqual(runs(['data/ai-sit.json']), SERVER_JOBS);
   assert.deepEqual(runs(['.github/workflows/ci.yml']), FILTERED);
   assert.deepEqual(runs(['tools/ci/changes.mjs']), FILTERED);
-  assert.deepEqual(runs(['.mvn/wrapper/maven-wrapper.properties']), FILTERED);
-  assert.deepEqual(runs(['mvnw']), FILTERED);
+  assert.deepEqual(runs(['.mvn/wrapper/maven-wrapper.properties']), SERVER_JOBS);
+  assert.deepEqual(runs(['mvnw']), SERVER_JOBS);
 });
 
 test('the Node version of CI runs every slow job (#606)', () => {
@@ -99,8 +101,8 @@ test('every repository file a Java test reads runs the job of that test', () => 
 
 test('an unknown file runs everything, and one relevant file among documents is enough', () => {
   assert.deepEqual(runs(['something-new.yaml']), FILTERED);
-  assert.deepEqual(runs(['docs/spec.md', 'timetable-app/pom.xml']), FILTERED);
-  assert.deepEqual(runs(['docs/nested/README.md', 'timetable-app/README.md']), FILTERED);
+  assert.deepEqual(runs(['docs/spec.md', 'timetable-app/pom.xml']), SERVER_JOBS);
+  assert.deepEqual(runs(['docs/nested/README.md', 'timetable-app/README.md']), SERVER_JOBS);
 });
 
 test('agent tools and other workflows run no slow job', () => {
@@ -333,14 +335,14 @@ test('changed files with Cyrillic names in the thesis run none of the slow jobs 
 });
 
 // These run `mutation`, for which the script would ask GitHub for earlier results, so only its choice is tested.
-test('a server file next to a Cyrillic name, a file moved to docs/ and an unknown Cyrillic name run every slow job (#737)', (t) => {
+test('a server file next to a Cyrillic name and a file moved to docs/ run every job of the server, an unknown Cyrillic name every slow job (#737)', (t) => {
   const properties = 'timetable-app/src/main/resources/application.properties';
   const { cwd, edit, move } = repository(t, [MANUAL, properties]);
   const chosen = (base) => runs(changedFiles(base, cwd));
-  assert.deepEqual(chosen(edit(MANUAL, 'timetable-app/src/main/java/A.java')), FILTERED);
+  assert.deepEqual(chosen(edit(MANUAL, 'timetable-app/src/main/java/A.java')), SERVER_JOBS);
   const base = move(properties, 'docs/moved.txt');
   assert.deepEqual(changedFiles(base, cwd).sort(), ['docs/moved.txt', properties], 'both names of the moved file');
-  assert.deepEqual(chosen(base), FILTERED);
+  assert.deepEqual(chosen(base), SERVER_JOBS);
   const unknown = edit('нова-папка/файл.txt');
   assert.deepEqual(changedFiles(unknown, cwd), ['нова-папка/файл.txt']);
   assert.deepEqual(chosen(unknown), FILTERED);
@@ -360,7 +362,7 @@ test('the thesis job builds for a Cyrillic name and for a file moved out of thes
 });
 
 test('outside a pull request every job runs', () => {
-  assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, e2e: true, mutation: true });
+  assert.deepEqual(ALL, { backend: true, container: true, monitoring: true, e2e: true, 'ui-speed': true, mutation: true });
 });
 
 // #578: e2e starts the stack of all modules with tools/e2e/stack.mjs and walks through the client.
@@ -394,6 +396,93 @@ test('main, manual runs and an empty list of files run every filtered job, the b
   }
   assert.deepEqual(chosenFor('pull_request', []), ALL, 'an empty list of files');
   assert.equal(chosenFor('pull_request', ['docs/spec.md']).e2e, false, 'a document in a pull request');
+});
+
+// #961: ui-speed builds the client from frontend/ and the two contracts and answers every call itself; frontend follows backend.
+test('documents and agent tools leave out ui-speed and backend, and with it frontend (#961)', () => {
+  const paperwork = [
+    'docs/spec.md', 'docs/quality/Q005-ui-speed.md', 'thesis/chapters/5.4-results.md', 'site/src/index.astro', 'agents/roles/tester.md',
+    'tools/orchestrator/decide.mjs', '.github/workflows/agent.yml', 'README.md', 'CHANGELOG.md',
+  ];
+  for (const files of [...paperwork.map((file) => [file]), paperwork]) {
+    const { backend, 'ui-speed': uiSpeed } = choose(files);
+    assert.deepEqual({ backend, uiSpeed }, { backend: false, uiSpeed: false }, files.join(', '));
+  }
+});
+
+const SERVER_FILES = [
+  ...['api', 'render', 'requests', 'app', 'export', 'auth', 'it'].map((name) => `timetable-${name}/src/main/java/A.java`),
+  'timetable-app/pom.xml', 'timetable-app/src/main/resources/application.properties', 'pom.xml', 'mvnw', 'mvnw.cmd',
+  '.mvn/wrapper/maven-wrapper.properties', 'keycloak/realm/timetable-realm.json', 'data/ai-sit.json', 'compose.yaml', 'compose.ci.yaml',
+  'scripts/smoke.ps1', 'monitoring/prometheus/prometheus.yml', 'deploy/compose.server.yaml', 'tools/e2e/stack.mjs',
+];
+
+test('server code, its data and its configuration leave ui-speed out (#961)', () => {
+  for (const file of SERVER_FILES) assert.equal(choose([file])['ui-speed'], false, file);
+  assert.equal(choose(SERVER_FILES)['ui-speed'], false, 'all of them together');
+});
+
+test('one file that the client is built from, or an unknown one, is enough to run ui-speed (#961)', () => {
+  const inputs = [
+    'frontend/src/App.tsx', 'frontend/e2e/q005-speed.spec.ts', 'frontend/package-lock.json', 'tools/ci/paths.mjs',
+    'timetable-api/src/main/openapi/openapi.yaml', 'timetable-auth/src/main/openapi/auth.yaml', '.nvmrc',
+    '.github/workflows/ci.yml', 'new-folder/file.txt',
+  ];
+  for (const file of inputs) {
+    for (const files of [[file], ['docs/spec.md', file, 'tools/orchestrator/decide.mjs'], [...SERVER_FILES, file, 'docs/spec.md']]) {
+      const { backend, 'ui-speed': uiSpeed } = choose(files);
+      assert.deepEqual({ backend, uiSpeed }, { backend: true, uiSpeed: true }, files.join(', '));
+    }
+  }
+});
+
+test('main, manual runs and an empty list of files choose ui-speed and backend, and with it frontend (#961)', () => {
+  const both = (event, files) => {
+    const { backend, 'ui-speed': uiSpeed } = chosenFor(event, files);
+    return backend && uiSpeed;
+  };
+  for (const event of ['push', 'workflow_dispatch']) {
+    for (const files of [[], ['docs/spec.md']]) assert.equal(both(event, files), true, `${event} ${files}`);
+  }
+  assert.equal(both('pull_request', []), true, 'an empty list of files');
+  assert.equal(both('pull_request', ['docs/spec.md']), false, 'a document in a pull request');
+});
+
+test('every file of the repository that starts ui-speed starts backend, so no change of the client misses frontend (#961)', () => {
+  const root = new URL('../../', import.meta.url).pathname;
+  const files = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }).stdout.split('\0').filter(Boolean);
+  const starting = files.filter((file) => choose([file])['ui-speed']);
+  assert.ok(files.length > 500 && starting.includes('frontend/package.json'), 'the files of the repository were listed');
+  assert.deepEqual(starting.filter((file) => !choose([file]).backend), []);
+});
+
+/** What is wrong with the connection of the two client jobs in the text of ci.yml. */
+function clientJobGaps(yaml) {
+  const jobs = yaml.split(/^jobs:\n/m)[1].split(/^ {2}(?=[\w-]+:\n)/m);
+  const block = (name) => (jobs.find((job) => job.startsWith(`${name}:\n`)) ?? '').split('\n');
+  return Object.entries({ frontend: 'backend', 'ui-speed': 'ui-speed' }).flatMap(([name, choice]) => [
+    ...(block('changes').includes(`      ${name}: \${{ steps.choose.outputs.${choice} }}`) ? [] : [`${name}: output`]),
+    ...(block(name).includes('    needs: changes') ? [] : [`${name}: needs`]),
+    ...(block(name).includes(`    if: needs.changes.outputs.${name} == 'true'`) ? [] : [`${name}: if`]),
+    ...(/^ {4}needs: \[(.*)\]$/m.exec(block('ci-ok').join('\n'))?.[1].split(', ').includes(name) ? [] : [`${name}: ci-ok`]),
+  ]);
+}
+
+test('ci.yml connects frontend to the choice of backend and ui-speed to its own, and ci-ok waits for both (#961)', () => {
+  const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.deepEqual(clientJobGaps(ci), []);
+  const broken = (from, to) => {
+    assert.ok(ci.includes(from), from);
+    return clientJobGaps(ci.replace(from, to));
+  };
+  assert.deepEqual(broken('frontend: ${{ steps.choose.outputs.backend }}', 'frontend: ${{ steps.choose.outputs.ui-speed }}'), ['frontend: output']);
+  for (const name of ['frontend', 'ui-speed']) {
+    const condition = `    if: needs.changes.outputs.${name} == 'true'\n`;
+    assert.deepEqual(broken(condition, ''), [`${name}: if`]);
+    assert.deepEqual(broken(condition, "    if: needs.changes.outputs.e2e == 'true'\n"), [`${name}: if`]);
+    assert.deepEqual(broken(`    needs: changes\n${condition}`, condition), [`${name}: needs`]);
+    assert.deepEqual(broken(` ${name}, `, ' '), [`${name}: ci-ok`]);
+  }
 });
 
 const ok = { result: 'success' };
@@ -447,6 +536,21 @@ test('the gate accepts skipped browser tests only when changes succeeded and lef
   assert.ok(gate({ e2e: skipped }).includes('e2e: skipped without being left out on purpose'), 'without the changes job');
   for (const result of ['failure', 'cancelled']) {
     for (const e2e of ['true', 'false']) assert.deepEqual(gate({ changes: changes({ e2e }), e2e: { result } }), [`e2e: ${result}`]);
+  }
+});
+
+test('the gate accepts a skipped frontend or ui-speed only when changes succeeded and left it out (#961)', () => {
+  const skipped = { result: 'skipped' };
+  for (const job of ['frontend', 'ui-speed']) {
+    const unexplained = `${job}: skipped without being left out on purpose`;
+    assert.deepEqual(gate({ changes: changes({ [job]: 'false' }), [job]: skipped }), []);
+    assert.deepEqual(gate({ changes: changes({ [job]: 'true' }), [job]: ok }), []);
+    assert.deepEqual(gate({ changes: changes({ [job]: 'true' }), [job]: skipped }), [unexplained]);
+    assert.deepEqual(gate({ changes: changes({}), [job]: skipped }), [unexplained], 'changes said nothing about it');
+    assert.ok(gate({ changes: { result: 'failure', outputs: { [job]: 'false' } }, [job]: skipped }).includes(unexplained));
+    for (const result of ['failure', 'cancelled']) {
+      for (const chosen of ['true', 'false']) assert.deepEqual(gate({ changes: changes({ [job]: chosen }), [job]: { result } }), [`${job}: ${result}`]);
+    }
   }
 });
 
@@ -1001,6 +1105,7 @@ test('every job that the changes job may leave out has an output of that job of 
     if (job !== 'mutation-shard') assert.equal(output, job, `${job} is left out by the output of another job`);
   }
   assert.match(outputs, /backend-services: \$\{\{ steps\.choose\.outputs\.backend \}\}/, 'backend-services runs exactly when backend runs');
+  assert.match(outputs, /^ {6}frontend: \$\{\{ steps\.choose\.outputs\.backend \}\}$/m, 'frontend runs exactly when backend runs (#961)');
 });
 
 /** The names of FILTERED that a workflow does not connect: no output of `changes`, or no job that waits for it and reads it. */

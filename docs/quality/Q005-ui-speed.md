@@ -19,7 +19,8 @@ characteristic: Performance efficiency
 
 Rendering all 182 sheets took about 1 s in tests (2026-12-13).
 
-Checked on every pull request by the CI job `ui-speed` (#50): `frontend/e2e/q005-speed.spec.ts` opens the
+Checked on every pull request that can change the client (#961), and on `main`, by the CI job `ui-speed` (#50):
+`frontend/e2e/q005-speed.spec.ts` opens the
 built client in Chromium with a fixed answer of 182 sheets (`frontend/e2e/fixtures/sheets.ts`, 60 classes
 each, 10 920 in all; no server, no solver) and measures from the end of the `/sheets` response to the first
 animation frame in which the tenth sheet has a size. After one warm-up it measures 10 page loads; the build
