@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:16:06.753Z",
+  "at": "2026-12-30T01:19:43.809Z",
   "limit": null,
   "tickets": [
     {
@@ -205,13 +205,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #936",
-      "also": [
-        "PR #936 is being changed"
-      ],
-      "state": "[\"running\",null,null,936,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-30T01:01:37.900Z"
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
+      "also": [],
+      "state": "[\"next\",null,null,936,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T01:19:43.809Z"
     },
     {
       "issue": 903,
