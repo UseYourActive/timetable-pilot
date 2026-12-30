@@ -3,7 +3,8 @@ package bg.tuvarna.timetable.exams.entity;
 import java.util.List;
 
 /**
- * The score impact of one exam rule, a violation or a met wish, for explaining an exam schedule (F15).
+ * The score impact of one exam rule, a violation or a met wish, for explaining an exam schedule
+ * (F15).
  *
  * @param rule the rule
  * @param hard true for hard rules

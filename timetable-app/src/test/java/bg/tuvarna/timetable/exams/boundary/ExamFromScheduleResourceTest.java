@@ -213,7 +213,10 @@ class ExamFromScheduleResourceTest {
     assertScoreIsExplained(id);
   }
 
-  /** The score is the sum of the entries of the explanation, and a preview starts from the same score. */
+  /**
+   * The score is the sum of the entries of the explanation, and a preview starts from the same
+   * score.
+   */
   private static void assertScoreIsExplained(UUID id) {
     String score = (String) status(id).get("score");
     List<String> parts =
