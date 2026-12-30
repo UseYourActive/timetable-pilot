@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:23:20.129Z",
+  "at": "2026-12-30T01:27:16.838Z",
   "limit": null,
   "tickets": [
     {
@@ -168,12 +168,12 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #938",
+      "reason": "running: code-reviewer on PR #938",
       "also": [
         "PR #938 is being changed"
       ],
-      "state": "[\"running\",null,null,938,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-30T01:22:29.062Z"
+      "state": "[\"running\",null,null,938,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T01:27:16.838Z"
     },
     {
       "issue": 897,
@@ -196,13 +196,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "running",
-      "reason": "running: thesis-reviewer on PR #936",
-      "also": [
-        "PR #936 is being changed"
-      ],
-      "state": "[\"running\",null,null,936,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-30T01:20:41.914Z"
+      "kind": "next",
+      "reason": "next: solver-engineer starts for requested changes",
+      "also": [],
+      "state": "[\"next\",null,null,936,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-30T01:27:16.838Z"
     },
     {
       "issue": 903,
