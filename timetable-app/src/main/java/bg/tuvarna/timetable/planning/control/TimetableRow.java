@@ -83,6 +83,10 @@ class TimetableRow {
   @Column(name = "moved_count")
   @Nullable Integer movedCount;
 
+  /** The published timetable that publishing this one cancelled (#894). */
+  @Column(name = "replaced_timetable_id")
+  @Nullable UUID replacedTimetableId;
+
   /** For Hibernate. */
   protected TimetableRow() {}
 
@@ -100,6 +104,7 @@ class TimetableRow {
     this.error = run.error();
     this.sourceTimetableId = run.sourceTimetableId();
     this.movedCount = run.moved();
+    this.replacedTimetableId = run.replacedTimetableId();
     setPublication(run.publication());
   }
 
@@ -132,7 +137,8 @@ class TimetableRow {
             cancelledBy,
             version,
             sourceTimetableId,
-            movedCount)
+            movedCount,
+            replacedTimetableId)
         .toRun();
   }
 }

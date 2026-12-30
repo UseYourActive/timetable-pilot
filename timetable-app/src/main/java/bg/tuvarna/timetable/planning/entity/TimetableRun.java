@@ -21,6 +21,8 @@ import org.jspecify.annotations.Nullable;
  * @param version grows with every change saved by hand; 0 as the solver left it
  * @param sourceTimetableId the timetable a re-solve started from; empty for a fresh run
  * @param moved classes a solved re-solve moved away from its source; empty otherwise
+ * @param replacedTimetableId the published timetable of the dataset that publishing this one
+ *     cancelled; empty when there was none
  */
 public record TimetableRun(
     UUID id,
@@ -36,7 +38,8 @@ public record TimetableRun(
     @Nullable PublicationState publication,
     int version,
     @Nullable UUID sourceTimetableId,
-    @Nullable Integer moved) {
+    @Nullable Integer moved,
+    @Nullable UUID replacedTimetableId) {
 
   /** A fresh run, not started from another timetable. */
   public TimetableRun(
@@ -65,6 +68,7 @@ public record TimetableRun(
         error,
         publication,
         version,
+        null,
         null,
         null);
   }
@@ -160,7 +164,8 @@ public record TimetableRun(
         next,
         version,
         sourceTimetableId,
-        moved);
+        moved,
+        replacedTimetableId);
   }
 
   /** The same run with a newer score while it is solving. */
@@ -179,7 +184,8 @@ public record TimetableRun(
         publication,
         version,
         sourceTimetableId,
-        moved);
+        moved,
+        replacedTimetableId);
   }
 
   /** The same run, started from another timetable. */
@@ -198,6 +204,27 @@ public record TimetableRun(
         publication,
         version,
         source,
-        moved);
+        moved,
+        replacedTimetableId);
+  }
+
+  /** The same run, published in place of another timetable, or of none. */
+  public TimetableRun replacing(@Nullable UUID replaced) {
+    return new TimetableRun(
+        id,
+        datasetId,
+        status,
+        createdAt,
+        finishedAt,
+        timeLimitSeconds,
+        lessonCount,
+        unassigned,
+        score,
+        error,
+        publication,
+        version,
+        sourceTimetableId,
+        moved,
+        replaced);
   }
 }

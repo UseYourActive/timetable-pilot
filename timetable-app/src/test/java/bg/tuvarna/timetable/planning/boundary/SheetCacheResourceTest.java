@@ -160,6 +160,49 @@ class SheetCacheResourceTest {
     assertThat(built()).isEqualTo(before + 1);
   }
 
+  @Test
+  @TestSecurity(user = "maria", roles = "staff")
+  void ten_reads_after_a_publish_that_replaced_another_build_once() throws Exception {
+    UUID older = solved(oneClassElsewhere());
+    UUID newer = solved(placed);
+    service.publish(older);
+    service.publish(newer);
+    double before = built();
+
+    for (int i = 0; i < 10; i++) {
+      String path = i % 2 == 0 ? "/sheets" : "/room-sheets";
+      List<Object> moved =
+          given()
+              .get(url(newer) + path)
+              .then()
+              .statusCode(200)
+              .extract()
+              .jsonPath()
+              .getList("entries.flatten().findAll { it.earlier != null }.lessonId");
+      assertThat(moved).isNotEmpty();
+    }
+
+    assertThat(built()).isEqualTo(before + 1);
+  }
+
+  /** The placed classes, the first one in the last of its start times. */
+  private String oneClassElsewhere() throws Exception {
+    List<Assignment> assignments =
+        new ArrayList<>(List.of(mapper.readValue(placed, Assignment[].class)));
+    Assignment first = assignments.getFirst();
+    Lesson lesson =
+        service.solution(solved("[]")).orElseThrow().getLessons().stream()
+            .filter(candidate -> candidate.getId().equals(first.lessonId()))
+            .findFirst()
+            .orElseThrow();
+    Timeslot slot = lesson.getCandidateTimeslots().getLast();
+    assignments.set(
+        0,
+        new Assignment(
+            first.lessonId(), slot.day(), slot.startHour(), first.roomId(), false, slot.date()));
+    return mapper.writeValueAsString(assignments);
+  }
+
   // ------------------------------------------------------------------ same answers
 
   @Test

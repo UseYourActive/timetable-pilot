@@ -33,8 +33,11 @@ import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -293,6 +296,49 @@ class StudentsResourceTest {
     assertThat(storedNumbers()).containsExactly("90000054");
   }
 
+  @Test
+  void a_class_that_moved_since_the_previous_timetable_has_its_earlier_place() {
+    importStudents(csv(line("90000061", groupB, groupB.label())));
+    UUID older = solved(true);
+    UUID newer = solved(false);
+    service.publish(older);
+    assertThat(earlier("90000061")).isEmpty();
+
+    service.publish(newer);
+
+    Map<String, Object> found = earlier("90000061");
+    Map<String, Object> before =
+        given()
+            .queryParam("against", older.toString())
+            .get("/api/timetables/" + newer + "/changes")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath()
+            .<Map<String, Object>>getList("lines")
+            .stream()
+            .filter(line -> "MOVED".equals(line.get("kind")))
+            .collect(Collectors.toMap(line -> (String) line.get("lessonId"), l -> l.get("before")));
+    assertThat(found).isNotEmpty();
+    assertThat(before).containsAllEntriesOf(found);
+  }
+
+  /** The earlier places in the timetable found by number, by class. */
+  private static Map<String, Object> earlier(String number) {
+    Map<String, Object> places = new HashMap<>();
+    given()
+        .get("/api/students/" + number + "/timetable")
+        .then()
+        .statusCode(200)
+        .extract()
+        .jsonPath()
+        .<Map<String, Object>>getList("sheets.entries.flatten()")
+        .stream()
+        .filter(entry -> entry.containsKey("earlier"))
+        .forEach(entry -> places.put((String) entry.get("lessonId"), entry.get("earlier")));
+    return places;
+  }
+
   private static List<String> numbers(int first, int count) {
     return IntStream.range(first, first + count).mapToObj(String::valueOf).toList();
   }
@@ -317,12 +363,16 @@ class StudentsResourceTest {
         .getResultList();
   }
 
-  /** Every class at its first start time and room: a timetable without classes has no sheets. */
-  private String placed(UUID id) {
+  /**
+   * Every class at its first (or last) start time and its first room: a timetable without classes
+   * has no sheets.
+   */
+  private String placed(UUID id, boolean last) {
     List<Assignment> assignments =
         service.solution(id).orElseThrow().getLessons().stream()
             .map(lesson -> {
-              Timeslot slot = lesson.getCandidateTimeslots().getFirst();
+              List<Timeslot> slots = lesson.getCandidateTimeslots();
+              Timeslot slot = last ? slots.getLast() : slots.getFirst();
               return new Assignment(
                   lesson.getId(),
                   slot.day(),
@@ -340,6 +390,10 @@ class StudentsResourceTest {
   }
 
   private UUID solved() {
+    return solved(false);
+  }
+
+  private UUID solved(boolean last) {
     UUID id = UUID.randomUUID();
     TimetableRun run =
         new TimetableRun(
@@ -355,7 +409,12 @@ class StudentsResourceTest {
             null);
     store.create(run);
     store.finish(
-        id, RunStatus.SOLVED, run.createdAt().plusSeconds(1), "0hard/0soft", placed(id), null);
+        id,
+        RunStatus.SOLVED,
+        run.createdAt().plusSeconds(1),
+        "0hard/0soft",
+        placed(id, last),
+        null);
     return id;
   }
 }

@@ -58,4 +58,4 @@ works for both.
 - Bad: when the data gives a teacher more part-time sessions than free blocks, clashes are
   unavoidable; `PartTimeCapacity` lists such teachers as the cause of the teacher-conflict and
   teacher-unavailable violations (sample: two teachers, -6 hard after 60 s, Q001).
-- Neutral: R7 (no lectures-only day) and R17 (no day with a single class, #881) are left to the weekly timetable.
+- Neutral: R7 (no lectures-only day), R17 (no day with a single class, #881) and R18 (no 7:15 start after an evening until 19:00 or later, #882) are left to the weekly timetable.

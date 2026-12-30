@@ -2428,6 +2428,10 @@ components:
         moved:
           type: integer
           description: Classes a solved re-solve moved away from its source; absent otherwise
+        replacedTimetableId:
+          type: string
+          format: uuid
+          description: The timetable of the same dataset that was published until this one was; absent when there was none
         publication:
           $ref: '#/components/schemas/Publication'
         publishedAt:
@@ -2475,7 +2479,7 @@ components:
           example: lectures-only-day
         specRule:
           type: string
-          description: The rule of the spec it implements (R1-R17 weekly, E2-E16 exams)
+          description: The rule of the spec it implements (R1-R18 weekly, E2-E16 exams)
           example: R7
         description:
           type: string
@@ -3148,6 +3152,8 @@ components:
           items:
             type: string
             format: date
+        earlier:
+          $ref: '#/components/schemas/ChangePlace'
     SheetDay:
       type: object
       required: [day, label, rows]

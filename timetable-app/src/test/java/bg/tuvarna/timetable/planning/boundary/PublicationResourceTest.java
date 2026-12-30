@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
@@ -154,6 +155,51 @@ class PublicationResourceTest {
         .body("publication", equalTo("CANCELLED"))
         .body("cancelledBy", equalTo("maria"));
     given().get(url(newer)).then().body("publication", equalTo("PUBLISHED"));
+  }
+
+  @Test
+  void the_answers_name_the_timetable_that_a_publish_replaced() {
+    UUID first = solved();
+    UUID second = solved();
+    given().get(url(first)).then().body("$", not(hasKey("replacedTimetableId")));
+    given()
+        .post(url(first) + "/publish")
+        .then()
+        .statusCode(200)
+        .body("$", not(hasKey("replacedTimetableId")));
+    given().get(url(first)).then().body("$", not(hasKey("replacedTimetableId")));
+
+    given()
+        .post(url(second) + "/publish")
+        .then()
+        .statusCode(200)
+        .body("replacedTimetableId", equalTo(first.toString()));
+    given().get(url(second)).then().body("replacedTimetableId", equalTo(first.toString()));
+    given()
+        .get("/api/timetables")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == '" + second + "' }.replacedTimetableId", equalTo(first.toString()));
+
+    // A refused publish changes neither the draft's answer nor the published one.
+    given().post(url(first) + "/publish").then().statusCode(409);
+    given().get(url(first)).then().body("$", not(hasKey("replacedTimetableId")));
+    given().get(url(second)).then().body("publication", equalTo("PUBLISHED"));
+  }
+
+  @Test
+  void a_timetable_of_another_dataset_is_not_replaced() {
+    UUID elsewhere = solved();
+    given().post(url(elsewhere) + "/publish").then().statusCode(200);
+    dataset();
+    UUID here = solved();
+
+    given()
+        .post(url(here) + "/publish")
+        .then()
+        .statusCode(200)
+        .body("$", not(hasKey("replacedTimetableId")));
+    given().get(url(elsewhere)).then().body("publication", equalTo("PUBLISHED"));
   }
 
   /** Two drafts of one dataset, published at the same moment (#537). */

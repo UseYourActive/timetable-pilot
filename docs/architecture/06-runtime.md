@@ -45,7 +45,9 @@ visitors). They then ask `SheetCache` for the unfiltered sheets of the run and o
 2. Otherwise the cache answers from memory when its entry was built for the same version, status and publication state.
 3. A missing or outdated entry is built once: the problem of the dataset with the stored assignments applied,
    without a score calculation (`TimetableService.assignments`), then `SheetBuilder` and `RoomSheets`, and the dates on which
-   classes are not held (`CancelledDates`). Parallel requests for it wait for
+   classes are not held (`CancelledDates`). For a published run that replaced another one the build also reads the
+   assignments of that one, compares the two (`TimetableChanges.compare`) and puts the earlier place on the entries of the
+   moved classes (`EarlierPlaces`, #894); reading from memory compares nothing. Parallel requests for it wait for
    that one build. Each build raises `timetable_sheets_built_total`.
 4. Publishing and cancelling drop the entry; saving the first teaching day, the part-time period or the academic calendar
    fires `SettingsChanged` when a value changes and drops all entries after the commit; a corrected, closed or reopened
