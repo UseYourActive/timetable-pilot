@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T03:28:19.822Z",
+  "at": "2026-12-30T03:29:04.789Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
-      "kind": "pr",
-      "reason": "PR #941 waits for its checks",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to repair failed checks",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,941,null,null,null,null,null]",
-      "since": "2026-12-30T03:23:18.348Z"
+      "state": "[\"next\",null,null,941,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-30T03:29:04.789Z"
     },
     {
       "issue": 892,
@@ -168,19 +168,19 @@
       "issue": 897,
       "title": "Генериране: a field „Започни от“ that continues from the timetable of an older import, with the count of recognised classes",
       "kind": "pr",
-      "reason": "PR #943 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #943 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,943,null,null,null,null,null]",
-      "since": "2026-12-30T03:28:19.822Z"
+      "state": "[\"pr\",\"checks\",null,943,null,null,null,null,null]",
+      "since": "2026-12-30T03:29:04.789Z"
     },
     {
       "issue": 903,
       "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
-      "kind": "running",
-      "reason": "running: backend-developer",
+      "kind": "pr",
+      "reason": "PR #944 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T03:12:35.377Z"
+      "state": "[\"pr\",\"checks\",null,944,null,null,null,null,null]",
+      "since": "2026-12-30T03:29:04.789Z"
     },
     {
       "issue": 904,
