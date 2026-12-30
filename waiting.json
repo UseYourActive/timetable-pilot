@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T19:31:39.702Z",
+  "at": "2026-12-30T19:32:28.780Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,13 @@
     {
       "issue": 952,
       "title": "Изпити: the field „Започни от“ and the line „Преместени изпити“",
-      "kind": "next",
-      "reason": "next: frontend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,990,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-30T19:31:39.702Z"
+      "kind": "running",
+      "reason": "running: frontend-developer on PR #990",
+      "also": [
+        "PR #990 is being changed"
+      ],
+      "state": "[\"running\",null,null,990,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-30T19:32:28.780Z"
     }
   ]
 }
