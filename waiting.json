@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T11:26:33.987Z",
+  "at": "2026-12-30T11:27:33.333Z",
   "limit": null,
   "tickets": [
     {
@@ -154,6 +154,24 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T21:46:17.145Z"
+    },
+    {
+      "issue": 948,
+      "title": "Start a new exam run from an existing schedule, so one closed day does not move the whole session",
+      "kind": "next",
+      "reason": "next: idea-judge starts for the idea judge",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"idea-judge\",\"run\"]",
+      "since": "2026-12-30T11:27:33.333Z"
+    },
+    {
+      "issue": 949,
+      "title": "Download an exam schedule as HTML in the official layout (F12)",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T11:27:33.333Z"
     }
   ]
 }
