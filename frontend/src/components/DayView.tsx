@@ -1,6 +1,8 @@
 import { Box, List, ListItem, ListItemText, Typography } from '@mui/material';
 import { memo, useMemo } from 'react';
 import type { Sheet, SheetEntry, TimeGrid } from '../api/client';
+import { earlierText } from '../lib/earlierPlace';
+import { hoursOf } from '../lib/format';
 import { cancelledText, datedLabel, holidayText, isPartTime, runsIn, type TeachingWeek } from '../lib/teachingWeek';
 import { ClassDetails } from './ClassDetails';
 
@@ -33,11 +35,6 @@ export function classTime(entry: SheetEntry, hours: TimeGrid['hours']): string {
   const first = hours.find((h) => h.index === entry.startHour);
   const last = hours.find((h) => h.index === entry.startHour + entry.hours - 1);
   return first && last ? `${first.start} – ${last.end}` : `${entry.startHour} час`;
-}
-
-/** The hours of the weekly or of the part-time grid (R9). */
-export function hoursOf(grid: TimeGrid, partTime: boolean): TimeGrid['hours'] {
-  return partTime && grid.partTimeHours?.length ? grid.partTimeHours : grid.hours;
 }
 
 /**
@@ -73,6 +70,7 @@ export const DayView = memo(function DayView({ sheet, grid, week }: { sheet: She
                     secondary={
                       <ClassDetails
                         cancelled={cancelledText(entry, partTime ? undefined : week)}
+                        earlier={earlierText(entry, grid)}
                         details={[
                           entry.room && `зала ${entry.room}`,
                           entry.teacher,

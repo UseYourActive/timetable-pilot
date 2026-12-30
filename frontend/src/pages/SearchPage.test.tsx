@@ -974,6 +974,103 @@ describe('SearchPage', () => {
     });
   });
 
+  describe('when it was published and what moved (#895)', () => {
+    const run: TimetableStatus = { ...published, publishedAt: '2026-10-12T10:00:00Z', replacedTimetableId: '33333333-3333-3333-3333-333333333333' };
+    const [lesson] = sheet.entries;
+    const earlier = { day: 'FRIDAY', startHour: 3, room: '202 ТВ' };
+    /** One sheet per list of ids; those that start with "m" have moved. */
+    const sheetsOf = (...lessons: string[][]): Sheet[] =>
+      lessons.map((ids, i) => ({
+        ...sheet,
+        key: `s${i}`,
+        entries: ids.map((lessonId) => ({ ...lesson, lessonId, weekNumbers: [1], ...(lessonId.startsWith('m') && { earlier }) })),
+      }));
+    const line = () => screen.queryByText(/^Публикуван на/);
+    const COMPARED = 'спрямо предишния публикуван разпис.';
+    async function search(address: string, sheets: Sheet[], runs = [run]) {
+      globalThis.history.replaceState(null, '', address);
+      serve(sheets);
+      render(<SearchPage runs={runs} grid={DEFAULT_GRID} />);
+      return screen.findByRole('status');
+    }
+
+    it('counts a class of two sheets once, directly below the count of the sheets', async () => {
+      const count = await search('/?course=2#search', sheetsOf(['m1', 'same'], ['m1', 'm2']));
+      expect(count).toHaveTextContent('Намерени са 2 разписа.');
+      expect(line()).toHaveTextContent(`Публикуван на 12.10.2026 г. 2 преместени занятия ${COMPARED}`);
+      expect(count.nextElementSibling).toBe(line());
+      expect(screen.getAllByText(/променено: беше петък, 9:15, зала 202 ТВ/).length).toBeGreaterThan(0);
+    });
+
+    it('writes one class in the singular', async () => {
+      await search('/?course=2#search', sheetsOf(['m1']));
+      expect(line()).toHaveTextContent(`Публикуван на 12.10.2026 г. 1 преместено занятие ${COMPARED}`);
+    });
+
+    it('says that none of the classes found has moved', async () => {
+      await search('/?course=2#search', sheetsOf(['same']));
+      expect(line()).toHaveTextContent(`Публикуван на 12.10.2026 г. Няма преместени занятия ${COMPARED}`);
+      expect(screen.queryByText(/Няма промени/)).not.toBeInTheDocument();
+    });
+
+    it('shows only the date when there is nothing to compare with', async () => {
+      await search('/?course=2#search', sheetsOf(['same']), [{ ...run, replacedTimetableId: undefined }]);
+      expect(line()?.textContent).toBe('Публикуван на 12.10.2026 г.');
+    });
+
+    it('counts the sheets behind „Покажи още“, and the same in every week and in the whole term', async () => {
+      server.routes.set('GET /api/term', () => json({ termStartDate: '2026-09-14', teachingWeeks: 15, nonTeachingDays: [] }));
+      await search('/?course=2#search', sheetsOf(...Array.from({ length: 12 }, (_, i) => [`m${i}`])));
+      const text = `Публикуван на 12.10.2026 г. 12 преместени занятия ${COMPARED}`;
+      expect(line()).toHaveTextContent(text);
+      const [back, next] = ['Предишна седмица', 'Следваща седмица'].map((name) => screen.getByRole<HTMLButtonElement>('button', { name }));
+      fireEvent.click(back.disabled ? next : back);
+      expect(line()).toHaveTextContent(text);
+      fireEvent.click(screen.getByRole('switch', { name: 'Цял семестър' }));
+      expect(line()).toHaveTextContent(text);
+      fireEvent.click(screen.getByRole('button', { name: /Покажи още/ }));
+      expect(line()).toHaveTextContent(text);
+    });
+
+    it('stands above the week of a chosen teacher, once', async () => {
+      await search('/?teacher=t1#search', sheetsOf(['m1']));
+      expect(screen.getAllByText(/^Публикуван на/)).toHaveLength(1);
+      expect(line()?.nextElementSibling).toBe(screen.getByRole('region', { name: 'Седмицата на преподавателя' }));
+    });
+
+    it('is not shown without sheets', async () => {
+      globalThis.history.replaceState(null, '', '/?course=2#search');
+      serve([]);
+      render(<SearchPage runs={[run]} grid={DEFAULT_GRID} />);
+      expect(await screen.findByText(NOT_FOUND_FILTERS)).toBeInTheDocument();
+      expect(line()).not.toBeInTheDocument();
+    });
+
+    describe('after a lookup by faculty number', () => {
+      const OTHER = '44444444-4444-4444-4444-444444444444';
+      async function lookUp(runs: TimetableStatus[]) {
+        serve();
+        server.routes.set('GET /api/students/21621234/timetable', () => json({ timetableId: OTHER, subgroup: 'а', sheets: sheetsOf(['m1', 'same']) }));
+        render(<SearchPage runs={runs} grid={DEFAULT_GRID} />);
+        fireEvent.change(screen.getByLabelText('Факултетен номер'), { target: { value: '21621234' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Покажи разписа' }));
+        const count = await screen.findByRole('status');
+        await waitFor(() => expect(count).toHaveFocus());
+      }
+
+      it('belongs to the timetable of the student, and the focus stays on the count', async () => {
+        await lookUp([run, { ...run, id: OTHER, publishedAt: '2026-09-20T10:00:00Z' }]);
+        expect(line()).toHaveTextContent(`Публикуван на 20.09.2026 г. 1 преместено занятие ${COMPARED}`);
+      });
+
+      it('is left out when that timetable is not in the list, and the class keeps its text', async () => {
+        await lookUp([run]);
+        expect(line()).not.toBeInTheDocument();
+        expect(screen.getByText(/променено: беше петък/)).toBeInTheDocument();
+      });
+    });
+  });
+
   describe('the note about the departments of the data (#498)', () => {
     const SIT = 'Софтуерни и интернет технологии';
     const filters = `/api/timetables/${RUN}/filters`;

@@ -171,3 +171,30 @@ describe('DayView with a class that is not held on a date (#888)', () => {
     expect(screen.queryByText(/Отпада/)).not.toBeInTheDocument();
   });
 });
+
+describe('DayView with a moved class (#895)', () => {
+  const weekly = {
+    ...partTime,
+    entries: [
+      entry({ lessonId: 'moved', subject: 'Логика', weekNumbers: [1], cancelledDates: ['2026-09-14'], earlier: { day: 'TUESDAY', startHour: 3, room: '202 ТВ' } }),
+      entry({ lessonId: 'same', subject: 'Химия', startHour: 3, weekNumbers: [1] }),
+    ],
+    days: [{ day: 'MONDAY', label: 'понеделник', rows: [] }],
+  } as unknown as Sheet;
+  const item = (subject: RegExp) => screen.getByText(subject).closest('li')!;
+
+  it.each([
+    ['one week', { number: 1, dates: { MONDAY: '2026-09-14' }, holidays: {} }],
+    ['the whole term', undefined],
+  ])('says in %s where it was, below the text of a date on which it is not held', (_, week) => {
+    render(<DayView sheet={weekly} grid={DEFAULT_GRID} week={week} />);
+    expect(item(/Логика/)).toHaveTextContent('(л.у.)Отпада на 14.09 променено: беше вторник, 9:15, зала 202 ТВ зала 301 Е');
+    expect(item(/Химия/)).not.toHaveTextContent('променено');
+  });
+
+  it('gives a part-time class its earlier date and the hour of the part-time grid', () => {
+    const earlier = { day: 'MONDAY', date: '2026-08-31', startHour: 7, room: '202 ТВ' };
+    render(<DayView sheet={{ ...partTime, entries: [{ ...partTime.entries[0], earlier }] }} grid={DEFAULT_GRID} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('променено: беше 31.08.2026 г., 13:15, зала 202 ТВ');
+  });
+});
