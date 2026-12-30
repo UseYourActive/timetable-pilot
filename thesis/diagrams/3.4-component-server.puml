@@ -3,8 +3,8 @@
 ' латиница: datasets planning settings exams students export TimetableService DatasetService SettingsStore SheetBuilder PlanningConstraint
 !include style.iuml
 skinparam componentStyle uml2
-skinparam ranksep 40
-skinparam nodesep 15
+skinparam ranksep 90
+skinparam nodesep 25
 left to right direction
 
 component "datasets\n(входни данни)" as D
@@ -22,6 +22,8 @@ interface "SheetBuilder            " as XI
 
 E --( PC
 E --( DI
+E --( PI
+E --( SI
 St --( PI
 P - PC
 P - PI
