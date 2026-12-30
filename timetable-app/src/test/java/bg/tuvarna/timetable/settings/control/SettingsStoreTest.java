@@ -3,6 +3,7 @@ package bg.tuvarna.timetable.settings.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bg.tuvarna.timetable.commons.control.SaveLock;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.settings.entity.AcademicCalendar;
 import bg.tuvarna.timetable.settings.entity.NonTeachingDay;
@@ -28,6 +29,7 @@ class SettingsStoreTest {
   @Inject SettingsStore store;
   @Inject AppSettingRepository settings;
   @Inject CalendarStore calendar;
+  @Inject SaveLock lock;
 
   @AfterEach
   void forget_the_saved_date() {
@@ -132,24 +134,33 @@ class SettingsStoreTest {
     assertThat(store.partTimePeriod().end()).isEqualTo(LocalDate.parse("2028-01-12"));
   }
 
-  /** The start of one save with the end of another is no period, and answered 400 (#772). */
+  /**
+   * The start of one save with the end of another is no period, and answered 400 (#772). The store
+   * has no observers here: they write an event for every timetable that earlier classes left in the
+   * database, 600 times (#964). Made by hand, it has no transactions of its own either.
+   */
   @Test
   void a_period_read_during_saves_is_never_a_mix_of_two() throws Exception {
     LocalDate septemberStart = LocalDate.parse("2026-08-31");
     LocalDate septemberEnd = LocalDate.parse("2026-09-19");
     LocalDate januaryStart = LocalDate.parse("2027-01-11");
     LocalDate januaryEnd = LocalDate.parse("2027-01-30");
-    store.savePartTimePeriod(septemberStart, septemberEnd);
+    SettingsStore quiet =
+        new SettingsStore(
+            settings, calendar, lock, null, septemberStart, septemberStart, septemberEnd);
+    Runnable saveJanuary = () -> quiet.savePartTimePeriod(januaryStart, januaryEnd);
+    Runnable saveSeptember = () -> quiet.savePartTimePeriod(septemberStart, septemberEnd);
+    QuarkusTransaction.requiringNew().run(saveSeptember);
     try (ExecutorService thread = Executors.newSingleThreadExecutor()) {
       Future<?> saves =
           thread.submit(() -> {
             for (int i = 0; i < 300; i++) {
-              store.savePartTimePeriod(januaryStart, januaryEnd);
-              store.savePartTimePeriod(septemberStart, septemberEnd);
+              QuarkusTransaction.requiringNew().run(saveJanuary);
+              QuarkusTransaction.requiringNew().run(saveSeptember);
             }
           });
       do {
-        PartTimePeriod read = store.partTimePeriod();
+        PartTimePeriod read = QuarkusTransaction.requiringNew().call(quiet::partTimePeriod);
         assertThat(read.end())
             .isEqualTo(read.start().equals(januaryStart) ? januaryEnd : septemberEnd);
       } while (!saves.isDone());
