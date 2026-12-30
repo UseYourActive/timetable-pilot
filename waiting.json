@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T16:09:02.809Z",
+  "at": "2026-12-30T16:16:17.154Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "same-file",
-      "reason": "same file as PR #984: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",984,null,null,null,null,null]",
-      "since": "2026-12-30T15:47:20.820Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T16:16:17.154Z"
     },
     {
       "issue": 952,
@@ -167,11 +167,13 @@
     {
       "issue": 954,
       "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
-      "kind": "pr",
-      "reason": "PR #983 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,983,null,null,null,null,null]",
-      "since": "2026-12-30T16:09:02.809Z"
+      "kind": "running",
+      "reason": "running: designer on PR #983",
+      "also": [
+        "PR #983 is being changed"
+      ],
+      "state": "[\"running\",null,null,983,null,null,null,\"designer\",null]",
+      "since": "2026-12-30T16:16:17.154Z"
     },
     {
       "issue": 969,
@@ -180,15 +182,6 @@
       "reason": "PR #982 is approved and waits to be merged; no ticket waits for its files",
       "also": [],
       "state": "[\"pr\",\"approved\",null,982,null,null,null,null,null]",
-      "since": "2026-12-30T16:06:57.352Z"
-    },
-    {
-      "issue": 970,
-      "title": "Exams by faculty number: build each published exam schedule once, so the lookup does not get slower with every session",
-      "kind": "pr",
-      "reason": "PR #984 waits for its checks",
-      "also": [],
-      "state": "[\"pr\",\"checks\",null,984,null,null,null,null,null]",
       "since": "2026-12-30T16:06:57.352Z"
     }
   ]
