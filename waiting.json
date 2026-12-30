@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:24:01.486Z",
+  "at": "2026-12-30T15:24:51.696Z",
   "limit": null,
   "tickets": [
     {
@@ -201,15 +201,6 @@
       "since": "2026-12-30T14:19:29.955Z"
     },
     {
-      "issue": 973,
-      "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T15:24:01.486Z"
-    },
-    {
       "issue": 977,
       "title": "CI: the jobs that only restore the Maven cache never find it, because the path is written differently",
       "kind": "pr",
@@ -221,11 +212,11 @@
     {
       "issue": 978,
       "title": "Nightly: the mutation job only restores the Maven cache, and a test checks who saves it in every workflow",
-      "kind": "waits-for",
-      "reason": "waits for ticket #973",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[973],null,null,null]",
-      "since": "2026-12-30T14:51:23.448Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-30T15:24:51.696Z"
     }
   ]
 }
