@@ -12,6 +12,8 @@ import bg.tuvarna.timetable.planning.entity.Rule.Level;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class ExamConstraintWeightsTest {
 
@@ -30,6 +32,21 @@ class ExamConstraintWeightsTest {
     assertThat(weights.weightOf(ExamRule.MIN_DAYS_BETWEEN)).isEqualTo(HardSoftScore.ZERO);
     assertThat(weights.overrides().getConstraintWeight("exam-min-days-between"))
         .isEqualTo(HardSoftScore.ZERO);
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = ExamRule.class,
+      names = {"ROOM_WEEKLY_CLASS", "TEACHER_WEEKLY_CLASS"})
+  void the_rules_about_weekly_classes_can_have_every_level(ExamRule rule) {
+    assertThat(weightAt(rule, Level.HARD)).isEqualTo(HardSoftScore.ofHard(7));
+    assertThat(weightAt(rule, Level.SOFT)).isEqualTo(HardSoftScore.ofSoft(7));
+    assertThat(weightAt(rule, Level.OFF)).isEqualTo(HardSoftScore.ZERO);
+  }
+
+  private static HardSoftScore weightAt(ExamRule rule, Level level) {
+    ConstraintConfig config = () -> Map.of(rule.id(), entry(Optional.of(level), Optional.of(7)));
+    return new ExamConstraintWeights(config).weightOf(rule);
   }
 
   @Test

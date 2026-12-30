@@ -1,13 +1,19 @@
 package bg.tuvarna.timetable.planning.control;
 
+import bg.tuvarna.timetable.Fixtures;
+import bg.tuvarna.timetable.api.model.PerfokartaExport;
+import bg.tuvarna.timetable.datasets.control.LessonAssembler;
 import bg.tuvarna.timetable.datasets.control.RoomNames;
 import bg.tuvarna.timetable.datasets.entity.RoomRequest;
+import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Room;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,7 +42,7 @@ import org.jspecify.annotations.Nullable;
  * _official} and stay unplaced ({@code noOfficial}). An official length other than the length of
  * the class is only counted ({@code lengthDiffers}); the class keeps its own length.
  */
-final class OfficialTimetable {
+public final class OfficialTimetable {
 
   /**
    * One official placement.
@@ -69,6 +75,23 @@ final class OfficialTimetable {
   record Result(Timetable timetable, Counts counts) {}
 
   private OfficialTimetable() {}
+
+  /** The official timetable of {@code data/umo/zimen-export.json}. */
+  public static Timetable load() {
+    try {
+      JsonNode raw =
+          Fixtures.mapper().readTree(Fixtures.locateFile(OfficialScoreRun.DEFAULT_EXPORT).toFile());
+      List<Room> rooms = Fixtures.rooms();
+      Timetable problem =
+          SampleSolveRun.problem(
+              new LessonAssembler(Fixtures.settings(), rooms)
+                  .assemble(Fixtures.mapper().treeToValue(raw, PerfokartaExport.class)),
+              DailyHoursLimits.DEFAULT);
+      return build(problem, read(raw), rooms).timetable();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
 
   /**
    * The official placements of an export, keyed by lesson id; empty when no row has one.
