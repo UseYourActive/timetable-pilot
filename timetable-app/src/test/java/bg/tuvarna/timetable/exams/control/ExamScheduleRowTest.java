@@ -51,11 +51,15 @@ class ExamScheduleRowTest {
             "0hard/-3soft",
             "note",
             state,
-            3);
+            3,
+            UUID.randomUUID(),
+            4);
 
     ExamScheduleRow row = new ExamScheduleRow(run);
 
     assertThat(row.toRun()).isEqualTo(run);
+    assertThat(row.sourceExamScheduleId).isEqualTo(run.sourceId());
+    assertThat(row.movedCount).isEqualTo(4);
     assertThat(row.publishedBy).isEqualTo("maria");
     assertThat(row.cancelledBy).isEqualTo("ivan");
   }

@@ -84,10 +84,10 @@ public final class ExamProblemBuilder {
     ExamSessionInput.Session in = input.session();
     ExamSession session = session(in, gaps);
     List<ExamSlot> slots = slots(in, input.nonExamDays() == null ? List.of() : input.nonExamDays());
+    requireAgreedSlots(input, slots, toPlan);
     if (slots.isEmpty()) {
       throw new IllegalArgumentException("The session has no exam day");
     }
-    requireAgreedSlots(input, slots, toPlan);
     List<Room> usable = usable(Room.open(rooms));
     List<Room> known = toPlan ? usable : rooms;
     List<Exam> exams = new ArrayList<>();

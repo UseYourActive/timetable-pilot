@@ -7,11 +7,16 @@ import bg.tuvarna.timetable.SqlRecorder;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.planning.entity.EditConflictException;
+import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.agroal.api.AgroalDataSource;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -30,6 +35,7 @@ class ExamStoreTest {
   @Inject ExamStore store;
   @Inject ExamScheduleService service;
   @Inject ObjectMapper mapper;
+  @Inject AgroalDataSource dataSource;
 
   @Test
   void listing_and_finding_runs_does_not_select_the_json_columns() {
@@ -71,6 +77,47 @@ class ExamStoreTest {
                 0));
     assertThat(store.solutionJson(run.id())).contains("[]");
     assertThat(store.weeklyTimetableJson(run.id())).contains("{\"classes\": []}");
+  }
+
+  @Test
+  void the_source_and_the_moved_exams_are_written_and_read_also_in_lists() {
+    ExamRun source = solved();
+    ExamRun run =
+        ExamRun.started(UUID.randomUUID(), source.sessionId(), source.createdAt(), 60, 11)
+            .from(source.id());
+    store.create(run, "{}");
+
+    assertThat(store.find(run.id())).contains(run);
+
+    store.finish(run.id(), RunStatus.SOLVED, source.createdAt(), "0hard/-3soft", "[]", null, 0, 4);
+
+    ExamRun found = store.find(run.id()).orElseThrow();
+    assertThat(found.sourceId()).isEqualTo(source.id());
+    assertThat(found.moved()).isEqualTo(4);
+    assertThat(store.list()).contains(found);
+    store.transition(run.id(), Publication.Action.PUBLISH, "maria", source.createdAt());
+    assertThat(store.find(run.id()).orElseThrow().moved()).isEqualTo(4);
+  }
+
+  @Test
+  void a_row_from_before_the_migration_has_neither_source_nor_moved_exams() throws SQLException {
+    UUID id = UUID.randomUUID();
+    try (Connection connection = dataSource.getConnection();
+        PreparedStatement insert =
+            connection.prepareStatement(
+                "insert into exam_schedule (id, session_id, status, created_at,"
+                    + " time_limit_seconds, exam_count, unassigned)"
+                    + " values (?, ?, 'SOLVED', now(), 60, 11, 0)")) {
+      insert.setObject(1, id);
+      insert.setObject(2, session("Стара").id());
+      insert.executeUpdate();
+    }
+
+    ExamRun old = store.find(id).orElseThrow();
+
+    assertThat(old.sourceId()).isNull();
+    assertThat(old.moved()).isNull();
+    assertThat(store.list()).contains(old);
   }
 
   @Test

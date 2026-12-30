@@ -8,6 +8,7 @@ import ai.timefold.solver.core.config.solver.SolverManagerConfig;
 import bg.tuvarna.timetable.Fixtures;
 import bg.tuvarna.timetable.exams.entity.Exam;
 import bg.tuvarna.timetable.exams.entity.ExamKind;
+import bg.tuvarna.timetable.exams.entity.ExamPlacement;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
@@ -22,6 +23,7 @@ import bg.tuvarna.timetable.planning.control.ConstraintWeights;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
 import bg.tuvarna.timetable.planning.control.LessonMother;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
+import bg.tuvarna.timetable.planning.entity.EditConflictException;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.Room;
@@ -40,6 +42,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -517,6 +520,167 @@ class ExamRunsTest {
     assertThat(ExamScheduleService.unassigned(schedule)).isEqualTo(UNPLACED - 1);
   }
 
+  /** A solved run of the example, with its places as they are stored. */
+  private ExamRun source(UUID session) {
+    ExamRun source = awaitEnd(service.start(session, 1).orElseThrow().id());
+    assertThat(source.unassigned()).isZero();
+    return source;
+  }
+
+  private List<ExamPlacement> places(UUID id) {
+    return ExamPlacements.of(service.placements(id).orElseThrow());
+  }
+
+  @Test
+  void a_fresh_run_has_no_source_and_no_moved_exams() {
+    ExamRun solved = source(session());
+
+    assertThat(solved.sourceId()).isNull();
+    assertThat(solved.moved()).isNull();
+  }
+
+  @Test
+  void a_run_from_a_draft_a_published_or_a_cancelled_schedule_starts_at_its_places() {
+    UUID session = session();
+    ExamRun source = source(session);
+    List<ExamPlacement> places = places(source.id());
+
+    ExamRun fromDraft = service.start(session, 1, source.id()).orElseThrow();
+    service.publish(source.id(), "maria");
+    ExamRun fromPublished = service.start(session, 1, source.id()).orElseThrow();
+    service.cancel(source.id(), "maria");
+    ExamRun fromCancelled = service.start(session, 1, source.id()).orElseThrow();
+
+    for (ExamRun run : List.of(fromDraft, fromPublished, fromCancelled)) {
+      assertThat(run.sourceId()).isEqualTo(source.id());
+      assertThat(run.moved()).isNull();
+      assertThat(run.unassigned()).isZero();
+      ExamRun ended = awaitEnd(run.id());
+      List<ExamPlacement> now = places(run.id());
+      assertThat(ended.sourceId()).isEqualTo(source.id());
+      assertThat(ended.moved())
+          .isEqualTo((int) places.stream().filter(place -> !now.contains(place)).count());
+      assertThat(service.schedule(run.id()).orElseThrow().getScore()).hasToString(ended.score());
+    }
+    assertThat(places(source.id())).isEqualTo(places);
+  }
+
+  @Test
+  void an_unknown_foreign_or_unsolved_source_is_refused_and_nothing_is_stored() {
+    UUID session = session();
+    ExamRun foreign = stored(RunStatus.SOLVED);
+    ExamRun solving = stored(RunStatus.SOLVING, session);
+    ExamRun failed = stored(RunStatus.FAILED, session);
+    int before = store.runs.size();
+
+    assertThat(service.start(session, 1, UUID.randomUUID())).isEmpty();
+    assertThat(service.start(UUID.randomUUID(), 1, foreign.id())).isEmpty();
+    assertThatThrownBy(() -> service.start(session, 1, foreign.id()))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("от друга сесия");
+    assertThatThrownBy(() -> service.start(session, 1, solving.id()))
+        .isInstanceOf(EditConflictException.class)
+        .hasMessageContaining("още се изчислява");
+    assertThatThrownBy(() -> service.start(session, 1, failed.id()))
+        .isInstanceOf(EditConflictException.class)
+        .hasMessageContaining("неуспешно");
+    assertThat(store.runs).hasSize(before);
+    assertThat(service.hasSession(session)).isTrue();
+    assertThat(service.hasSession(UUID.randomUUID())).isFalse();
+  }
+
+  /** A solving run from the source, and its schedule with one exam moved to another free place. */
+  private ExamSchedule oneMoved(ExamRun run, List<ExamPlacement> places) {
+    store.create(run);
+    ExamSchedule schedule =
+        ExamSolveFixtures.service().problem(ExamSolveFixtures.synthetic(), Fixtures.rooms());
+    ExamPlacements.startFrom(schedule, places);
+    Exam exam = schedule.getExams().stream().filter(e -> !e.isPinned()).findFirst().orElseThrow();
+    exam.setSlot(
+        exam.getCandidateSlots().stream()
+            .filter(slot -> !slot.equals(exam.getSlot()))
+            .findFirst()
+            .orElseThrow());
+    return schedule;
+  }
+
+  @Test
+  void the_stored_score_of_a_run_from_a_source_has_no_points_of_e19() {
+    UUID session = session();
+    ExamRun source = source(session);
+    ExamRun run = ExamRun.started(UUID.randomUUID(), session, now(), 1, EXAMS).from(source.id());
+    ExamSchedule schedule = oneMoved(run, places(source.id()));
+    assertThat(ExamSolveFixtures.service().explain(schedule))
+        .filteredOn(violation -> violation.rule().specRule().equals("E19"))
+        .singleElement()
+        .satisfies(violation -> assertThat(violation.score()).isEqualTo("-2soft"));
+
+    service.finish(run.id(), schedule);
+
+    ExamRun ended = store.runs.get(run.id());
+    assertThat(ended.status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(ended.moved()).isEqualTo(1);
+    assertThat(service.schedule(run.id()).orElseThrow().getScore()).hasToString(ended.score());
+    assertThat(service.violations(run.id()).orElseThrow())
+        .noneMatch(violation -> violation.rule().specRule().equals("E19"));
+  }
+
+  @Test
+  void a_run_that_has_just_ended_is_read_from_the_store_and_not_from_its_live_schedule() {
+    UUID session = session();
+    ExamRun source = source(session);
+    AtomicReference<ExamSchedule> atTheEnd = new AtomicReference<>();
+    store.onFinish = id -> atTheEnd.set(service.schedule(id).orElseThrow());
+
+    ExamRun ended = awaitEnd(service.start(session, 1, source.id()).orElseThrow().id());
+
+    assertThat(atTheEnd.get().getScore()).hasToString(ended.score());
+    assertThat(atTheEnd.get().getExams()).noneMatch(Exam::movedFromOldPlace);
+  }
+
+  @Test
+  void
+      a_run_from_a_source_stopped_before_its_solver_starts_counts_against_the_places_of_the_start() {
+    try (SolverManager<ExamSchedule, UUID> oneSolver =
+        SolverManager.create(
+            ExamSolving.factory(Duration.ofSeconds(60)),
+            new SolverManagerConfig().withParallelSolverCount("1"))) {
+      ExamScheduleService queued = serviceWith(oneSolver);
+      UUID session = session();
+      ExamRun source = source(session);
+      ExamRun busy = queued.start(session, 30).orElseThrow();
+      ExamRun waiting = queued.start(session, 30, source.id()).orElseThrow();
+      // The source is changed by hand meanwhile.
+      store.solutions.put(source.id(), "[]");
+
+      queued.stop(waiting.id());
+
+      ExamRun ended = store.runs.get(waiting.id());
+      assertThat(ended.status()).isEqualTo(RunStatus.SOLVED);
+      assertThat(ended.sourceId()).isEqualTo(source.id());
+      assertThat(ended.moved()).isZero();
+      assertThat(ended.unassigned()).isZero();
+      assertThat(ended.score()).isEqualTo(source.score());
+      queued.stop(busy.id());
+    }
+  }
+
+  @Test
+  void a_failed_run_from_a_source_has_no_moved_exams() {
+    UUID session = session();
+    ExamRun run =
+        ExamRun.started(UUID.randomUUID(), session, now(), 1, EXAMS)
+            .from(stored(RunStatus.SOLVED, session).id());
+    store.create(run);
+
+    service.fail(run.id(), new IllegalStateException("boom"));
+
+    ExamRun failed = store.runs.get(run.id());
+    assertThat(failed.status()).isEqualTo(RunStatus.FAILED);
+    assertThat(failed.sourceId()).isEqualTo(run.sourceId());
+    assertThat(failed.moved()).isNull();
+  }
+
   private static final LocalDate TERM_MONDAY = LocalDate.of(2026, 10, 5);
   private static final WeeklyCheck.Source SOURCE =
       new WeeklyCheck.Source(
@@ -778,7 +942,11 @@ class ExamRunsTest {
     @Override
     public synchronized List<SessionListing> sessions(Set<UUID> ids) {
       documentsRead.addAll(ids);
-      return ids.stream().map(sessions::get).map(MemoryExams::listing).toList();
+      return ids.stream()
+          .map(sessions::get)
+          .filter(Objects::nonNull)
+          .map(MemoryExams::listing)
+          .toList();
     }
 
     @Override
@@ -822,7 +990,8 @@ class ExamRunsTest {
         @Nullable String score,
         @Nullable String solutionJson,
         @Nullable String error,
-        int unassigned) {
+        int unassigned,
+        @Nullable Integer moved) {
       if (failNextFinish) {
         failNextFinish = false;
         throw new IllegalStateException("disk full");
@@ -847,7 +1016,9 @@ class ExamRunsTest {
               status == RunStatus.SOLVED
                   ? bg.tuvarna.timetable.planning.entity.PublicationState.draft()
                   : null,
-              0));
+              0,
+              run.sourceId(),
+              moved));
       if (solutionJson != null) {
         solutions.put(id, solutionJson);
       }

@@ -131,6 +131,10 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   (`UsedTimetable`): id, name of the import, time of publication, each class once with its dates, and the unchecked
   examiners. Without it the score of a published schedule would change with the next published timetable. There is no
   foreign key, so it stays readable without the timetable; NULL means a run from before the column. Lists do not read it.
+  A run started from another schedule keeps it in `source_exam_schedule_id` (set to NULL when that one is deleted) and, once
+  solved, the number of moved exams in `moved_count` (V27, #951). Its score is stored without the points of E19, unlike the
+  weekly score, which contains those of R15: the stored placements do not know the start, so a score with them would differ
+  from the violations and jump at the first move by hand.
 
 * **Speed**: which exams share students depends on no planning variable, so `ExamStreams.groupPairs` finds these pairs once per
   run with `ConstraintFactory.precompute` (#902, measured in [Q006](../quality/Q006-exam-solver-quality.md)).

@@ -240,8 +240,7 @@ public class ExamScheduleService {
             .orElseGet(UsedTimetable::none);
     problem.setWeeklyClasses(weekly.weeklyClasses());
     if (source != null) {
-      ExamPlacements.startFrom(
-          problem, read(store.solutionJson(source).orElse("[]"), PLACEMENTS));
+      ExamPlacements.startFrom(problem, read(store.solutionJson(source).orElse("[]"), PLACEMENTS));
     }
     int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
     UUID id = UUID.randomUUID();
@@ -533,8 +532,7 @@ public class ExamScheduleService {
     ScoreAnalysis<HardSoftScore> analysis =
         solutionManager.analyze(schedule, ScoreAnalysisFetchPolicy.FETCH_SHALLOW);
     return analysis.constraintAnalyses().stream()
-        .filter(rule ->
-            rule.constraintRef().constraintName().equals(ExamRule.KEEP_PLACEMENT.id()))
+        .filter(rule -> rule.constraintRef().constraintName().equals(ExamRule.KEEP_PLACEMENT.id()))
         .map(ConstraintAnalysis::score)
         .reduce(analysis.score(), HardSoftScore::subtract);
   }

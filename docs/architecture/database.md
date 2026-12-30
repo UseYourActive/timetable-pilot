@@ -95,6 +95,8 @@ erDiagram
     varchar cancelled_by
     integer version
     jsonb weekly_timetable
+    uuid source_exam_schedule_id FK
+    integer moved_count
   }
   calendar_file {
     uuid id PK
@@ -153,4 +155,5 @@ erDiagram
   timetable ||--o{ timetable : has
   exam_schedule ||--o{ outbox_event : has
   timetable ||--o{ timetable : has
+  exam_schedule ||--o{ exam_schedule : has
 ```
