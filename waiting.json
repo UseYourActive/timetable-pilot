@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:11:11.031Z",
+  "at": "2026-12-30T02:15:21.272Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
-      "kind": "same-file",
-      "reason": "same file as PR #938: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/LessonMother.java`",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/LessonMother.java\",938,null,null,null,null,null]",
-      "since": "2026-12-30T01:08:32.124Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-30T02:15:21.272Z"
     },
     {
       "issue": 892,
@@ -167,11 +167,11 @@
     {
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "pr",
-      "reason": "PR #938 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,938,null,null,null,null,null]",
-      "since": "2026-12-30T02:04:24.108Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T02:15:21.272Z"
     },
     {
       "issue": 897,
