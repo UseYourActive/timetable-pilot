@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:31:50.957Z",
+  "at": "2026-12-30T18:32:40.204Z",
   "limit": null,
   "tickets": [
     {
@@ -176,11 +176,11 @@
     {
       "issue": 989,
       "title": "ci(maven): fetch the plugin of the black-box tests before the build",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T18:31:50.957Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T18:32:40.204Z"
     }
   ]
 }
