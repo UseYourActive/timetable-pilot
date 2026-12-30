@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:15:37.491Z",
+  "at": "2026-12-30T14:16:19.834Z",
   "limit": null,
   "tickets": [
     {
@@ -185,13 +185,11 @@
     {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "running",
-      "reason": "running: security-reviewer on PR #962",
-      "also": [
-        "PR #962 is being changed"
-      ],
-      "state": "[\"running\",null,null,962,null,null,null,\"security-reviewer\",null]",
-      "since": "2026-12-30T14:13:13.618Z"
+      "kind": "pr",
+      "reason": "PR #962 is approved and waits to be merged; 1 ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,962,null,null,null,null,null]",
+      "since": "2026-12-30T14:16:19.834Z"
     },
     {
       "issue": 961,
