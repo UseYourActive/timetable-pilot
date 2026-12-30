@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:36:44.266Z",
+  "at": "2026-12-30T00:40:22.989Z",
   "limit": null,
   "tickets": [
     {
@@ -159,12 +159,12 @@
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
       "kind": "running",
-      "reason": "running: designer on PR #932",
+      "reason": "running: ui-tester on PR #932",
       "also": [
         "PR #932 is being changed"
       ],
-      "state": "[\"running\",null,null,932,null,null,null,\"designer\",null]",
-      "since": "2026-12-30T00:36:44.266Z"
+      "state": "[\"running\",null,null,932,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-30T00:40:22.989Z"
     },
     {
       "issue": 892,
