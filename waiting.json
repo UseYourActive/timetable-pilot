@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:15:07.491Z",
+  "at": "2026-12-30T00:15:57.745Z",
   "limit": null,
   "tickets": [
     {
@@ -189,11 +189,13 @@
     {
       "issue": 894,
       "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
-      "kind": "next",
-      "reason": "next: backend-developer starts for requested changes",
-      "also": [],
-      "state": "[\"next\",null,null,934,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T00:15:07.491Z"
+      "kind": "running",
+      "reason": "running: backend-developer on PR #934",
+      "also": [
+        "PR #934 is being changed"
+      ],
+      "state": "[\"running\",null,null,934,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T00:15:57.745Z"
     },
     {
       "issue": 895,
