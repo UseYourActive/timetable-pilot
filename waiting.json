@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T00:47:15.426Z",
+  "at": "2026-12-30T00:48:06.920Z",
   "limit": null,
   "tickets": [
     {
@@ -150,19 +150,19 @@
       "issue": 885,
       "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
       "kind": "same-file",
-      "reason": "same file as ticket #902: `timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint`",
+      "reason": "same file as ticket #896: `timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/LessonSpec.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/resources/META-INF/services/bg.tuvarna.timetable.planning.control.PlanningConstraint\",null,902,null,null,null,null]",
-      "since": "2026-12-30T00:35:33.627Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/LessonSpec.java\",null,896,null,null,null,null]",
+      "since": "2026-12-30T00:48:06.920Z"
     },
     {
       "issue": 889,
       "title": "Разписи: let staff mark a class as „Отпада“ on a date and take it back",
       "kind": "pr",
-      "reason": "PR #932 is approved and waits to be merged; 2 tickets wait for its files",
+      "reason": "PR #932 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,932,null,null,null,null,null]",
-      "since": "2026-12-30T00:42:25.937Z"
+      "state": "[\"pr\",\"checks\",null,932,null,null,null,null,null]",
+      "since": "2026-12-30T00:48:06.920Z"
     },
     {
       "issue": 892,
@@ -174,31 +174,22 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 894,
-      "title": "Give a moved class its earlier place in the public sheets after a corrected timetable is published",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T00:47:15.426Z"
-    },
-    {
       "issue": 895,
       "title": "Моят разпис: show when the timetable was published and which classes moved",
-      "kind": "waits-for",
-      "reason": "waits for ticket #894",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[894],null,null,null]",
-      "since": "2026-12-29T18:11:28.445Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T00:48:06.920Z"
     },
     {
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T00:47:15.426Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T00:48:06.920Z"
     },
     {
       "issue": 897,
