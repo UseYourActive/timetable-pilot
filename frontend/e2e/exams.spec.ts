@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Locator, type Response } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page, type Response } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Schemas } from '../src/api/client';
@@ -33,6 +33,94 @@ async function schedule(request: APIRequestContext, id: string): Promise<Schemas
   const response = await request.get(`/api/exam-schedules/${id}`, { headers: auth() });
   expect(response.status(), `GET /api/exam-schedules/${id}`).toBe(200);
   return (await response.json()) as Schemas['ExamScheduleStatus'];
+}
+
+async function examsOf(request: APIRequestContext, id: string): Promise<Schemas['ScheduledExam'][]> {
+  const response = await request.get(`/api/exam-schedules/${id}/exams`, { headers: auth() });
+  expect(response.status(), `GET /api/exam-schedules/${id}/exams`).toBe(200);
+  return (await response.json()) as Schemas['ScheduledExam'][];
+}
+
+/** „25.01.2027 г.“, how the page begins a date. */
+const bulgarianDay = (iso: string) => `${iso.split('-').reverse().join('.')} г.`;
+
+/**
+ * Staff move one exam with the keyboard alone (#870). `sit2-math` has no agreed slot and no shared sitting, so it
+ * alone may change. The result of the solver differs, so the place comes from the server.
+ */
+async function moveOneExam(page: Page, request: APIRequestContext, id: string): Promise<void> {
+  const before = await examsOf(request, id);
+  const exam = before.find((e) => e.id === 'sit2-math')!;
+  const button = page.getByRole('button', { name: `Премести „${exam.discipline}“, ${exam.groups.join(', ')}`, exact: true });
+  await expect(button).toBeVisible();
+  const answer = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/exam-schedules/${id}/places`);
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const places = (await (await answer).json()) as Schemas['ExamPlaces'];
+  expect(places.movedTogether).toEqual([]);
+  const day = places.times.find((t) => t.date !== exam.date)!;
+  const start = day.starts.at(-1)!;
+  const room = places.rooms.find((r) => r.id !== exam.room)!;
+
+  const dialog = page.getByRole('dialog', { name: 'Преместване на изпит' });
+  const choose = async (select: string, option: string) => {
+    const box = dialog.getByRole('combobox', { name: select });
+    for (let i = 0; i < 10 && !(await box.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(box, `${select} is reached with Tab`).toBeFocused();
+    await page.keyboard.press('Enter');
+    const wanted = page.getByRole('option', { name: option });
+    await expect(wanted).toBeVisible();
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 60 && !(await wanted.evaluate((e) => e === document.activeElement)); i++) {
+      await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  };
+  await choose('Нова дата', bulgarianDay(day.date));
+  await choose('Нов начален час', start);
+  await choose('Нова зала', `${room.id} — ${room.capacity} места`);
+  await expect(dialog.getByText(/^Оценка: .+ → /)).toBeVisible();
+  await expectNoSeriousViolations(page);
+
+  // On a phone nothing is cut off (design D10.1).
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 360, height: 780 });
+  const cut = await dialog.evaluate((d) =>
+    [d, ...d.querySelectorAll('*')]
+      .filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible' && e.clientWidth > 1)
+      .map((e) => `${e.tagName} ${e.className}`),
+  );
+  expect(cut, 'parts of the dialog that are cut off at 360 px').toEqual([]);
+  const box = (await dialog.boundingBox())!;
+  expect(box.x, 'the dialog begins on the screen').toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, 'the dialog ends on the screen').toBeLessThanOrEqual(360);
+  await page.setViewportSize(desktop);
+
+  const confirm = dialog.getByRole('checkbox');
+  if (await confirm.isVisible()) {
+    await confirm.focus();
+    await page.keyboard.press('Space');
+  }
+  const save = dialog.getByRole('button', { name: 'Запази преместването' });
+  await expect(save).toBeEnabled();
+  await save.focus();
+  const saved = page.waitForResponse(
+    (r) => posted(`/api/exam-schedules/${id}/moves`)(r) && (r.request().postDataJSON() as { preview: boolean }).preview === false,
+  );
+  await page.keyboard.press('Enter');
+  expect((await saved).status(), 'POST /api/exam-schedules/{id}/moves').toBe(200);
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(`Изпитът „${exam.discipline}“ е преместен.`)).toBeVisible();
+  // The row stands under its new date, and the focus went with it.
+  const section = page.getByRole('region', { name: bulgarianDay(day.date) });
+  await expect(section.getByRole('button', { name: `Премести „${exam.discipline}“, ${exam.groups.join(', ')}`, exact: true })).toBeFocused();
+
+  const byId = (all: Schemas['ScheduledExam'][]) => Object.fromEntries(all.map((e) => [e.id, e]));
+  expect(byId(await examsOf(request, id)), 'only the moved exam differs').toEqual({
+    ...byId(before),
+    [exam.id]: { ...exam, date: day.date, start, room: room.id },
+  });
 }
 
 /** Imports the sample under its own name, unless the server has it already. */
@@ -86,6 +174,8 @@ test.describe.serial('an exam session from the file to the visitor', () => {
     scheduleId = id;
     const run = await untilSolved('exam schedule', answered, () => schedule(request, id));
     expect(run.publishedAt ?? null, 'a draft is not published').toBeNull();
+
+    await moveOneExam(page, request, id);
 
     await page.getByRole('button', { name: 'Публикувай' }).click();
     const dialog = page.getByRole('dialog', { name: 'Публикуване на изпитния график' });

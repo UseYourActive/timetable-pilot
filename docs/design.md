@@ -243,7 +243,7 @@ Kept on purpose:
   (`session.ts`) ends the session in the browser anyway.
 - An error shows the sentence of the client for its HTTP status (`describeError`), not every `detail` of the server
   (D8.1): some details are in English or name versions and ids, which D8.2 forbids. A `detail` is shown where the
-  server writes it for the user: a refused place of a class, an edit conflict (its version numbers
+  server writes it for the user: a refused place of a class or an exam, an edit conflict (its version numbers
   are accepted, #557), the non-teaching days and the wishes of a teacher. A refused session from the imported data
   (`ExamSessionForm.tsx`, #884) shows only a `detail` that is Bulgarian throughout (`isBulgarian`), such as a period
   that is too long; an English one gets a sentence of the client.

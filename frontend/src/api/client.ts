@@ -101,3 +101,7 @@ export type TeacherAvailability = Schemas['TeacherAvailability'];
 export type AvailabilitySlot = Schemas['AvailabilitySlot'];
 
 export type ExamProposal = Schemas['ExamProposal'];
+export type ExamPlaces = Schemas['ExamPlaces'];
+export type ExamMoveRequest = Schemas['ExamMoveRequest'];
+export type MoveResult = Schemas['MoveResult'];
+export type RuleChange = Schemas['RuleChange'];
