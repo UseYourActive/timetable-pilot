@@ -71,6 +71,8 @@ exam gives way, the class never moves. The facts exist only for the exam days, s
 before. Examiners are plain text, so they are matched to teachers by name (`ExaminerNames`); this can fail, so E18 is
 soft and the examiners who were not matched are listed.
 
+A run takes the weekly timetable published last (`PublishedTimetables`, #903) and stores what it used of it (see Storage).
+
 ### Input format
 
 One JSON document per session, `ExamSessionInput` (example:
@@ -114,6 +116,10 @@ regular exam (rule E16). `OfficialExams` turns the published schedules into thes
   writes an `exam-planning-finished` event to the shared outbox (`exam_schedule_id` instead of
   `timetable_id`). An exam moved by hand is saved into the same placements, raises the column
   `version` (V21) and writes such an event again (#868).
+  The optional JSONB column `weekly_timetable` (V26, #903) keeps the weekly timetable the run was planned around
+  (`UsedTimetable`): id, name of the import, time of publication, each class once with its dates, and the unchecked
+  examiners. Without it the score of a published schedule would change with the next published timetable. There is no
+  foreign key, so it stays readable without the timetable; NULL means a run from before the column. Lists do not read it.
 
 * **Speed**: which exams share students depends on no planning variable, so `ExamStreams.groupPairs` finds these pairs once per
   run with `ConstraintFactory.precompute` (#902, measured in [Q006](../quality/Q006-exam-solver-quality.md)).

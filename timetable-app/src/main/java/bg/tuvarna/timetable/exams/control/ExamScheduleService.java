@@ -16,6 +16,7 @@ import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
+import bg.tuvarna.timetable.exams.entity.WeeklyCheck;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
 import bg.tuvarna.timetable.planning.entity.Publication;
@@ -66,6 +67,7 @@ public class ExamScheduleService {
   private final SolutionManager<ExamSchedule, HardSoftScore> solutionManager;
   private final ExamService exams;
   private final RoomCatalog rooms;
+  private final PublishedTimetables timetables;
   private final ExamStore store;
   private final ObjectMapper mapper;
   private final PlanningMetrics metrics;
@@ -79,6 +81,7 @@ public class ExamScheduleService {
       @Named("exams") SolverManager<ExamSchedule, UUID> solverManager,
       ExamService exams,
       RoomCatalog rooms,
+      PublishedTimetables timetables,
       ExamStore store,
       ObjectMapper mapper,
       PlanningMetrics metrics,
@@ -88,6 +91,7 @@ public class ExamScheduleService {
     this.solutionManager = SolutionManager.create(solverManager);
     this.exams = exams;
     this.rooms = rooms;
+    this.timetables = timetables;
     this.store = store;
     this.mapper = mapper;
     this.metrics = metrics;
@@ -176,7 +180,8 @@ public class ExamScheduleService {
   }
 
   /**
-   * Starts solving a session in the background.
+   * Starts solving a session in the background, around the classes of the weekly timetable
+   * published last (E17, E18). What the run used of it is stored with the run.
    *
    * @return the new run, or empty when the session does not exist
    */
@@ -186,12 +191,18 @@ public class ExamScheduleService {
     if (problem.isEmpty()) {
       return Optional.empty();
     }
+    UsedTimetable weekly =
+        timetables
+            .newest()
+            .map(published -> UsedTimetable.of(published, problem.get()))
+            .orElseGet(UsedTimetable::none);
+    problem.get().setWeeklyClasses(weekly.weeklyClasses());
     int limit = timeLimitSeconds == null ? defaultTimeLimitSeconds : timeLimitSeconds;
     UUID id = UUID.randomUUID();
     ExamRun run =
         ExamRun.started(id, sessionId, now(), limit, problem.get().getExams().size())
             .withProgress(null, unassigned(problem.get()));
-    store.create(run);
+    store.create(run, write(weekly));
     live.put(id, problem.get());
     // The solver's threads log and write the outbox event under the request's number (#314).
     String number = RequestNumber.current();
@@ -270,7 +281,7 @@ public class ExamScheduleService {
 
   /**
    * The best schedule of a run so far (while solving) or its stored schedule, which does not depend
-   * on the academic calendar of today (#534).
+   * on the academic calendar (#534) or the weekly timetable of today.
    */
   public Optional<ExamSchedule> schedule(UUID id) {
     ExamSchedule best = live.get(id);
@@ -290,8 +301,13 @@ public class ExamScheduleService {
     store
         .solutionJson(run.id())
         .ifPresent(json -> ExamPlacements.apply(schedule, read(json, PLACEMENTS)));
+    usedTimetable(run.id()).ifPresent(used -> schedule.setWeeklyClasses(used.weeklyClasses()));
     solutionManager.update(schedule);
     return schedule;
+  }
+
+  private Optional<UsedTimetable> usedTimetable(UUID id) {
+    return store.weeklyTimetableJson(id).map(json -> read(json, UsedTimetable.class));
   }
 
   /**
@@ -373,6 +389,17 @@ public class ExamScheduleService {
       throw new RunNotSolvedException(run.get().status());
     }
     return run.flatMap(this::storedSchedule).map(exams::ignoredPreferences);
+  }
+
+  /**
+   * The weekly timetable a run was planned around, in whatever state the run is, and the examiners
+   * who could not be checked (F13, F15).
+   */
+  public Optional<WeeklyCheck> weeklyCheck(UUID id) {
+    return store
+        .find(id)
+        .map(
+            run -> usedTimetable(id).map(UsedTimetable::check).orElseGet(WeeklyCheck::notRecorded));
   }
 
   private Optional<ExamSessionInput> document(UUID sessionId) {

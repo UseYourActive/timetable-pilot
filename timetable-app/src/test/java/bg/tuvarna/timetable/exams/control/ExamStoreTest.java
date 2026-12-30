@@ -32,10 +32,10 @@ class ExamStoreTest {
   @Inject ObjectMapper mapper;
 
   @Test
-  void listing_and_finding_runs_does_not_select_the_solution() {
+  void listing_and_finding_runs_does_not_select_the_json_columns() {
     OffsetDateTime at = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
     ExamRun run = ExamRun.started(UUID.randomUUID(), session("Списък").id(), at, 60, 11);
-    store.create(run);
+    store.create(run, "{\"classes\": []}");
     store.finish(run.id(), RunStatus.SOLVED, at, "0hard/-3soft", "[]", null, 2);
 
     List<String> statements;
@@ -51,7 +51,8 @@ class ExamStoreTest {
 
     assertThat(statements)
         .hasSizeGreaterThanOrEqualTo(2)
-        .noneMatch(sql -> sql.toLowerCase(Locale.ROOT).contains("solution"));
+        .noneMatch(sql -> sql.toLowerCase(Locale.ROOT).contains("solution"))
+        .noneMatch(sql -> sql.toLowerCase(Locale.ROOT).contains("weekly_timetable"));
     assertThat(listed).contains(found);
     assertThat(found)
         .isEqualTo(
@@ -69,6 +70,13 @@ class ExamStoreTest {
                 PublicationState.draft(),
                 0));
     assertThat(store.solutionJson(run.id())).contains("[]");
+    assertThat(store.weeklyTimetableJson(run.id())).contains("{\"classes\": []}");
+  }
+
+  @Test
+  void a_run_without_a_record_of_its_weekly_timetable_has_none() {
+    assertThat(store.weeklyTimetableJson(solved().id())).isEmpty();
+    assertThat(store.weeklyTimetableJson(UUID.randomUUID())).isEmpty();
   }
 
   private ExamRun solved() {

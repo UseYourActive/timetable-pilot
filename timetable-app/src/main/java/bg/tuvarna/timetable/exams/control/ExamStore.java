@@ -75,9 +75,16 @@ public class ExamStore {
     return new StoredSession(row.id, row.name, row.importedAt, row.examCount, row.input);
   }
 
+  /** Stores a new run without a record of its weekly timetable. */
   @Transactional
   public void create(ExamRun run) {
     schedules.persist(new ExamScheduleRow(run));
+  }
+
+  /** Stores a new run with the weekly timetable it is planned around, as JSON. */
+  @Transactional
+  public void create(ExamRun run, String weeklyTimetableJson) {
+    schedules.persist(new ExamScheduleRow(run, weeklyTimetableJson));
   }
 
   /**
@@ -215,6 +222,12 @@ public class ExamStore {
   @Transactional
   public Optional<String> solutionJson(UUID id) {
     return schedules.findByIdOptional(id).map(row -> row.solution);
+  }
+
+  /** The weekly timetable the run was planned around, as JSON; empty for a run without a record. */
+  @Transactional
+  public Optional<String> weeklyTimetableJson(UUID id) {
+    return schedules.weeklyTimetable(id);
   }
 
   /** The types of the outbox events about one exam schedule, oldest first. */

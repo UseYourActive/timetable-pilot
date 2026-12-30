@@ -14,7 +14,7 @@ activate R
 R -> S : 1.1: start(\nsessionId, ...)
 activate S
 S -> S : 1.1.1: problem(\nсесия, зали)
-S -> T : 1.1.2: create(\nrun)
+S -> T : 1.1.2: create(\nrun, ...)
 S -> S : 1.1.3: live.put(\nid, задача)
 S ->> M : 1.1.4: solveBuilder()\n...run()
 S --> R : run [SOLVING]

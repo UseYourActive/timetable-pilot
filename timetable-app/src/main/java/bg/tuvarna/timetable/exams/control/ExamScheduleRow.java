@@ -55,6 +55,11 @@ class ExamScheduleRow {
   @Column(name = "solution")
   @Nullable String solution;
 
+  /** The weekly timetable the run was planned around ({@link UsedTimetable}); null when older. */
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "weekly_timetable")
+  @Nullable String weeklyTimetable;
+
   @Column(name = "publication", length = 20)
   @Nullable String publication;
 
@@ -77,8 +82,14 @@ class ExamScheduleRow {
   /** For Hibernate. */
   protected ExamScheduleRow() {}
 
-  /** A new run, as it starts. */
+  /** A new run, as it starts, without a record of its weekly timetable. */
   ExamScheduleRow(ExamRun run) {
+    this(run, null);
+  }
+
+  /** A new run, as it starts, with the weekly timetable it is planned around as JSON. */
+  ExamScheduleRow(ExamRun run, @Nullable String weeklyTimetable) {
+    this.weeklyTimetable = weeklyTimetable;
     this.id = run.id();
     this.sessionId = run.sessionId();
     this.status = run.status().name();

@@ -21,6 +21,17 @@ class ExamScheduleRowTest {
     ExamRun run = ExamRun.started(UUID.randomUUID(), UUID.randomUUID(), AT, 60, 5);
 
     assertThat(new ExamScheduleRow(run).toRun()).isEqualTo(run);
+    assertThat(new ExamScheduleRow(run).weeklyTimetable).isNull();
+  }
+
+  @Test
+  void a_run_keeps_the_weekly_timetable_it_is_planned_around() {
+    ExamRun run = ExamRun.started(UUID.randomUUID(), UUID.randomUUID(), AT, 60, 5);
+
+    ExamScheduleRow row = new ExamScheduleRow(run, "{}");
+
+    assertThat(row.weeklyTimetable).isEqualTo("{}");
+    assertThat(row.toRun()).isEqualTo(run);
   }
 
   @Test

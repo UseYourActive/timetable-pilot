@@ -11,16 +11,27 @@ import bg.tuvarna.timetable.exams.entity.ExamKind;
 import bg.tuvarna.timetable.exams.entity.ExamRun;
 import bg.tuvarna.timetable.exams.entity.ExamSchedule;
 import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
+import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
+import bg.tuvarna.timetable.exams.entity.UncheckedExaminer;
+import bg.tuvarna.timetable.exams.entity.WeeklyCheck;
+import bg.tuvarna.timetable.planning.control.ConstraintWeights;
 import bg.tuvarna.timetable.planning.control.FixedRooms;
+import bg.tuvarna.timetable.planning.control.LessonMother;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
+import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Publication;
+import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
+import bg.tuvarna.timetable.planning.entity.TimeGrid;
+import bg.tuvarna.timetable.planning.entity.Timetable;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -49,6 +60,7 @@ class ExamRunsTest {
   private final SolverManager<ExamSchedule, UUID> solverManager =
       SolverManager.create(ExamSolving.factory(Duration.ofSeconds(60)));
   private final MemoryExams store = new MemoryExams();
+  private final OneTimetable weekly = new OneTimetable();
   private final ExamScheduleService service = serviceWith(solverManager);
 
   @AfterEach
@@ -481,11 +493,151 @@ class ExamRunsTest {
     assertThat(ExamScheduleService.unassigned(schedule)).isEqualTo(UNPLACED - 1);
   }
 
+  private static final LocalDate TERM_MONDAY = LocalDate.of(2026, 10, 5);
+  private static final WeeklyCheck.Source SOURCE =
+      new WeeklyCheck.Source(
+          UUID.randomUUID(), "Зимен", OffsetDateTime.parse("2026-09-01T09:00:00Z"));
+
+  /** Two lecture halls: the weekly class is in the first one. */
+  private static final List<Room> HALLS =
+      Fixtures.rooms().stream()
+          .filter(room -> room.type() == RoomType.LECTURE_HALL && !room.isShared())
+          .limit(2)
+          .toList();
+
+  /** One exam on one day at 09:00, in one of the two halls or fixed in the first one. */
+  private static ExamSessionInput oneExam(LocalDate day, boolean fixedInTheFirst) {
+    String fixed =
+        fixedInTheFirst
+            ? ", \"fixed\": {\"date\": \"%s\", \"start\": \"09:00\", \"room\": \"%s\"}"
+                .formatted(day, HALLS.getFirst().id())
+            : "";
+    String document =
+        """
+        {"synthetic": true, "session": {"kind": "REGULAR", "studyForm": "PART_TIME",
+          "firstDay": "%1$s", "lastDay": "%1$s", "startTimes": ["09:00"]},
+         "exams": [{"id": "e1", "discipline": "Бази данни", "examiners": ["Н. Непознат"],
+          "students": 10, "groups": [{"specialty": "СИТ", "course": 2, "group": "1"}],
+          "rooms": ["%2$s", "%3$s"]%4$s}]}
+        """
+            .formatted(day, HALLS.get(0).id(), HALLS.get(1).id(), fixed);
+    try {
+      return Fixtures.mapper().readValue(document, ExamSessionInput.class);
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  /** A published timetable with one class on Mondays from the third hour in the first hall. */
+  private static PublishedTimetables.Published mondayClass() {
+    Lesson lesson =
+        LessonMother.lesson()
+            .subject("Физика")
+            .at(DayOfWeek.MONDAY, 3)
+            .in(HALLS.getFirst())
+            .build();
+    Timetable timetable =
+        new Timetable(
+            TimeGrid.timeslots(),
+            HALLS,
+            List.of(),
+            List.of(lesson.getTeacher()),
+            List.of(lesson),
+            ConstraintWeights.defaults().overrides());
+    return new PublishedTimetables.Published(SOURCE, timetable, LocalDate.of(2026, 9, 14));
+  }
+
+  private ExamRun solvedRun(ExamSessionInput input) {
+    UUID session = service.importSession(input, "в семестъра").id();
+    return awaitEnd(service.start(session, 1).orElseThrow().id());
+  }
+
+  @Test
+  void an_exam_in_the_term_gets_the_free_room_and_not_the_one_with_a_weekly_class() {
+    weekly.published = mondayClass();
+
+    ExamRun run = solvedRun(oneExam(TERM_MONDAY, false));
+
+    assertThat(run.status()).isEqualTo(RunStatus.SOLVED);
+    Exam exam = service.schedule(run.id()).orElseThrow().getExams().getFirst();
+    assertThat(exam.assignedRoom().id()).isEqualTo(HALLS.get(1).id());
+    assertThat(service.weeklyCheck(run.id()))
+        .contains(
+            new WeeklyCheck(
+                WeeklyCheck.State.CHECKED,
+                SOURCE,
+                1,
+                List.of(new UncheckedExaminer("Н. Непознат", UncheckedExaminer.Reason.NOT_FOUND))));
+  }
+
+  @Test
+  void a_solved_run_keeps_its_score_and_names_the_class_whatever_is_published_later() {
+    weekly.published = mondayClass();
+    ExamRun run = solvedRun(oneExam(TERM_MONDAY, true));
+    List<ExamViolation> violations = service.violations(run.id()).orElseThrow();
+    WeeklyCheck check = service.weeklyCheck(run.id()).orElseThrow();
+
+    weekly.published = null;
+
+    assertThat(service.schedule(run.id()).orElseThrow().getScore()).hasToString(run.score());
+    assertThat(run.score()).startsWith("-");
+    assertThat(service.violations(run.id())).contains(violations);
+    assertThat(service.weeklyCheck(run.id())).contains(check);
+    assertThat(violations)
+        .filteredOn(violation -> violation.rule().specRule().equals("E17"))
+        .singleElement()
+        .satisfies(violation -> {
+          assertThat(violation.hard()).isTrue();
+          assertThat(violation.examples()).singleElement().asString().contains("Физика");
+        });
+  }
+
+  @Test
+  void without_a_published_timetable_a_run_ends_as_before_and_says_so() {
+    ExamRun run = solvedRun(oneExam(TERM_MONDAY, true));
+
+    assertThat(run.status()).isEqualTo(RunStatus.SOLVED);
+    assertThat(run.score()).startsWith("0hard/");
+    assertThat(service.weeklyCheck(run.id()).orElseThrow().state())
+        .isEqualTo(WeeklyCheck.State.NO_TIMETABLE);
+  }
+
+  @Test
+  void a_session_after_the_last_teaching_week_has_no_classes_but_names_the_timetable() {
+    weekly.published = mondayClass();
+
+    ExamRun run = solvedRun(oneExam(LocalDate.of(2027, 1, 25), false));
+
+    assertThat(service.weeklyCheck(run.id()))
+        .contains(new WeeklyCheck(WeeklyCheck.State.NO_CLASSES, SOURCE, 0, List.of()));
+  }
+
+  @Test
+  void importing_a_session_reads_no_weekly_timetable() {
+    service.importSession(oneExam(TERM_MONDAY, false), "внос");
+    assertThat(weekly.asked).isZero();
+  }
+
+  @Test
+  void a_run_without_a_record_says_so_and_ignores_the_published_timetable() {
+    UUID session = service.importSession(oneExam(TERM_MONDAY, true), "стара").id();
+    ExamRun old = stored(RunStatus.SOLVED, session);
+    List<ExamViolation> before = service.violations(old.id()).orElseThrow();
+
+    weekly.published = mondayClass();
+
+    assertThat(service.violations(old.id())).contains(before);
+    assertThat(before).noneMatch(violation -> violation.rule().specRule().equals("E17"));
+    assertThat(service.weeklyCheck(old.id())).contains(WeeklyCheck.notRecorded());
+    assertThat(service.weeklyCheck(UUID.randomUUID())).isEmpty();
+  }
+
   private ExamScheduleService serviceWith(SolverManager<ExamSchedule, UUID> solvers) {
     return new ExamScheduleService(
         solvers,
         ExamSolveFixtures.service(),
         FixedRooms.of(Fixtures.rooms()),
+        weekly,
         store,
         Fixtures.mapper(),
         PlanningMetrics.unregistered(),
@@ -558,11 +710,28 @@ class ExamRunsTest {
     return OffsetDateTime.now(ZoneOffset.UTC);
   }
 
+  /** The published weekly timetable a test chooses; none at first. */
+  private static final class OneTimetable extends PublishedTimetables {
+    @Nullable Published published;
+    int asked;
+
+    OneTimetable() {
+      super(null, null, null);
+    }
+
+    @Override
+    public Optional<Published> newest() {
+      asked++;
+      return Optional.ofNullable(published);
+    }
+  }
+
   /** Sessions, runs and placements in memory, newest first. */
   private static final class MemoryExams extends ExamStore {
     final Map<UUID, StoredSession> sessions = new LinkedHashMap<>();
     final Map<UUID, ExamRun> runs = new LinkedHashMap<>();
     final Map<UUID, String> solutions = new LinkedHashMap<>();
+    final Map<UUID, String> weekly = new LinkedHashMap<>();
     final List<UUID> documentsRead = new ArrayList<>();
     boolean failNextFinish;
     Consumer<UUID> onFinish = id -> {};
@@ -608,6 +777,17 @@ class ExamRunsTest {
     @Override
     public synchronized void create(ExamRun run) {
       runs.put(run.id(), run);
+    }
+
+    @Override
+    public synchronized void create(ExamRun run, String weeklyTimetableJson) {
+      create(run);
+      weekly.put(run.id(), weeklyTimetableJson);
+    }
+
+    @Override
+    public synchronized Optional<String> weeklyTimetableJson(UUID id) {
+      return Optional.ofNullable(weekly.get(id));
     }
 
     @Override
