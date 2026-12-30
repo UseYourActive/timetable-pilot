@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:10:05.738Z",
+  "at": "2026-12-30T15:11:00.154Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 961,
       "title": "CI: run ui-speed and frontend only when something they test has changed",
-      "kind": "pr",
-      "reason": "PR #974 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,974,null,null,null,null,null]",
-      "since": "2026-12-30T14:58:03.166Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T15:11:00.154Z"
     },
     {
       "issue": 969,
