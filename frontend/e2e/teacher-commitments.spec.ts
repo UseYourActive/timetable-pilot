@@ -19,7 +19,7 @@ const LIST: TeacherWeeklyCommitments[] = [{ teacher: TEACHER, commitments: COMMI
 
 async function open(page: Page, width: number, refuse = false) {
   await page.setViewportSize({ width, height: 850 });
-  await page.route(/\/(api|auth)\//, (route) => {
+  await page.route(/\/(api|auth)\//, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const json = (status: number, body: unknown) =>
@@ -28,6 +28,8 @@ async function open(page: Page, width: number, refuse = false) {
     if (path === '/api/teacher-availability') return json(200, [{ teacher: TEACHER, slots: [] }]);
     if (path === '/api/teacher-commitments') {
       if (request.method() === 'GET') return json(200, LIST);
+      // Long enough that the switch is really disabled and loses the focus, as with a server.
+      await new Promise((done) => setTimeout(done, 200));
       if (refuse) return json(400, { title: 'Bad Request', detail: 'Последният импорт няма такава седмична заетост.' });
       return json(200, { ...COMMITMENTS[0], lifted: (request.postDataJSON() as { lifted: boolean }).lifted });
     }
@@ -66,7 +68,9 @@ for (const width of [360, 1366]) {
     await expect(first).toBeFocused();
     await page.keyboard.press('Space');
     await expect(first).toBeChecked();
-    // The switch was disabled while it was saved; the keyboard goes on from the same place.
+    // The switch was disabled while it was saved; the keyboard goes on from the same place. It shows the new state
+    // before that, and Chromium names a control just disabled as focused for a moment, so wait for the end first.
+    await expect(first).toBeEnabled();
     await expect(first).toBeFocused();
     await page.keyboard.press('Space');
     await expect(first).not.toBeChecked();
