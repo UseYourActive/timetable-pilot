@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:50:18.697Z",
+  "at": "2026-12-30T01:51:14.610Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,13 @@
     {
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,938,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T01:50:18.697Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #938",
+      "also": [
+        "PR #938 is being changed"
+      ],
+      "state": "[\"running\",null,null,938,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-30T01:51:14.610Z"
     },
     {
       "issue": 897,
