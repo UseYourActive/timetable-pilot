@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:52:03.339Z",
+  "at": "2026-12-30T15:56:30.814Z",
   "limit": null,
   "tickets": [
     {
@@ -176,13 +176,11 @@
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #982",
-      "also": [
-        "PR #982 is being changed"
-      ],
-      "state": "[\"running\",null,null,982,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T15:52:03.339Z"
+      "kind": "pr",
+      "reason": "PR #982 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,982,null,null,null,null,null]",
+      "since": "2026-12-30T15:56:30.814Z"
     },
     {
       "issue": 970,
