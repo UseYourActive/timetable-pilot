@@ -347,6 +347,17 @@ test('a migration or a chapter runs the test of the schema in the thesis', () =>
   assert.deepEqual(toolTests('thesis/outline.md'), []);
 });
 
+test('the contract, a class of the two models or a chapter runs the test of the numbers in the thesis', () => {
+  const countsTest = 'tools/thesis/counts.test.mjs';
+  const runs = (file) => plan([file], only(countsTest, file), () => [], () => []).some((c) => c.args.includes(countsTest));
+  assert.ok(runs('timetable-api/src/main/openapi/openapi.yaml'));
+  assert.ok(runs(`${MAIN}planning/control/constraints/BuildingChange.java`));
+  assert.ok(runs(`${MAIN}exams/entity/Exam.java`));
+  assert.ok(runs('thesis/chapters/3.4.5-package-diagram.md'));
+  assert.ok(!runs(`${MAIN}rooms/control/RoomCatalog.java`));
+  assert.ok(!runs('thesis/outline.md'));
+});
+
 test('the cited paths are those of the listings, not the sources of a chapter (#761)', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'cited-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
