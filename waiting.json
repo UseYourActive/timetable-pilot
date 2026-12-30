@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:51:14.610Z",
+  "at": "2026-12-30T01:54:31.864Z",
   "limit": null,
   "tickets": [
     {
@@ -168,12 +168,12 @@
       "issue": 896,
       "title": "Start from a timetable of an older import: recognise the classes by content, in POST /api/timetables, the counts before the start and /changes",
       "kind": "running",
-      "reason": "running: thesis-reviewer on PR #938",
+      "reason": "running: code-reviewer on PR #938",
       "also": [
         "PR #938 is being changed"
       ],
-      "state": "[\"running\",null,null,938,null,null,null,\"thesis-reviewer\",null]",
-      "since": "2026-12-30T01:51:14.610Z"
+      "state": "[\"running\",null,null,938,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T01:54:31.864Z"
     },
     {
       "issue": 897,
@@ -196,11 +196,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "pr",
-      "reason": "PR #936 waits for its checks",
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,936,null,null,null,null,null]",
-      "since": "2026-12-30T01:46:12.895Z"
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T01:54:31.864Z"
     },
     {
       "issue": 903,
