@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:30:17.264Z",
+  "at": "2026-12-30T15:35:38.133Z",
   "limit": null,
   "tickets": [
     {
@@ -150,10 +150,10 @@
       "issue": 951,
       "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
       "kind": "same-file",
-      "reason": "same file as PR #971: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "reason": "same file as ticket #970: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",971,null,null,null,null,null]",
-      "since": "2026-12-30T14:19:29.955Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",null,970,null,null,null,null]",
+      "since": "2026-12-30T15:35:38.133Z"
     },
     {
       "issue": 952,
@@ -165,49 +165,31 @@
       "since": "2026-12-30T11:41:23.794Z"
     },
     {
-      "issue": 953,
-      "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "pr",
-      "reason": "PR #971 is approved and waits to be merged; 2 tickets wait for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,971,null,null,null,null,null]",
-      "since": "2026-12-30T15:24:01.486Z"
-    },
-    {
       "issue": 954,
       "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
-      "kind": "waits-for",
-      "reason": "waits for ticket #953",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[953],null,null,null]",
-      "since": "2026-12-30T11:46:41.203Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T15:35:38.133Z"
     },
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "same-file",
-      "reason": "same file as PR #979: `tools/ci`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"tools/ci\",979,null,null,null,null,null]",
-      "since": "2026-12-30T14:59:06.641Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T15:35:38.133Z"
     },
     {
       "issue": 970,
       "title": "Exams by faculty number: build each published exam schedule once, so the lookup does not get slower with every session",
-      "kind": "same-file",
-      "reason": "same file as PR #971: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java`",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamScheduleService.java\",971,null,null,null,null,null]",
-      "since": "2026-12-30T14:19:29.955Z"
-    },
-    {
-      "issue": 977,
-      "title": "CI: the jobs that only restore the Maven cache never find it, because the path is written differently",
-      "kind": "pr",
-      "reason": "PR #979 is approved and waits to be merged; 1 ticket waits for its files",
-      "also": [],
-      "state": "[\"pr\",\"approved\",null,979,null,null,null,null,null]",
-      "since": "2026-12-30T15:19:03.816Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T15:35:38.133Z"
     },
     {
       "issue": 978,
