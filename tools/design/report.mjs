@@ -5,6 +5,14 @@ import { EXCUSED, VERDICTS } from './rules.mjs';
 /** The first line of the one comment that the workflow keeps up to date. */
 export const MARKER = '<!-- design-scan -->';
 
+/**
+ * The commit and the run of the scan, from the environment of the job `design` (#960). A later scan may be left out
+ * because the files have passed (tools/ci/reuse.mjs); then these say which commit an older comment describes.
+ * @param {Record<string, string | undefined>} env
+ * @returns {{ commit: string, run: string } | null} null when one of them is missing, as in a local run
+ */
+export const sourceOf = ({ SCANNED_COMMIT: commit, SCAN_RUN: run }) => (commit && run ? { commit, run } : null);
+
 /** Keeps a finding's text on one line of a table cell. */
 const cell = (text) => String(text ?? '').replace(/\s+/g, ' ').replace(/[\\|]/g, '\\$&').trim();
 
@@ -72,10 +80,11 @@ export function gateProblems({ results = [], crash = null, verdicts = VERDICTS, 
 /**
  * The Markdown of the pull request comment. Rules with the verdict "off" are only counted,
  * excused findings are listed on their own.
- * @param {{ results: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1], excused?: typeof EXCUSED }} scan
+ * @param {{ results: Parameters<typeof byRule>[0], crash?: string | null, verdicts?: Parameters<typeof byRule>[1], excused?: typeof EXCUSED, source?: ReturnType<typeof sourceOf> }} scan
  */
-export function comment({ results, crash = null, verdicts = VERDICTS, excused = EXCUSED }) {
+export function comment({ results, crash = null, verdicts = VERDICTS, excused = EXCUSED, source = null }) {
   const lines = [MARKER, '## Design check of the rendered pages', ''];
+  if (source) lines.push(`Commit ${source.commit}, [run of the scan](${source.run}).`, '');
   if (crash) {
     lines.push(
       `> [!WARNING]`,
@@ -162,7 +171,7 @@ if (process.argv[1] && import.meta.url === (await import('node:url')).pathToFile
     const at = process.argv.indexOf('--crash');
     const crash = (at > 0 && process.argv[at + 1]) || 'unknown';
     mkdirSync('design-scan', { recursive: true });
-    writeFileSync('design-scan/report.md', comment({ results: [], crash }));
+    writeFileSync('design-scan/report.md', comment({ results: [], crash, source: sourceOf(process.env) }));
     for (const line of annotations({ results: [], crash })) console.log(line);
   }
 }

@@ -135,6 +135,57 @@ test('changes.mjs prints the choice of design for a pull request, and design=tru
   }
 });
 
+/**
+ * Runs changes.mjs in `cwd` with an answer of GitHub in place of the network.
+ * @param {string} answer body of a function (name of the marker) that returns the artifacts, or throws
+ * @returns {{output: string, asked: string[]}} its output and the markers it asked for
+ */
+function choiceWith(cwd, event, base, answer) {
+  const fake = `globalThis.fetch = async (url) => {
+    const name = new URL(url).searchParams.get('name');
+    console.log('asked ' + name);
+    const artifacts = ((name) => { ${answer} })(name);
+    return { ok: true, json: async () => ({ artifacts }) };
+  };`;
+  const env = { ...PLAIN_GIT, EVENT: event, BASE: base, GITHUB_OUTPUT: '', GITHUB_REPOSITORY: 'a/b', GH_TOKEN: 't' };
+  const args = ['--import', `data:text/javascript,${encodeURIComponent(fake)}`, fileURLToPath(new URL('./changes.mjs', import.meta.url))];
+  const { status, stdout, stderr } = spawnSync(process.execPath, args, { cwd, env, encoding: 'utf8' });
+  assert.equal(status, 0, stderr);
+  return { output: stdout, asked: [...stdout.matchAll(/^asked (.*)$/gm)].map((m) => m[1]) };
+}
+const markerAnswer = (extra = '') => `return [{ name, expired: false, workflow_run: { repository_id: 1, head_repository_id: 1 }, ${extra} }];`;
+
+test('changes.mjs leaves the design scan out for a valid marker only, and never in a manual run (#960)', (t) => {
+  const { cwd, edit } = repository(t, ['pom.xml', 'frontend/src/App.tsx']);
+  const base = edit('frontend/src/App.tsx');
+  const design = (event, answer) => {
+    const { output, asked } = choiceWith(cwd, event, event === 'pull_request' ? base : '', answer);
+    const [, print] = output.match(/^design-inputs=([0-9a-f]{40})$/m) ?? [];
+    assert.ok(print, `${event}: the fingerprint is an output`);
+    assert.equal(asked.includes(`design-passed-${print}`), event !== 'workflow_dispatch', event);
+    const chosen = output.match(/^design=(.*)$/gm);
+    assert.equal(chosen.length, 1, 'one line only');
+    return chosen[0];
+  };
+  for (const event of ['pull_request', 'push']) {
+    assert.equal(design(event, markerAnswer()), 'design=false', event);
+    assert.equal(design(event, 'return [];'), 'design=true', `${event}: no marker`);
+    assert.equal(design(event, markerAnswer('expired: true')), 'design=true', `${event}: expired`);
+    assert.equal(design(event, markerAnswer('workflow_run: { repository_id: 1, head_repository_id: 2 }')), 'design=true', `${event}: a fork`);
+    assert.equal(design(event, "throw new Error('no network');"), 'design=true', `${event}: no answer`);
+  }
+  assert.equal(design('workflow_dispatch', markerAnswer()), 'design=true');
+});
+
+test('a pull request with server code only gets no design scan and asks GitHub nothing about it (#960)', (t) => {
+  const { cwd, edit } = repository(t, ['timetable-app/src/main/java/A.java']);
+  const { output, asked } = choiceWith(cwd, 'pull_request', edit('timetable-app/src/main/java/A.java'), 'return [];');
+  assert.match(output, /^design=false$/m);
+  assert.match(output, /^design-inputs=$/m);
+  assert.ok(asked.some((name) => name.startsWith('e2e-passed-')), 'it asks about the browser tests');
+  assert.deepEqual(asked.filter((name) => name.startsWith('design-')), []);
+});
+
 test('ci.yml connects the design scan: an output of changes, a job that reads it, and ci-ok waits for it (#446)', () => {
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /^ {6}design: \$\{\{ steps\.choose\.outputs\.design \}\}$/m);
@@ -399,11 +450,11 @@ test('the gate accepts skipped browser tests only when changes succeeded and lef
   }
 });
 
-test('the gate accepts container, monitoring and browser tests left out because they have passed, and no other skip (#625)', async () => {
+test('the gate accepts container, monitoring, browser tests and design scan left out because they have passed, and no other skip (#625, #960)', async () => {
   const skipped = { result: 'skipped' };
-  const JOBS = ['container', 'monitoring', 'e2e'];
+  const JOBS = ['container', 'monitoring', 'e2e', 'design'];
   const outputs = async (hasPassed) => {
-    const { chosen } = await leaveOut('push', ALL, { printOf: () => 'print', hasPassed });
+    const { chosen } = await leaveOut('push', { ...ALL, design: true }, { printOf: () => 'print', hasPassed });
     return Object.fromEntries(Object.entries(chosen).map(([job, run]) => [job, String(run)]));
   };
   const needs = Object.fromEntries(JOBS.map((job) => [job, skipped]));

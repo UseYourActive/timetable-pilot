@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { MARKER, annotations, blocking, byRule, comment, gateProblems } from './report.mjs';
+import { MARKER, annotations, blocking, byRule, comment, gateProblems, sourceOf } from './report.mjs';
 import { EXCUSED, VERDICTS, excuseProblems } from './rules.mjs';
 
 const finding = (antipattern, name, snippet, selector = 'p') => ({ antipattern, name, snippet, selector, severity: 'warning' });
@@ -134,6 +134,41 @@ test('a crash of the detector is visible in the comment and as a warning, never 
   assert.ok(lines.every((l) => !l.startsWith('::error')));
 });
 
+const COMMIT = '0123456789abcdef0123456789abcdef01234567';
+const RUN = 'https://github.com/a/b/actions/runs/1';
+const SOURCE_LINE = `\nCommit ${COMMIT}, [run of the scan](${RUN}).\n`;
+
+test('the comment names the scanned commit and links the run, also after a crash (#960)', () => {
+  const source = sourceOf({ SCANNED_COMMIT: COMMIT, SCAN_RUN: RUN });
+  for (const scan of [{ results: RESULTS }, { results: [], crash: 'no page' }]) {
+    const md = comment({ ...scan, source });
+    assert.ok(md.startsWith(MARKER), 'the marker stays first');
+    assert.ok(md.includes(SOURCE_LINE), md);
+    assert.equal(md.replace(SOURCE_LINE, ''), comment(scan), 'nothing else differs');
+  }
+});
+
+test('without the commit or the run, as in a local run, the comment has no such line (#960)', () => {
+  for (const env of [{}, { SCANNED_COMMIT: COMMIT }, { SCAN_RUN: RUN }, { SCANNED_COMMIT: '', SCAN_RUN: '' }]) {
+    assert.equal(sourceOf(env), null);
+    assert.doesNotMatch(comment({ results: RESULTS, source: sourceOf(env) }), /Commit |run of the scan|undefined/);
+  }
+});
+
+test('report.mjs --crash writes the line from the environment, and a report without it when nothing is set (#960)', (t) => {
+  const report = (env) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'design-crash-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const { SCANNED_COMMIT, SCAN_RUN, ...rest } = process.env;
+    execFileSync(process.execPath, [fileURLToPath(new URL('./report.mjs', import.meta.url)), '--crash', 'no stack'], { cwd, env: { ...rest, ...env } });
+    return readFileSync(join(cwd, 'design-scan/report.md'), 'utf8');
+  };
+  const named = report({ SCANNED_COMMIT: COMMIT, SCAN_RUN: RUN });
+  assert.ok(named.includes(SOURCE_LINE), named);
+  assert.match(named, /could not scan the pages: no stack/);
+  assert.equal(report({}), named.replace(SOURCE_LINE, ''));
+});
+
 test('annotations: an error per blocking rule, a warning per other switched-on rule, with escaped title and data', () => {
   const lines = annotations({ results: RESULTS, verdicts: VERDICTS_OF_TEST });
   assert.equal(lines.length, 2);
@@ -187,22 +222,31 @@ test('--gate ends with 0 when all findings are of switched-off or new rules', (t
 const CI = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const JOB = CI.match(/\n {2}design:\n([\s\S]*?)(?=\n {2}[\w-]+:\n)/)[1];
 const STEPS = JOB.split(/\n(?= {6}- )/).slice(1);
+const GATE = STEPS.find((s) => /^ {6}- name: Gate/.test(s));
+
+test('the job names the head commit of a pull request, elsewhere the pushed one, and its run for every step (#960)', () => {
+  const env = JOB.slice(0, JOB.indexOf('\n    steps:')).match(/\n {4}env:\n((?: {6}.*(?:\n|$))+)/)[1];
+  assert.match(env, /^ {6}SCANNED_COMMIT: \$\{\{ github\.event\.pull_request\.head\.sha \|\| github\.sha \}\}$/m);
+  assert.match(env, /^ {6}SCAN_RUN: \$\{\{ github\.server_url \}\}\/\$\{\{ github\.repository \}\}\/actions\/runs\/\$\{\{ github\.run_id \}\}$/m);
+  const scan = readFileSync(new URL('./scan.mjs', import.meta.url), 'utf8');
+  assert.match(scan, /comment\(\{ results, crash, source: sourceOf\(process\.env\) \}\)/, 'the scan hands them to the report');
+});
 
 test('the job design runs only when the client changes, and its gate fails the pull request', () => {
   assert.match(JOB, /^ {4}needs: changes\n {4}if: needs\.changes\.outputs\.design == 'true'$/m);
   assert.match(CI, /\n {2}ci-ok:\n {4}if: always\(\)\n {4}needs: \[[^\]]*\bdesign\b/, 'ci-ok waits for it');
   assert.doesNotMatch(JOB, /continue-on-error/, 'no step may fail unnoticed');
   assert.match(JOB, /npm run design:scan/);
-  const last = STEPS.at(-1);
-  assert.match(last, /- name: Gate/, 'the gate is the last step');
-  assert.match(last, /^ {8}if: always\(\)$/m);
-  assert.match(last, /node tools\/design\/report\.mjs --gate/);
-  assert.match(last, /PLANTED: \$\{\{ steps\.planted\.outcome \}\}/);
+  // After it comes only the marker of a passed scan, which reuse.test.mjs checks (#960).
+  assert.equal(STEPS.indexOf(GATE), STEPS.length - 3, 'the gate is the last check');
+  assert.match(GATE, /^ {8}if: always\(\)$/m);
+  assert.match(GATE, /node tools\/design\/report\.mjs --gate/);
+  assert.match(GATE, /PLANTED: \$\{\{ steps\.planted\.outcome \}\}/);
 });
 
 test('the gate step of ci.yml fails for a failed planted-fault test and for a red scan, and passes otherwise', (t) => {
   const harmless = [{ ...HINTS[0], findings: [finding('straggler', 'Straggler', 'x'), finding('odd-rule', 'Odd', 'x')] }];
-  const script = STEPS.at(-1).split(/\n {8}run: \|\n/)[1].replace(/^ {10}/gm, '');
+  const script = GATE.split(/\n {8}run: \|\n/)[1].replace(/^ {10}/gm, '');
   const run = (planted, results) => {
     const cwd = mkdtempSync(join(tmpdir(), 'design-step-'));
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -219,7 +263,7 @@ test('the gate step of ci.yml fails for a failed planted-fault test and for a re
 });
 
 test('the comment, the summary, the artifact and the end of the stack come also after a failed step', () => {
-  for (const mark of ['<!-- design-scan -->', 'GITHUB_STEP_SUMMARY', 'actions/upload-artifact@', 'stack.mjs --down']) {
+  for (const mark of ['<!-- design-scan -->', 'GITHUB_STEP_SUMMARY', 'name: design-scan, path: design-scan', 'stack.mjs --down']) {
     const found = STEPS.filter((s) => s.includes(mark));
     assert.equal(found.length, 1, mark);
     assert.match(found[0], /^ {8}if: always\(\)( &&|$)/m, mark);

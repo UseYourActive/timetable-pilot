@@ -16,9 +16,14 @@ A pull request changes the client (`frontend/**`). The job `design` of `ci.yml` 
 with the sample by the main path of the browser tests, and opens every page (Моят разпис, Разписи, Изпити as a
 visitor; all seven tabs as a planner) at **1280 × 800** and **390 × 844**. The detector of
 [Impeccable](https://github.com/pbakaus/impeccable) measures each page as the browser shows it and the job
-keeps one comment `<!-- design-scan -->` on the pull request with one row per rule. A pull request that does not
-change the client, `tools/design/`, `.nvmrc` or `ci.yml` is not scanned (`designChanged` in `tools/ci/changes.mjs`); `main` and
-manual runs always are.
+keeps one comment `<!-- design-scan -->` on the pull request with one row per rule. The comment names the scanned
+commit (the head of the pull request) and links the run. A pull request that does not
+change the client, `tools/design/`, `.nvmrc` or `ci.yml` is not scanned (`designChanged` in `tools/ci/changes.mjs`). On `main`
+a scan is always chosen.
+
+A chosen scan is left out when the job has passed with the same files in the last seven days, in a pull request or on
+`main` (#960, "Reused results" in [`docs/agents/README.md`](../agents/README.md)). The comment then still describes the
+older commit that it names. Manual runs and the nightly always scan.
 
 **Measure:** the rules with the verdict *block* or *useful* find nothing on the pages (goal of epic #219, after #218).
 
@@ -34,7 +39,7 @@ reads that open page. The detector never loads, resizes or navigates the page it
 the width are the ones of our browser.
 
 ## What blocks
-The job `design` is a need of `ci-ok`, so a pull request cannot merge while it is red (#446). Its last step "Gate"
+The job `design` is a need of `ci-ok`, so a pull request cannot merge while it is red (#446). Its step "Gate"
 fails the job when:
 
 - a rule with the verdict *block* found something that is not excused: `low-contrast`, `tiny-text`, `nested-cards` or
@@ -45,7 +50,7 @@ fails the job when:
 - the scan crashed or produced no page view (`node tools/design/report.mjs --gate` reads `design-scan/findings.json`).
 
 A failed step before the scan (build, stack, sample) fails the job too. The comment, the job summary, the artifact
-`design-scan` and the end of the stack come in every case; the comment names the blocking rules first, or the step
+`design-scan` and the end of the stack come in every case, the marker of a passed scan only after a green gate; the comment names the blocking rules first, or the step
 that failed (`report.mjs --crash`). A blocking rule gives an error annotation, every other rule and a crash a warning.
 Findings of *useful* and *new* rules are a hint. A red job: repair the page, or argue another verdict here and in
 `rules.mjs`.
