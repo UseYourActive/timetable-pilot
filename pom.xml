@@ -42,6 +42,8 @@
     <pitest.version>1.31.1</pitest.version>
     <pitest-junit5.version>1.2.3</pitest-junit5.version>
     <spotless.version>3.12.0</spotless.version>
+    <!-- ci.yml names the scanner in this version too (tested in tools/ci/ci.test.mjs). -->
+    <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
 
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
     <surefire-plugin.version>3.7.0</surefire-plugin.version>
@@ -168,7 +170,8 @@
         </plugin>
         <plugin>
           <!-- Only for tools/ci/maven-plugins.sh (#418), which calls these executions by name: nothing else fetches
-               the annotationProcessorPaths of the compiler before it runs. -->
+               the annotationProcessorPaths of the compiler before it runs, nor the SonarQube scanner, which only
+               ci.yml names, on the command line (#973). -->
           <artifactId>maven-dependency-plugin</artifactId>
           <executions>
             <execution>
@@ -181,6 +184,12 @@
               <id>fetch-nullaway</id>
               <configuration>
                 <artifact>com.uber.nullaway:nullaway:${nullaway.version}</artifact>
+              </configuration>
+            </execution>
+            <execution>
+              <id>fetch-sonar-scanner</id>
+              <configuration>
+                <artifact>org.sonarsource.scanner.maven:sonar-maven-plugin:${sonar-maven-plugin.version}</artifact>
               </configuration>
             </execution>
           </executions>
