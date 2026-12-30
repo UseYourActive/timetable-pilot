@@ -25,6 +25,8 @@ The verdict follows the rule of the R6 measurement below: worse is a lower media
 
 ## Status
 
+Soft scores measured before #882 (2026-12-29) are not comparable with later ones: R18 (`short-night`, weight 5) is a new soft rule ([the entry of #882](#short-nights-r18)). Gap hours and hard scores are counted as before.
+
 Soft scores measured before #881 (2026-12-29) are not comparable with later ones: R17 (`single-class-day`, weight 5) is a new soft rule, so the same timetable gets a lower score ([the entry of #881](#days-with-a-single-class-r17)). Gap hours and hard scores are counted as before.
 
 Soft scores measured before #528 (2026-12-29) are not comparable with later ones: R13 now counts idle hours per week ([the entry of #528](#idle-hours-counted-per-week-r13-and-against-the-official-timetable)).
@@ -293,7 +295,7 @@ Days are those of a subgroup with at least one class in teaching weeks 3 and 4 t
 
 So 3 and 10 were not measured. The generated timetable now has fewer single-class days than the official one, and about 130 days fewer on which subgroups come at all.
 
-**What the rule costs.** Subgroups have 44 (seed 0) and 19 (seed 1) gap hours more than with `main`, teachers 15 and 13 more. Days with lectures only (R7) rise from 41 and 39 matches to 56 and 56. The rule itself costs -90 (18 matches) and -120 (24 matches), so the other rules together are 403 and 416 soft points worse than on `main`. All of these stay far below the official side. Short nights go from 42 to 79 with seed 0 and from 56 to 41 with seed 1 (without sport): no direction with two seeds, and far more than the official 4. A rule for them is #882.
+**What the rule costs.** Subgroups have 44 (seed 0) and 19 (seed 1) gap hours more than with `main`, teachers 15 and 13 more. Days with lectures only (R7) rise from 41 and 39 matches to 56 and 56. The rule itself costs -90 (18 matches) and -120 (24 matches), so the other rules together are 403 and 416 soft points worse than on `main`. All of these stay far below the official side. Short nights go from 42 to 79 with seed 0 and from 56 to 41 with seed 1 (without sport): no direction with two seeds, and far more than the official 4. [R18](#short-nights-r18) (#882) is the rule for them.
 
 The curve of [#853](#whole-university-over-time-with-the-new-search) and the time it recommends belong to the version without this rule; they were not measured again. Two seeds show the direction, not the spread, and a time limit does not repeat exactly.
 
@@ -307,9 +309,55 @@ The curve of [#853](#whole-university-over-time-with-the-new-search) and the tim
 
 The soft score is lower because the rule counts what was not counted before; -38 and -433 do not compare. In a department's file most subgroups have few classes, so many days with one class cannot be avoided. The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-433soft, 0hard/-368soft and 0hard/-370soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -62, -70 and -98.
 
+### Short nights (R18)
+
+#882, 2026-12-29. **The rule is needed, and its chosen weight is 5.** A short night is an evening of a subgroup that ends at 19:00 or later before a day that starts at 7:15. After #881 there are 79 of them with seed 0 and 41 with seed 1 after 300 s, without sport ([the table of #881](#days-with-a-single-class-r17)); the limit for doing without a rule was 20 with both seeds. The new soft rule R18 (`short-night`) counts each of them once per subgroup and evening. **Soft scores before this rule cannot be compared with later ones**: the official timetable goes from -8685 to -8695 soft (2 matches of R18) without a change of any class. The table counts its short nights per week (weeks 3 and 4), so there they are 4.
+
+`OfficialScoreRun 300` on `data/umo/zimen-export.json` (2437 weekly classes, no part-time ones). `main` is commit `3e1f2ec9` (with R17), measured again on this machine because the speed is compared; weight 5 is commit `58b271f2`. Seeds 0 and 1 ran at the same time, each pinned to its own physical core. Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing was built or tested meanwhile. Repeat with (seed 1: `taskset -c 2,3` and `-Dseed=1`)
+
+```bash
+cd timetable-app
+taskset -c 0,1 java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.OfficialScoreRun 300
+```
+
+Days and nights are counted as in the table of #881. R7: score (matches).
+
+| | Seed | Hard | Soft | Short nights without / with sport | Single-class days without sport | With sport | Gap hours of subgroups | Gap hours of teachers | R7 | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Official | | -2023 | -8695 (-8685 without R18) | 4 | 311 of 3127 (9.9 %) | | 422 | 346 | -6320 (316) | 98 | |
+| `main` | 0 | -17 | -1488 | 79 / 83 | 249 of 3021 (8.2 %) | 18 of 3022 (0.6 %) | 120 | 38 | -1120 (56) | 0 | 8573 |
+| `main` | 1 | -17 | -1576 | 45 / 65 | 235 of 3011 (7.8 %) | 28 of 3013 (0.9 %) | 149 | 38 | -1120 (56) | 0 | 8640 |
+| Weight 5 (chosen) | 0 | -17 | -1431 | 3 / 4 | 224 of 3006 (7.5 %) | 19 of 3006 (0.6 %) | 132 | 37 | -1020 (51) | 0 | 8688 |
+| Weight 5 (chosen) | 1 | -17 | -1480 | 12 / 16 | 231 of 3014 (7.7 %) | 13 of 3015 (0.4 %) | 154 | 37 | -1040 (52) | 0 | 8548 |
+
+**Why 5.** The choice of the ticket: keep 5 when it fulfils all conditions on both seeds.
+
+| Condition | Seed 0 | Seed 1 | Fulfilled |
+| --- | --- | --- | --- |
+| Hard score not lower than that of `main` | -17 and -17 | -17 and -17 | yes |
+| Gap hours of subgroups below the official 422 | 132 | 154 | yes |
+| Single-class days without sport at most 10 % | 7.5 % | 7.7 % | yes |
+| At most 20 short nights without sport | 3 | 12 | yes |
+| At least 85 % of the score calculations per second of `main` | 101 % | 99 % | yes |
+
+So 3 and 10 were not measured. The rule costs almost no speed, because it starts from the classes at the two ends of the day and not from whole days.
+
+**What the rule costs.** Subgroups have 12 (seed 0) and 5 (seed 1) gap hours more than on `main`; teachers have one less. R18 itself costs -15 (3 matches) and -40 (8 matches). The other rules are not worse: days with lectures only go from 56 matches to 51 and 52. Two seeds show the direction, not the spread, and a time limit does not repeat exactly: `main` with seed 1 gave -1546 and 41 short nights in the run of #881 and -1576 and 45 here.
+
+**The sample** (251 weekly classes) still reaches 0 hard after 60 s with every seed, nothing unplaced. `SampleSolveRun 60` with `-Dseed=<n>`, one seed after the other, both versions at the same time on their own physical cores:
+
+| Seed | `main`, 60 s: hard / soft | Weight 5, 60 s: hard / soft | R18 in it: matches |
+| --- | --- | --- | --- |
+| 0 | 0 / -433 | 0 / -318 | 0 |
+| 1 | 0 / -368 | 0 / -320 | 0 |
+| 2 | 0 / -358 | 0 / -377 | 0 |
+
+The median goes from -368 to -320 soft although a rule was added: the search takes another path, and the difference of 48 is smaller than the 75 points between the seeds of `main`. The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-326soft, 0hard/-324soft and 0hard/-377soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -433, -368 and -370.
+
 ### Whole university over time with the new search
 
-#853, 2026-12-29, commit `05ef2539` of `main`. **Recommended time: 600 s**; it replaces the 1800 s of [#596](#whole-university-over-time). The search is the one #852 left in `solverConfig.xml`: that of #597 (change and swap moves, `NextToMoveFactory`, late acceptance 10) and `FreeBlockMoveFactory`, which offers no moves here because the data has no part-time classes. No rule, weight, limit or solver setting changed. The curve was measured before R17 ([#881](#days-with-a-single-class-r17)) and has no points of that rule.
+#853, 2026-12-29, commit `05ef2539` of `main`. **Recommended time: 600 s**; it replaces the 1800 s of [#596](#whole-university-over-time). The search is the one #852 left in `solverConfig.xml`: that of #597 (change and swap moves, `NextToMoveFactory`, late acceptance 10) and `FreeBlockMoveFactory`, which offers no moves here because the data has no part-time classes. No rule, weight, limit or solver setting changed. The curve was measured before R17 ([#881](#days-with-a-single-class-r17)) and R18 ([#882](#short-nights-r18)) and has no points of these rules.
 
 `data/umo/zimen-export.json`, 2437 weekly classes, the weights and R6 limits of `SampleSolveRun`, R13 with the count of #528. Seeds 0 and 1 ran at the same time, each pinned to its own physical core. Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13. The server was stopped and nothing was built or tested meanwhile. Repeat with (seed 1: `taskset -c 2,3` and `-Dseed=1`)
 

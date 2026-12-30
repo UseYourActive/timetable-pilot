@@ -199,6 +199,12 @@ A preview and a save are both 409 when the run is not a solved draft (solving, f
 and rooms that a move accepts for one exam of a solved draft, its present place included, names the exams of the sitting
 that move with it, and gives the reason instead of a list when the time or the room is agreed (E10).
 
+In the client staff press „Премести“ at an exam of a solved draft on the tab „Изпити“ (`ExamMoveDialog`, #870). The dialog
+offers the dates, hours and rooms of `places`, asks for a preview 250 ms after the last choice and shows the score and
+each changed rule; for E12 it says how many preferred times are met. When a hard rule gets worse, the save needs a tick
+in the dialog. After a 409 „Зареди отново“ reads the schedule and its version again. After a save the exams, the broken
+rules and the ignored wishes are read again, also when the score is the same.
+
 ## Requirements (EARS)
 
 | ID | Requirement |
@@ -244,5 +250,6 @@ that move with it, and gives the reason instead of a list when the time or the r
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |
 | 17a | Given a solved draft, when staff ask where an exam may go, then exactly the times and rooms that a move accepts are listed, an agreed one is empty with the reason, and nothing changes; visitors get 401, other roles 403 | `ExamMovesTest`, `ExamMoveResourceTest` (#869) |
+| 17b | Given a solved draft on the tab „Изпити“, when staff move one exam in the dialog, then they read the changed rules before the save, and afterwards exactly that exam has the chosen place; visitors, students and other states have no button | `ExamMoveDialog.test.tsx`, `ExamsPage.test.tsx`, `frontend/e2e/exams.spec.ts` (#870) |
 | 18 | Given the sample dataset, when staff ask for the exams of `ZIMEN`, then 104 exams are proposed, nothing is stored, and with a first and last day they are imported unchanged | `ExamProposalsTest`, `ExamProposalResourceTest` (#883) |
 | 19 | Given the proposed exams, when staff tick those of one specialty and course and give the dates, then exactly these exams become a session whose schedule is solved | `ExamProposalPicker.test.tsx`, `ExamSessionForm.test.tsx`, `frontend/e2e/exams.spec.ts` (#884) |

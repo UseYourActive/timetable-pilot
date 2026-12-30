@@ -2479,7 +2479,7 @@ components:
           example: lectures-only-day
         specRule:
           type: string
-          description: The rule of the spec it implements (R1-R17 weekly, E2-E16 exams)
+          description: The rule of the spec it implements (R1-R18 weekly, E2-E16 exams)
           example: R7
         description:
           type: string
