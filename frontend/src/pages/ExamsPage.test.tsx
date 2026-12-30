@@ -1098,3 +1098,139 @@ describe('ExamsPage HTML export (#954)', () => {
     expect(screen.queryByRole('button', { name: /HTML експорт/ })).not.toBeInTheDocument();
   });
 });
+
+describe('ExamsPage „Започни от“ (#952)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const other = { ...session, id: 's2', name: 'Лятна сесия 2027' };
+  const solved = { ...draft, id: 'd1', createdAt: '2026-12-03T10:00:00Z', score: '0hard/-7soft', hardScore: 0, feasible: true };
+  const published = { ...solved, id: 'p1', createdAt: '2026-12-01T10:00:00Z', score: '0hard/-182soft', publication: 'PUBLISHED' };
+  const field = () => screen.getByRole('combobox', { name: 'Започни от' });
+
+  async function choose(label: string, option: RegExp | string) {
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: label }));
+    fireEvent.click(await screen.findByRole('option', { name: option }));
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+  }
+
+  async function open(runs: unknown[] | (() => unknown[]), sessions: unknown[] = [session, other]) {
+    mockGet(runs, sessions);
+    render(<ExamsPage staff />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled());
+  }
+
+  it('offers the published schedule and the solved drafts of the session, the published one first', async () => {
+    await open([
+      solved,
+      published,
+      { ...solved, id: 'c', score: '0hard/-1soft', publication: 'CANCELLED' },
+      { ...solved, id: 'f', score: undefined, status: 'FAILED', publication: undefined },
+      { ...solved, id: 'o', score: '0hard/-2soft', sessionId: 's2' },
+    ]);
+    fireEvent.mouseDown(field());
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(options).toEqual([
+      'Празен график',
+      expect.stringMatching(/ — 0hard\/-182soft \(Публикуван\)$/),
+      expect.stringMatching(/ — 0hard\/-7soft \(Чернова\)$/),
+    ]);
+  });
+
+  it('sends the id of the chosen schedule, and none with „Празен график“', async () => {
+    await open([solved, published]);
+    const post = vi.spyOn(api, 'POST').mockReturnValue(answer(solved));
+    const button = screen.getByRole('button', { name: 'Генерирай' });
+    expect(field()).toHaveTextContent('Празен график');
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(post).toHaveBeenLastCalledWith('/api/exam-schedules', { body: { sessionId: 's1', timeLimitSeconds: 60 } });
+    await choose('Започни от', /Публикуван/);
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(post).toHaveBeenLastCalledWith('/api/exam-schedules', {
+      body: { sessionId: 's1', timeLimitSeconds: 60, fromExamScheduleId: 'p1' },
+    });
+    await choose('Започни от', 'Празен график');
+    fireEvent.click(button);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
+    expect(post).toHaveBeenLastCalledWith('/api/exam-schedules', { body: { sessionId: 's1', timeLimitSeconds: 60 } });
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it('goes back to „Празен график“ with another session, also when the first one is chosen again', async () => {
+    await open([solved, published]);
+    await choose('Започни от', /Публикуван/);
+    expect(field()).toHaveTextContent('Публикуван');
+    await choose('Сесия', /^Лятна сесия 2027/);
+    expect(field()).toHaveTextContent('Празен график');
+    expect(field()).toHaveAttribute('aria-disabled', 'true');
+    await choose('Сесия', /^Зимна сесия 2027/);
+    expect(field()).toHaveTextContent('Празен график');
+    expect(field()).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('goes back to „Празен график“ when the chosen schedule is cancelled meanwhile', async () => {
+    let runs = [published, solved];
+    await open(() => runs);
+    await choose('Започни от', /Публикуван/);
+    vi.spyOn(api, 'POST').mockImplementation((() => {
+      runs = [{ ...published, publication: 'CANCELLED' }, solved];
+      return answer(runs[0]);
+    }) as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Отмени публикуването' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Отмени графика' }));
+    await waitFor(() => expect(field()).toHaveTextContent('Празен график'));
+  });
+
+  it('is disabled while the session has no solved schedule', async () => {
+    await open([{ ...draft, status: 'FAILED', publication: undefined }]);
+    expect(field()).toHaveAttribute('aria-disabled', 'true');
+    expect(field()).toHaveTextContent('Празен график');
+  });
+
+  const ID = '50505050-5050-4050-8050-000000000952';
+  it.each([
+    [400, `Изпитният график ${ID} е от друга сесия: изберете график от същата сесия`,
+      'Изпитният график не беше стартиран. Изпитният график е от друга сесия: изберете график от същата сесия'],
+    [409, 'Ново изчисляване може да започне само от готов изпитен график: избраният още се изчислява',
+      'Изпитният график не беше стартиран. Ново изчисляване може да започне само от готов изпитен график: избраният още се изчислява'],
+  ])('shows the reason of the server for %i without an id and keeps the choices', async (status, detail, message) => {
+    await open([solved, published]);
+    vi.spyOn(api, 'POST').mockResolvedValue({ data: undefined, error: { detail }, response: new Response(null, { status }) });
+    await choose('Започни от', /Публикуван/);
+    fireEvent.change(screen.getByLabelText('Време (секунди)'), { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Генерирай' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Генерирай' })).toBeEnabled());
+    expect(field()).toHaveTextContent('Публикуван');
+    expect(screen.getByRole('combobox', { name: 'Сесия' })).toHaveTextContent('Зимна сесия 2027');
+    expect(screen.getByLabelText('Време (секунди)')).toHaveValue(30);
+  });
+
+  const continued = { ...solved, sourceExamScheduleId: 'p1', exams: 438 };
+  it.each([0, 22])('says above the broken rules that %i exams were moved', async (moved) => {
+    await open([{ ...continued, moved }]);
+    const line = screen.getByText(`Преместени изпити: ${moved} от 438`);
+    expect(screen.getByText('Преместен е изпит с друга дата, час или зала.')).toBeInTheDocument();
+    const rules = await screen.findByRole('heading', { name: 'Нарушени правила' });
+    expect(line.compareDocumentPosition(rules)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it.each([
+    ['fresh', solved],
+    ['solving', { ...continued, status: 'SOLVING', publication: undefined }],
+    ['failed', { ...continued, status: 'FAILED', publication: undefined }],
+  ])('has no such line for a %s run', async (_, shown) => {
+    await open([shown]);
+    expect(screen.getByRole('heading', { name: 'Зимна сесия 2027' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Преместени изпити/)).not.toBeInTheDocument();
+  });
+
+  it('shows visitors neither the field nor the line', async () => {
+    mockGet([{ ...published, sourceExamScheduleId: 'd1', moved: 22 }]);
+    render(<ExamsPage staff={false} />);
+    expect(await screen.findByText('Математика 2')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Започни от' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Преместени изпити|Преместен е изпит/)).not.toBeInTheDocument();
+  });
+});
