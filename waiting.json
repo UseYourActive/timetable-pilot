@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:39:03.767Z",
+  "at": "2026-12-30T01:39:49.783Z",
   "limit": null,
   "tickets": [
     {
@@ -194,11 +194,11 @@
     {
       "issue": 902,
       "title": "E17 and E18: the exam solver keeps out of rooms with a weekly class and avoids hours at which an examiner teaches",
-      "kind": "pr",
-      "reason": "PR #936 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,936,null,null,null,null,null]",
-      "since": "2026-12-30T01:35:46.412Z"
+      "state": "[\"next\",null,null,936,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T01:39:49.783Z"
     },
     {
       "issue": 903,
@@ -230,11 +230,11 @@
     {
       "issue": 935,
       "title": "Разписи: reach and scroll a wide timetable grid with the keyboard, and give each part-time week its own name",
-      "kind": "pr",
-      "reason": "PR #939 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,939,null,null,null,null,null]",
-      "since": "2026-12-30T01:32:56.493Z"
+      "state": "[\"next\",null,null,939,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T01:39:49.783Z"
     }
   ]
 }
