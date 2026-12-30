@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:35:38.133Z",
+  "at": "2026-12-30T15:37:00.700Z",
   "limit": null,
   "tickets": [
     {
@@ -167,29 +167,29 @@
     {
       "issue": 954,
       "title": "Изпити: the button „HTML експорт“ for the chosen exam schedule, with its filters",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to start",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-30T15:35:38.133Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-30T15:37:00.700Z"
     },
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T15:35:38.133Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T15:37:00.700Z"
     },
     {
       "issue": 970,
       "title": "Exams by faculty number: build each published exam schedule once, so the lookup does not get slower with every session",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T15:35:38.133Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T15:37:00.700Z"
     },
     {
       "issue": 978,
