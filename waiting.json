@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:33:35.459Z",
+  "at": "2026-12-30T18:34:19.405Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 987,
       "title": "CI: fetch what the black-box tests need in maven-plugins.sh, so a 429 of Maven Central does not fail the container job",
-      "kind": "pr",
-      "reason": "PR #988 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,988,null,null,null,null,null]",
-      "since": "2026-12-30T18:20:23.715Z"
+      "state": "[\"next\",null,null,988,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T18:34:19.405Z"
     }
   ]
 }
