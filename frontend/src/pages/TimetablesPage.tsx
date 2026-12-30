@@ -35,30 +35,11 @@ import { hasFilter } from '../lib/address';
 import { describeError } from '../lib/errors';
 import { ROOM_TYPES, timetableLabel } from '../lib/format';
 import { narrowedHint, WRAPPED_HINT } from '../lib/narrowedHint';
+import { useExportTab } from '../lib/useExportTab';
 import { useFilterOptions } from '../lib/useFilterOptions';
 
 /** Sheets shown at once; the rest come with "Покажи още". */
 const PAGE = 10;
-
-/** Milliseconds the `blob:` URL of an export lives; the tab has loaded it by then. */
-const EXPORT_URL_LIFETIME = 60_000;
-
-/** Text of the new tab while the export loads, so a slow export does not look like a broken page. */
-const EXPORT_LOADING_TEXT = 'Зареждане на експорта…';
-
-/**
- * Writes the loading text into the tab opened for the export. The tab is a same-origin
- * `about:blank`, so its document can be written; when the browser refuses, the tab stays blank.
- */
-function showLoading(tab: Window | null) {
-  try {
-    if (!tab?.document?.body) return;
-    tab.document.title = EXPORT_LOADING_TEXT;
-    tab.document.body.textContent = EXPORT_LOADING_TEXT;
-  } catch {
-    // The tab is not ours to write into; it only stays blank until the export arrives.
-  }
-}
 
 /** How the codes of the study form are shown; they are sent as they are. */
 const STUDY_FORMS: Record<string, string> = { FULL_TIME: 'Редовно', PART_TIME: 'Задочно' };
@@ -138,31 +119,8 @@ export function TimetablesPage({
   const [ended, setEnded] = useState<{ request: typeof request; error?: string }>();
   const sheetsLoading = !!runId && ended?.request !== request;
   const error = ended?.request === request ? ended.error : undefined;
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string>();
+  const { exportToTab, exporting, exportError, clearExportError } = useExportTab(exportHtml);
 
-  /**
-   * Opens the HTML export in a new tab. The tab is opened during the click, so popup blockers let
-   * it through, and gets the export as a `blob:` URL once it has loaded with the login token.
-   */
-  async function exportToTab(timetableId: string) {
-    const tab = globalThis.open('', '_blank');
-    showLoading(tab);
-    setExporting(true);
-    setExportError(undefined);
-    try {
-      const blob = await exportHtml(timetableId, query);
-      const url = URL.createObjectURL(blob);
-      if (tab) tab.location.href = url;
-      else globalThis.open(url, '_blank');
-      setTimeout(() => URL.revokeObjectURL(url), EXPORT_URL_LIFETIME);
-    } catch (e) {
-      tab?.close();
-      setExportError(describeError(e));
-    } finally {
-      setExporting(false);
-    }
-  }
   // Only a solved draft can be changed, and only by staff (#163).
   // The sheet of a room is only read; classes are moved on the sheets of their groups.
   const editable = !roomId && canPublish && run?.status === 'SOLVED' && run.publication === 'DRAFT';
@@ -388,7 +346,7 @@ export function TimetablesPage({
                   <DownloadIcon />
                 )
               }
-              onClick={() => void exportToTab(runId)}
+              onClick={() => void exportToTab(runId, query)}
               // The export has only the sheets of the groups (#185).
               disabled={exporting || !!room}
             >
@@ -406,7 +364,7 @@ export function TimetablesPage({
           </Alert>
         )}
         {exportError && (
-          <Alert severity="error" onClose={() => setExportError(undefined)} sx={{ mt: 2 }}>
+          <Alert severity="error" onClose={clearExportError} sx={{ mt: 2 }}>
             Експортът не може да бъде зареден. {exportError}
           </Alert>
         )}

@@ -37,6 +37,12 @@ export interface SheetQuery {
   faculty?: string;
 }
 
+/** Filters of the HTML export of an exam schedule, written as in its exams. */
+export interface ExamExportQuery {
+  group?: string;
+  teacher?: string;
+}
+
 export type LessonCancellation = Schemas['LessonCancellation'];
 export type CalendarLink = Schemas['CalendarLink'];
 export type StudentExam = Schemas['StudentExam'];
@@ -79,11 +85,13 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
 }
 
 /** The filters of the view that are set; empty ones are left out of the export request. */
-export function exportQuery(query: SheetQuery): SheetQuery {
+export function exportQuery<T extends SheetQuery | ExamExportQuery>(query: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(query).filter(([, value]) => value !== undefined && value !== ''),
-  );
+  ) as Partial<T>;
 }
+
+const htmlBlob = (html: string) => new Blob([html], { type: 'text/html;charset=utf-8' });
 
 /**
  * Loads the HTML export (F12) through `api`, so the login token travels with it and staff can
@@ -96,7 +104,18 @@ export async function exportHtml(timetableId: string, query: SheetQuery): Promis
       parseAs: 'text',
     }),
   );
-  return new Blob([html], { type: 'text/html;charset=utf-8' });
+  return htmlBlob(html);
+}
+
+/** Loads the HTML export of an exam schedule (F12), with the login token like `exportHtml`. */
+export async function exportExamHtml(examScheduleId: string, query: ExamExportQuery): Promise<Blob> {
+  const html = unwrap(
+    await api.GET('/api/exam-schedules/{examScheduleId}/export', {
+      params: { path: { examScheduleId }, query: exportQuery(query) },
+      parseAs: 'text',
+    }),
+  );
+  return htmlBlob(html);
 }
 
 export type TeacherAvailability = Schemas['TeacherAvailability'];

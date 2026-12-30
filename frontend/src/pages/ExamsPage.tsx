@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, unwrap, type ConstraintViolation, type ExamWeeklyCheck, type IgnoredWish, type MoveResult, type Schemas } from '../api/client';
+import { api, exportExamHtml, unwrap, type ConstraintViolation, type ExamWeeklyCheck, type IgnoredWish, type MoveResult, type Schemas } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
 import { ExamMoveDialog } from '../components/ExamMoveDialog';
@@ -455,7 +455,10 @@ export function ExamsPage({ staff }: Props) {
             {examsError && <Alert severity="error">{examsError}</Alert>}
             {exams && (
               <ExamScheduleView
+                // Another schedule starts without the filters and the export error of the one before.
+                key={run.id}
                 exams={exams}
+                loadExport={(filters) => exportExamHtml(run.id, filters)}
                 action={
                   editable
                     ? (exam) => (
