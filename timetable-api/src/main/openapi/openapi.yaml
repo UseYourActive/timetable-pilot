@@ -447,10 +447,12 @@ paths:
       operationId: startTimetable
       summary: Start generating a full-time timetable for a dataset
       description: >-
-        With fromTimetableId the run re-solves that solved timetable of the same dataset (F2): its
+        With fromTimetableId the run re-solves that solved timetable (F2): its
         classes start where they are, pinned classes never move, and the rest stay unless moving
         them pays off (R15). A class whose room or time is no longer allowed, for example in a closed
-        room, starts unplaced and unpinned. A source of another dataset is 400, one that is not solved is 409.
+        room, starts unplaced and unpinned. A source of another import is allowed:
+        its weekly classes are recognised by teacher, discipline, kind, groups and weeks, and keep place and
+        pin; new classes and all part-time classes start unplaced. A source that is not solved is 409.
       requestBody:
         required: true
         content:
@@ -686,10 +688,12 @@ paths:
     get:
       tags: [timetables]
       operationId: getTimetableChanges
-      summary: The classes that differ from another timetable of the same dataset
+      summary: The classes that differ from another timetable
       description: |
-        Compares the classes by id with another solved timetable of the same dataset: moved (other
-        day, hour, date or room), added (placed only here) and removed (placed only there). A pin
+        Compares the classes with another solved timetable: moved (other day, hour, date or room),
+        added (placed only here) and removed (placed only there). In a timetable of the same dataset
+        a class is found by id; in one of another import the weekly classes are recognised by
+        teacher, discipline, kind, groups and weeks, and part-time classes are left out. A pin
         alone is no change. Without `against` the run is compared with its source (a re-solve), else
         with the published timetable of its dataset; with neither, or against itself, the answer has
         no lines and no `against`. Lines are sorted by teacher, day and start hour.
@@ -710,13 +714,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/TimetableChanges'
         '400':
-          description: The other timetable plans another dataset, or one of them is not solved
+          description: One of the timetables is not solved
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/timetables/{timetableId}/class-matches:
+    get:
+      tags: [timetables]
+      operationId: getClassMatches
+      summary: How many weekly classes of a dataset a run from this timetable would recognise
+      description: |
+        What `startTimetable` with this timetable as `fromTimetableId` would find in the dataset
+        (F2). Classes are the same when teacher, discipline, kind, groups and weeks are equal; one
+        with any other value counts as one removed and one new class. Part-time classes are not
+        counted. For the dataset of the timetable itself every class is recognised.
+      parameters:
+        - $ref: '#/components/parameters/TimetableId'
+        - name: datasetId
+          in: query
+          required: true
+          description: The dataset the new run would plan
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The numbers of weekly classes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassMatches'
+        '400':
+          description: The dataset is missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/timetables/{timetableId}/substitutions:
     get:
       tags: [timetables]
@@ -2380,7 +2420,7 @@ components:
         fromTimetableId:
           type: string
           format: uuid
-          description: Re-solve this solved timetable of the same dataset instead of starting from nothing
+          description: Re-solve this solved timetable instead of starting from nothing; it may be of another import
     TimetableStatus:
       type: object
       required: [id, datasetId, status, lessons, createdAt]
@@ -3207,9 +3247,29 @@ components:
     LessonType:
       type: string
       enum: [LECTURE, SEMINAR, LAB, SPORT]
+    ClassMatches:
+      type: object
+      description: The weekly classes of a dataset compared with those of the dataset of a timetable (F2)
+      required: [timetableId, datasetId, recognised, added, removed]
+      properties:
+        timetableId:
+          type: string
+          format: uuid
+        datasetId:
+          type: string
+          format: uuid
+        recognised:
+          type: integer
+          description: Classes in both datasets
+        added:
+          type: integer
+          description: Classes only in this dataset; they would start unplaced
+        removed:
+          type: integer
+          description: Classes only in the dataset of the timetable
     TimetableChanges:
       type: object
-      description: What differs between a timetable and an older one of the same dataset (F2, F14)
+      description: What differs between a timetable and an older one, also of another import (F2, F14)
       required: [timetableId, changed, teachers, groups, byTeacher, byGroup, lines]
       properties:
         timetableId:
@@ -3278,6 +3338,7 @@ components:
       properties:
         lessonId:
           type: string
+          description: The id in this timetable, or in the other one when the class was removed
         kind:
           $ref: '#/components/schemas/ChangeKind'
         subject:

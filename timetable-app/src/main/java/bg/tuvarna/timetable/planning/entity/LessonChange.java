@@ -5,9 +5,9 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One class that differs between two timetables of the same dataset (F2, F14).
+ * One class that differs between two timetables (F2, F14).
  *
- * @param spec the fixed facts of the class
+ * @param spec the fixed facts of the class: in the newer timetable, or in the older when removed
  * @param kind moved, added or removed
  * @param before where it was in the older timetable; null when added
  * @param after where it is in the newer timetable; null when removed

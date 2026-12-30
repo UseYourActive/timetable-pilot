@@ -65,6 +65,7 @@ also sends expired, badly signed and wrong-audience tokens.
 | pinLessons | POST | /api/timetables/{timetableId}/pins | staff |
 | getViolations | GET | /api/timetables/{timetableId}/violations | staff |
 | getTimetableChanges | GET | /api/timetables/{timetableId}/changes | staff |
+| getClassMatches | GET | /api/timetables/{timetableId}/class-matches | staff |
 | listSubstitutions | GET | /api/timetables/{timetableId}/substitutions | staff |
 | listLessonCancellations | GET | /api/timetables/{timetableId}/lesson-cancellations | staff |
 | cancelLesson | POST | /api/timetables/{timetableId}/lesson-cancellations | staff |
