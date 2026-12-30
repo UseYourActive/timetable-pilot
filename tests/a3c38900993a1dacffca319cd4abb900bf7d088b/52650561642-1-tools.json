@@ -1,0 +1,15 @@
+{
+  "job": "tools",
+  "sha": "a3c38900993a1dacffca319cd4abb900bf7d088b",
+  "runId": "52650561642",
+  "attempt": 1,
+  "failed": [
+    {
+      "id": "tool:tools/thesis/rules-table.test.mjs:3.3, 3.4.1, 4.3 and the class diagram give the numbers of rule classes of META-INF/services",
+      "name": "3.3, 3.4.1, 4.3 and the class diagram give the numbers of rule classes of META-INF/services",
+      "file": "tools/thesis/rules-table.test.mjs",
+      "line": 66,
+      "message": "thesis/chapters/3.3-design-decisions.md: /а (\\d+)-те правила на изпитния график/ 13 !== 15"
+    }
+  ]
+}
