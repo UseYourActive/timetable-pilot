@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:42:27.198Z",
+  "at": "2026-12-30T14:45:39.235Z",
   "limit": null,
   "tickets": [
     {
@@ -223,13 +223,20 @@
     {
       "issue": 973,
       "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
-      "kind": "running",
-      "reason": "running: debugger",
-      "also": [
-        "PR #975 is being changed"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"debugger\",null]",
-      "since": "2026-12-30T14:35:53.693Z"
+      "kind": "pr",
+      "reason": "PR #975 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,975,null,null,null,null,null]",
+      "since": "2026-12-30T14:45:39.235Z"
+    },
+    {
+      "issue": 976,
+      "title": "Nightly: the mutation job saves a Maven cache that has not run the plugin pre-fetch",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-30T14:45:39.235Z"
     }
   ]
 }
