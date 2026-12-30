@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:37:38.897Z",
+  "at": "2026-12-30T13:38:35.115Z",
   "limit": null,
   "tickets": [
     {
@@ -227,20 +227,20 @@
     {
       "issue": 963,
       "title": "Tests of timetable-auth: start Keycloak once per run, not twice",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-30T13:37:38.897Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-30T13:38:35.115Z"
     },
     {
       "issue": 964,
       "title": "Tests of timetable-app: three slow tests take at most 15 s together and check the same",
-      "kind": "next",
-      "reason": "next: test-writer starts to start",
+      "kind": "running",
+      "reason": "running: test-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"test-writer\",\"run\"]",
-      "since": "2026-12-30T13:37:38.897Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
+      "since": "2026-12-30T13:38:35.115Z"
     }
   ]
 }
