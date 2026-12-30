@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:14:56.935Z",
+  "at": "2026-12-30T13:17:15.190Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
-      "kind": "running",
-      "reason": "running: docs-keeper",
+      "kind": "pr",
+      "reason": "PR #956 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"docs-keeper\",null]",
-      "since": "2026-12-30T13:12:12.311Z"
+      "state": "[\"pr\",\"checks\",null,956,null,null,null,null,null]",
+      "since": "2026-12-30T13:17:15.190Z"
     },
     {
       "issue": 892,
@@ -201,6 +201,33 @@
       "also": [],
       "state": "[\"waits-for\",null,null,null,null,[953],null,null,null]",
       "since": "2026-12-30T11:46:41.203Z"
+    },
+    {
+      "issue": 957,
+      "title": "CI: do not repeat the design scan for files with which it has passed",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-30T13:17:15.190Z"
+    },
+    {
+      "issue": 958,
+      "title": "CI: run ui-speed and frontend only when something they test has changed",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T13:17:15.190Z"
+    },
+    {
+      "issue": 959,
+      "title": "CI: find the slowest tests of the backend jobs and shorten them",
+      "kind": "idea",
+      "reason": "idea: waits for its turn, one idea at a time",
+      "also": [],
+      "state": "[\"idea\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T13:17:15.190Z"
     }
   ]
 }
