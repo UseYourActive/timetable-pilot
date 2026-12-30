@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T05:57:50.191Z",
+  "at": "2026-12-30T05:58:36.843Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 904,
       "title": "Изпити: say which weekly timetable a schedule was planned around and which examiners were not checked",
-      "kind": "next",
-      "reason": "next: frontend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: frontend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
-      "since": "2026-12-30T05:57:50.191Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
+      "since": "2026-12-30T05:58:36.843Z"
     }
   ]
 }
