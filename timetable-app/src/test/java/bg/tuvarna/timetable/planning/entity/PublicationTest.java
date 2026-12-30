@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,25 @@ class PublicationTest {
     assertThat(published.publication())
         .isEqualTo(new PublicationState(Publication.PUBLISHED, AT, "unknown", null, null));
     assertThat(published).usingRecursiveComparison().ignoringFields("publication").isEqualTo(draft);
+  }
+
+  @Test
+  void every_copy_of_a_run_keeps_the_timetable_it_replaced() {
+    UUID replaced = UUID.randomUUID();
+    TimetableRun run = run(RunStatus.SOLVED, PublicationState.draft()).replacing(replaced);
+
+    TimetableRun published = run.with(Publication.Action.PUBLISH, "unknown", AT);
+
+    assertThat(
+            List.of(
+                run,
+                published,
+                published.with(Publication.Action.CANCEL, "unknown", AT),
+                run.withProgress("0hard/0soft", 1),
+                run.from(UUID.randomUUID())))
+        .extracting(TimetableRun::replacedTimetableId)
+        .containsOnly(replaced);
+    assertThat(run.replacing(null).replacedTimetableId()).isNull();
   }
 
   private static TimetableRun run(RunStatus status, @Nullable PublicationState publication) {

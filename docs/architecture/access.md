@@ -103,6 +103,10 @@ timetable (drafts included) are for staff. So are the records of classes that ar
 (ticket #886): they name the user who made them. The public sheets, also those found by faculty number, and the
 calendars show only the date itself (`cancelledDates`, ticket #887), never who recorded it, when, or a reason.
 
+The public sheets of a published timetable, also those found by faculty number, give the earlier day, hour, date and room of
+a class that moved since the timetable it replaced (`earlier`, ticket #894). Visitors read the id of the replaced timetable
+(`replacedTimetableId`), but not that timetable: it is cancelled, so it answers `401`, and `/changes` stays for staff.
+
 The ignored teacher wishes of an exam schedule (`listIgnoredWishes`, ticket #550) are for staff only, also when the
 schedule is published: they hold names, absences and wishes of teachers, which visitors do not need to read a schedule.
 

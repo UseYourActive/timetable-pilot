@@ -1,5 +1,6 @@
 package bg.tuvarna.timetable.export.entity;
 
+import bg.tuvarna.timetable.planning.entity.LessonChange.Placement;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.WeekParity;
 import java.time.DayOfWeek;
@@ -30,6 +31,8 @@ import org.jspecify.annotations.Nullable;
  * @param groups the attending groups, such as "СИТ 2 к. гр. 3 а,б", on a room sheet; null on the
  *     sheet of a group
  * @param cancelledDates the dates on which a weekly class is not held (F2), ascending
+ * @param earlier where a moved class was in the timetable that this published one replaced (#894);
+ *     null for every other class
  */
 public record SheetEntry(
     String lessonId,
@@ -49,7 +52,8 @@ public record SheetEntry(
     List<Integer> weekNumbers,
     boolean pinned,
     @Nullable String groups,
-    List<LocalDate> cancelledDates) {
+    List<LocalDate> cancelledDates,
+    @Nullable Placement earlier) {
 
   public SheetEntry {
     weekNumbers = List.copyOf(weekNumbers);
@@ -92,7 +96,8 @@ public record SheetEntry(
         weekNumbers,
         pinned,
         null,
-        List.of());
+        List.of(),
+        null);
   }
 
   /** A class that is not pinned. */
@@ -202,15 +207,21 @@ public record SheetEntry(
 
   /** The same class with the label of the groups that attend it, for a room sheet. */
   public SheetEntry withGroups(String label) {
-    return with(label, cancelledDates);
+    return with(label, cancelledDates, earlier);
   }
 
   /** The same class with the dates on which it is not held. */
   public SheetEntry withCancelledDates(List<LocalDate> dates) {
-    return with(groups, dates);
+    return with(groups, dates, earlier);
   }
 
-  private SheetEntry with(@Nullable String label, List<LocalDate> dates) {
+  /** The same class with the place it had in the timetable published before. */
+  public SheetEntry withEarlier(Placement place) {
+    return with(groups, cancelledDates, place);
+  }
+
+  private SheetEntry with(
+      @Nullable String label, List<LocalDate> dates, @Nullable Placement place) {
     return new SheetEntry(
         lessonId,
         day,
@@ -229,7 +240,8 @@ public record SheetEntry(
         weekNumbers,
         pinned,
         label,
-        dates);
+        dates,
+        place);
   }
 
   public int endHour() {

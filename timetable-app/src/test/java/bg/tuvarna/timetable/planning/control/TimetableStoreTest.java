@@ -14,6 +14,7 @@ import bg.tuvarna.timetable.planning.entity.Publication;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
+import bg.tuvarna.timetable.planning.entity.TransitionNotAllowedException;
 import bg.tuvarna.timetable.requests.entity.RequestNumber;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.opentelemetry.api.trace.Span;
@@ -442,6 +443,77 @@ class TimetableStoreTest {
         .filteredOn(run -> run.datasetId().equals(dataset))
         .isSortedAccordingTo(Comparator.comparing(TimetableRun::createdAt).reversed())
         .containsExactlyInAnyOrder(first, second);
+  }
+
+  @Test
+  void a_publish_stores_the_published_timetable_it_replaces() {
+    UUID dataset = dataset();
+    UUID first = solved(dataset);
+    UUID second = solved(dataset);
+    UUID third = solved(dataset);
+    UUID other = solved(dataset());
+
+    assertThat(publish(first).replacedTimetableId()).isNull();
+    assertThat(publish(other).replacedTimetableId()).isNull();
+    assertThat(publish(second).replacedTimetableId()).isEqualTo(first);
+    assertThat(publish(third).replacedTimetableId()).isEqualTo(second);
+
+    assertThat(replacedBy(first)).isNull();
+    assertThat(replacedBy(other)).isNull();
+    assertThat(replacedBy(second)).isEqualTo(first);
+    assertThat(replacedBy(third)).isEqualTo(second);
+    assertThat(store.list())
+        .filteredOn(run -> run.id().equals(third))
+        .extracting(TimetableRun::replacedTimetableId)
+        .containsExactly(second);
+  }
+
+  @Test
+  void after_a_cancel_by_hand_a_publish_replaces_none() {
+    UUID dataset = dataset();
+    UUID first = solved(dataset);
+    UUID second = solved(dataset);
+    publish(first);
+    store.transition(first, Publication.Action.CANCEL, "maria", OffsetDateTime.now(ZoneOffset.UTC));
+
+    assertThat(publish(second).replacedTimetableId()).isNull();
+    assertThat(replacedBy(second)).isNull();
+  }
+
+  @Test
+  void a_refused_publish_stores_no_replaced_timetable() {
+    UUID dataset = dataset();
+    UUID cancelled = solved(dataset);
+    UUID published = solved(dataset);
+    publish(cancelled);
+    store.transition(
+        cancelled, Publication.Action.CANCEL, "maria", OffsetDateTime.now(ZoneOffset.UTC));
+    publish(published);
+    TimetableRun running = solving(dataset);
+    store.create(running);
+
+    for (UUID refused : List.of(cancelled, published, running.id())) {
+      assertThatThrownBy(() -> publish(refused)).isInstanceOf(TransitionNotAllowedException.class);
+      assertThat(replacedBy(refused)).isNull();
+    }
+    assertThat(store.find(published).orElseThrow().isPublic()).isTrue();
+  }
+
+  private TimetableRun publish(UUID id) {
+    return store
+        .transition(id, Publication.Action.PUBLISH, "maria", OffsetDateTime.now(ZoneOffset.UTC))
+        .orElseThrow();
+  }
+
+  private @Nullable UUID replacedBy(UUID id) {
+    return store.find(id).orElseThrow().replacedTimetableId();
+  }
+
+  private UUID solved(UUID dataset) {
+    TimetableRun run = solving(dataset);
+    store.create(run);
+    store.finish(run.id(), RunStatus.SOLVED, run.createdAt(), "0hard/0soft", "[]", null);
+    return run.id();
   }
 
   private UUID dataset() {
