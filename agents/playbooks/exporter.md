@@ -64,6 +64,16 @@ The HTML export in the official layout:
   `html_export_in_the_official_layout` in
   `timetable-app/src/test/java/bg/tuvarna/timetable/planning/boundary/TimetablesResourceTest.java`.
 
+The HTML export of an exam schedule in the layout of the official exam pages, rendered on request and never stored:
+- format: `timetable-render/src/main/java/bg/tuvarna/timetable/render/control/ExamHtmlRenderer.java`, a static
+  `render(ExamDocument)`; exams have no sheets, so its input is the library's own
+  `timetable-render/src/main/java/bg/tuvarna/timetable/render/entity/ExamDocument.java`;
+- mapping: `timetable-app/src/main/java/bg/tuvarna/timetable/exams/control/ExamDocuments.java` (tables, pairs of
+  regular exam and resit, order, filters), without CDI, so its test needs no server;
+- endpoint: `exportExamHtml` in `timetable-app/src/main/java/bg/tuvarna/timetable/exams/boundary/ExamSchedulesResource.java`;
+- tests: `ExamHtmlRendererTest`, `ExamDocumentsTest` (the official sessions with their number of tables and rows) and
+  `ExamExportResourceTest`.
+
 ## Known mistakes
 - Building a second model of the timetable for the new format: the web view, HTML and the new
   format then disagree about groups, streams and biweekly classes. Extend `Sheet` instead.

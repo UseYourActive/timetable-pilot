@@ -150,3 +150,12 @@ has the key, ties by the newer file (`ExamCalendarFileStore` in `export/control`
 calendar apps subscribe without a token. `GET /api/exam-schedules/{id}/calendars` lists the files of
 one run as `CalendarLink`s, groups first, then examiners, each by name, and follows the schedule's
 visibility. A separate path keeps `/api/calendars/{key}`, `calendar_file` and their tests unchanged.
+
+The HTML file of an exam schedule is not stored: `GET /api/exam-schedules/{id}/export` (ticket #953)
+renders it on request, with or without a filter, and no exporter observes `ExamPlanningFinished` for it.
+Laying out a few hundred exams needs no sheets to be built first, and a file that is never stored cannot be
+older than a move by hand. The renderer `ExamHtmlRenderer` is in `timetable-render` beside `HtmlRenderer`, so
+the export service can use it if a stored file is ever needed. Its input is `ExamDocument`, records of the
+library itself and not of the contract: `ScheduledExam` has the groups only as text and does not say which regular
+exam a resit belongs to, and both decide the tables. `ExamDocuments` in `exams/control` makes them from the
+`ExamSchedule`.
