@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:54:13.967Z",
+  "at": "2026-12-30T14:57:16.327Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 961,
       "title": "CI: run ui-speed and frontend only when something they test has changed",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
+      "kind": "pr",
+      "reason": "PR #974 is approved and waits to be merged; 1 ticket waits for its files",
       "also": [],
-      "state": "[\"next\",null,null,974,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T14:54:13.967Z"
+      "state": "[\"pr\",\"approved\",null,974,null,null,null,null,null]",
+      "since": "2026-12-30T14:57:16.327Z"
     },
     {
       "issue": 969,
