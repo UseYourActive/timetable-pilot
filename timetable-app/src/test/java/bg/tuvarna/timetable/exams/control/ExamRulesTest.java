@@ -25,7 +25,9 @@ import bg.tuvarna.timetable.exams.entity.PreferenceKind;
 import bg.tuvarna.timetable.exams.entity.StudyForm;
 import bg.tuvarna.timetable.exams.entity.TeacherPreference;
 import bg.tuvarna.timetable.exams.entity.WeeklyClass;
+import bg.tuvarna.timetable.planning.control.ConstraintWeights.Setting;
 import bg.tuvarna.timetable.planning.entity.RoomType;
+import bg.tuvarna.timetable.planning.entity.Rule.Level;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
@@ -621,6 +623,86 @@ class ExamRulesTest {
               weekly(0, CLASS_START, CLASS_END, HALL_2),
               lecture)
           .penalizesBy(0);
+    }
+  }
+
+  @Nested
+  class E19_KeepPlacement {
+
+    /** An exam that started on the first day at 9:00 in the hall. */
+    private Exam started(String id) {
+      Exam exam = exam(id).at(0, 9).in(HALL).build();
+      exam.rememberStart();
+      return exam;
+    }
+
+    private void costs(int matches, Exam... exams) {
+      verifier
+          .verifyThat(rule(ExamRule.KEEP_PLACEMENT))
+          .given((Object[]) exams)
+          .penalizesBy(matches);
+    }
+
+    @Test
+    void another_date_penalizes_one() {
+      costs(1, started("a").place(ExamMother.slot(1, 9), HALL, false));
+    }
+
+    @Test
+    void another_hour_penalizes_one() {
+      costs(1, started("a").place(ExamMother.slot(0, 11), HALL, false));
+    }
+
+    @Test
+    void another_room_penalizes_one() {
+      costs(1, started("a").place(ExamMother.slot(0, 9), HALL_2, false));
+    }
+
+    @Test
+    void another_date_hour_and_room_penalize_one_exam_once() {
+      costs(1, started("a").place(ExamMother.slot(1, 11), HALL_2, false));
+    }
+
+    @Test
+    void an_exam_that_lost_its_place_or_its_room_penalizes_one() {
+      costs(
+          2,
+          started("a").place(null, null, false),
+          started("b").place(ExamMother.slot(0, 9), null, false));
+    }
+
+    @Test
+    void an_exam_at_its_start_is_fine() {
+      costs(0, started("a"));
+    }
+
+    @Test
+    void an_exam_without_a_start_is_fine_wherever_it_goes() {
+      Exam slotOnly = exam("b").at(0, 9).in(null).build();
+      slotOnly.rememberStart();
+      costs(
+          0,
+          exam("a").at(1, 9).in(HALL_2).build(),
+          slotOnly.place(ExamMother.slot(0, 9), HALL_2, false));
+    }
+
+    @Test
+    void it_costs_the_configured_weight_and_nothing_when_it_is_off() {
+      Exam moved = started("a").place(ExamMother.slot(0, 9), HALL_2, false);
+      int weight = ExamSolveFixtures.defaultWeights().settingOf(ExamRule.KEEP_PLACEMENT).weight();
+      ExamSchedule schedule =
+          new ExamSchedule(
+              FULL_TIME,
+              List.of(moved.assignedSlot()),
+              List.of(HALL, HALL_2, LAB),
+              List.of(moved),
+              ExamSolveFixtures.defaultWeights().overrides());
+      verifier.verifyThat().givenSolution(schedule).scores(HardSoftScore.ofSoft(-weight));
+
+      schedule.setConstraintWeightOverrides(
+          ExamSolveFixtures.with(ExamRule.KEEP_PLACEMENT, new Setting(Level.OFF, weight))
+              .overrides());
+      verifier.verifyThat().givenSolution(schedule).scores(HardSoftScore.ZERO);
     }
   }
 }

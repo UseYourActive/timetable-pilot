@@ -51,6 +51,22 @@ class ConstraintsResourceTest {
   }
 
   @Test
+  void the_rule_that_keeps_exams_in_place_has_its_number_level_weight_and_description() {
+    // application.properties: timetable.constraints.exam-keep-placement.weight=2
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'exam-keep-placement' }.specRule", equalTo("E19"))
+        .body("find { it.id == 'exam-keep-placement' }.solver", equalTo("EXAM"))
+        .body("find { it.id == 'exam-keep-placement' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'exam-keep-placement' }.weight", equalTo(2))
+        .body(
+            "find { it.id == 'exam-keep-placement' }.description",
+            equalTo("Изпит, преместен от предишното си място"));
+  }
+
+  @Test
   void a_weight_changed_in_the_configuration_appears_next_to_its_default() {
     // application.properties: timetable.constraints.lectures-only-day.weight=20,
     // timetable.constraints.exam-teacher-unwanted.weight=10
