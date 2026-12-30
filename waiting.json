@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T11:35:52.224Z",
+  "at": "2026-12-30T11:37:00.639Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 948,
       "title": "Start a new exam run from an existing schedule, so one closed day does not move the whole session",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T11:35:52.224Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T11:37:00.639Z"
     },
     {
       "issue": 949,
