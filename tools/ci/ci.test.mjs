@@ -1127,6 +1127,50 @@ test('every CI job with the Maven cache fetches the plugins before its first Mav
   assert.deepEqual([...verified].sort(), [...fetched].sort(), 'the script fetches for the modules of the backend jobs');
 });
 
+/** Every workflow as [file name, text]. */
+const workflows = () => {
+  const dir = new URL('../../.github/workflows/', import.meta.url);
+  return readdirSync(dir).filter((file) => file.endsWith('.yml')).map((file) => [file, readFileSync(new URL(file, dir), 'utf8')]);
+};
+
+/**
+ * The jobs of a workflow that save a Maven cache (`cache: maven` without `cache-read-only: true`) and do not run
+ * maven-plugins.sh before their first `./mvnw`. Only the commands of the steps count: the script is also named in
+ * `cache-dependency-path` and in comments, which run nothing.
+ */
+function savesWithoutFetch(yaml) {
+  const body = yaml.replace(/(^|\s)#.*/gm, '$1').split(/^jobs:\s*\n/m)[1] ?? '';
+  return body.split(/^ {2}(?=[\w-]+:\s*\n)/m).filter((job) => {
+    const steps = job.split(/^ {6}(?=- )/m).slice(1);
+    const saves = steps.some((step) => /\bcache: *['"]?maven\b/.test(step) && !/\bcache-read-only: *true\b/.test(step));
+    const commands = steps.map((step) => step.match(/^(?:- | {8})run:(.*(?:\n(?: {9,}.*|[ \t]*$))*)/m)?.[1] ?? '').join('\n');
+    const fetch = commands.indexOf('tools/ci/maven-plugins.sh');
+    const build = commands.indexOf('./mvnw');
+    return saves && (fetch < 0 || (build >= 0 && build < fetch));
+  }).map((job) => job.split(':')[0]);
+}
+
+// #978: the nightly saved an entry on main that had not gone through the script, and the test above reads only ci.yml.
+test('every job of every workflow that saves a Maven cache fetches the plugins before its first Maven command', () => {
+  assert.deepEqual(workflows().flatMap(([file, yaml]) => savesWithoutFetch(yaml).map((job) => `${file} job ${job}`)), []);
+});
+
+test('a job that saves a Maven cache without fetching the plugins first is reported, one that only restores is not', () => {
+  const fetch = '      - name: Plugins\n        run: tools/ci/maven-plugins.sh\n';
+  const build = '      - name: Build\n        run: |\n          ./mvnw verify\n';
+  const job = (steps, readOnly = '') => `on: push\njobs:\n  first:\n    steps:\n      - run: ./mvnw verify\n  build:\n    steps:\n      - uses: actions/setup-java@x\n        with:\n          cache: maven\n${readOnly}          cache-dependency-path: |\n            **/pom.xml\n            tools/ci/maven-plugins.sh\n${steps}`;
+  assert.deepEqual(savesWithoutFetch(job(build)), ['build'], 'without the script, which the key names');
+  assert.deepEqual(savesWithoutFetch(job(`      # tools/ci/maven-plugins.sh\n${build}`)), ['build'], 'a comment runs nothing');
+  assert.deepEqual(savesWithoutFetch(job(build + fetch)), ['build'], 'the script after ./mvnw');
+  assert.deepEqual(savesWithoutFetch(job(fetch + build)), [], 'the script first');
+  assert.deepEqual(savesWithoutFetch(job(build, '          cache-read-only: true\n')), [], 'restores only');
+  assert.deepEqual(savesWithoutFetch(job(build, '          cache-read-only: false\n')), ['build'], 'false saves');
+  assert.deepEqual(savesWithoutFetch(job(build, '          # cache-read-only: true\n')), ['build'], 'a comment sets nothing');
+  const flow = (extra) => `jobs:\n  mutation:\n    steps:\n      - uses: actions/setup-java@x\n        with: { distribution: temurin, cache: maven${extra} }\n      - run: ./mvnw verify\n`;
+  assert.deepEqual(savesWithoutFetch(flow('')), ['mutation']);
+  assert.deepEqual(savesWithoutFetch(flow(', cache-read-only: true')), []);
+});
+
 // #304: setup-java keys the cache on the hash of the pom files only and never replaces an entry with that key, so
 // main kept a cache saved before maven-plugins.sh existed and every PR job fetched maven-dependency-plugin again.
 const keyFiles = ['**/pom.xml', 'tools/ci/maven-plugins.sh'];
@@ -1145,6 +1189,10 @@ test('every CI job with the Maven cache keys it on the pom files and the plugin 
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.ok((ci.match(/cache: maven/g) ?? []).length >= 3, 'backend, container and mutation-shard were found');
   assert.deepEqual(cacheKeyGaps(ci), []);
+});
+
+test('every job of every workflow with the Maven cache keys it on the pom files and the plugin pre-fetch', () => {
+  assert.deepEqual(workflows().flatMap(([file, yaml]) => cacheKeyGaps(yaml).map((gap) => `${file} job ${gap}`)), []);
 });
 
 test('a Maven cache keyed on the pom files only, or on none, is reported with the name of its job', () => {
