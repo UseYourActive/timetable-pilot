@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:30:46.126Z",
+  "at": "2026-12-30T14:31:40.850Z",
   "limit": null,
   "tickets": [
     {
@@ -205,11 +205,13 @@
     {
       "issue": 964,
       "title": "Tests of timetable-app: three slow tests take at most 15 s together and check the same",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,967,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T14:30:46.126Z"
+      "kind": "running",
+      "reason": "running: code-reviewer on PR #967",
+      "also": [
+        "PR #967 is being changed"
+      ],
+      "state": "[\"running\",null,null,967,null,null,null,\"code-reviewer\",null]",
+      "since": "2026-12-30T14:31:40.850Z"
     },
     {
       "issue": 969,
@@ -232,11 +234,11 @@
     {
       "issue": 972,
       "title": "CI: fetch the SonarQube scanner in maven-plugins.sh, so a 429 of Maven Central does not fail the finished backend job",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T14:30:46.126Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T14:31:40.850Z"
     }
   ]
 }
