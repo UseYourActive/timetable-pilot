@@ -7,13 +7,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 ## [0.2.0] - 2026-12-30
 
 Staff can now correct more by hand, say that a class is not held on a date, and make an exam session from the imported
-data. Visitors see which classes moved and which are not held.
+data. Visitors see which classes are not held, and which moved between two timetables of the same import.
 
 ### Added
 
 **For students, teachers and visitors, without a login**
-- See when the timetable was published and which classes moved since the timetable published before it, each with its
-  earlier day, hour and room.
+- See when the timetable was published and which classes moved since the timetable of the same import published before it,
+  each with its earlier day, hour and room.
 - See on which dates a class is not held, in „Моят разпис“ and „Разписи“. In a subscribed calendar the class stays on
   that date as a cancelled event whose title starts with „ОТПАДА: “.
 - Go back and forward through the chosen filters of the search with the buttons of the browser.
@@ -53,6 +53,9 @@ data. Visitors see which classes moved and which are not held.
 - The alert for a planning run that takes too long stays quiet for every allowed planning time, up to one hour.
 
 ### Known limitations
+- After a new import, visitors do not see which classes moved since the timetable of the older import. Staff get the
+  changed weekly classes with `GET /api/timetables/{timetableId}/changes?against={olderTimetableId}`; there is no screen
+  for that list yet.
 - Importing the list of students and giving roles to users still have no screen: use
   `PUT /api/datasets/{datasetId}/students` and `PUT /auth/users/{username}/roles/{role}`, or the Keycloak console for roles.
 - The page „Изпити“ still offers no calendars; only students who look up their faculty number get those of their group.
@@ -66,7 +69,7 @@ data. Visitors see which classes moved and which are not held.
   `building-change`, `exam-room-weekly-class` and `exam-teacher-weekly-class` under `timetable.constraints`. Scores of new
   timetables are not comparable with those of 0.1.0.
 - Exam schedules made with 0.1.0 were not compared with a weekly timetable; generate a new one if you need that.
-- Timetables published with 0.1.0 do not show which classes moved; the next publication does.
+- Timetables published with 0.1.0 do not show which classes moved; the next publication from the same import does.
 
 ## [0.1.0] - 2026-12-29
 
