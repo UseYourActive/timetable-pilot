@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:34:09.791Z",
+  "at": "2026-12-30T14:35:00.427Z",
   "limit": null,
   "tickets": [
     {
@@ -185,22 +185,13 @@
       "since": "2026-12-30T11:46:41.203Z"
     },
     {
-      "issue": 960,
-      "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T14:34:09.791Z"
-    },
-    {
       "issue": 961,
       "title": "CI: run ui-speed and frontend only when something they test has changed",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2026-12-30T14:34:09.791Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2026-12-30T14:35:00.427Z"
     },
     {
       "issue": 964,
@@ -216,11 +207,11 @@
     {
       "issue": 969,
       "title": "Quick check: run every test that reads a workflow when a workflow changes",
-      "kind": "waits-for",
-      "reason": "waits for ticket #960",
+      "kind": "same-file",
+      "reason": "same file as ticket #961: `tools/ci`",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[960],null,null,null]",
-      "since": "2026-12-30T14:04:54.491Z"
+      "state": "[\"same-file\",null,\"tools/ci\",null,961,null,null,null,null]",
+      "since": "2026-12-30T14:35:00.427Z"
     },
     {
       "issue": 970,
@@ -232,13 +223,13 @@
       "since": "2026-12-30T14:19:29.955Z"
     },
     {
-      "issue": 972,
-      "title": "CI: fetch the SonarQube scanner in maven-plugins.sh, so a 429 of Maven Central does not fail the finished backend job",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 973,
+      "title": "CI: fetch the SonarQube scanner before the build, so a 429 of Maven Central cannot fail the finished backend job",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-30T14:31:40.850Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-30T14:35:00.427Z"
     }
   ]
 }
