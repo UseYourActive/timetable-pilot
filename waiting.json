@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T02:33:42.787Z",
+  "at": "2026-12-30T02:36:32.629Z",
   "limit": null,
   "tickets": [
     {
@@ -177,12 +177,12 @@
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
       "kind": "running",
-      "reason": "running: designer on PR #940",
+      "reason": "running: ui-tester on PR #940",
       "also": [
         "PR #940 is being changed"
       ],
-      "state": "[\"running\",null,null,940,null,null,null,\"designer\",null]",
-      "since": "2026-12-30T02:33:42.787Z"
+      "state": "[\"running\",null,null,940,null,null,null,\"ui-tester\",null]",
+      "since": "2026-12-30T02:36:32.629Z"
     },
     {
       "issue": 903,
