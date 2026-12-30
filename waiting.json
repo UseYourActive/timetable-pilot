@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:17:15.190Z",
+  "at": "2026-12-30T13:18:05.102Z",
   "limit": null,
   "tickets": [
     {
@@ -205,11 +205,11 @@
     {
       "issue": 957,
       "title": "CI: do not repeat the design scan for files with which it has passed",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-30T13:17:15.190Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-30T13:18:05.102Z"
     },
     {
       "issue": 958,
