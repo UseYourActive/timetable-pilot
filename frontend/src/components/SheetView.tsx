@@ -16,8 +16,8 @@ const STYLES = {
   fontFamily: '"Times New Roman", Times, serif',
   overflowX: 'auto',
   mb: 4,
-  // The section takes the focus while it scrolls (#935).
-  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
+  // The section takes the focus while it scrolls; the gap keeps the ring apart from the black lines (#935).
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' },
   '& table': { borderCollapse: 'collapse', width: '100%', minWidth: 1000, tableLayout: 'fixed' },
   '& td, & th': {
     border: '1px solid #000',
