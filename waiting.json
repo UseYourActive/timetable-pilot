@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:09:21.255Z",
+  "at": "2026-12-30T01:14:56.106Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,11 @@
     {
       "issue": 895,
       "title": "Моят разпис: show when the timetable was published and which classes moved",
-      "kind": "pr",
-      "reason": "PR #937 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,937,null,null,null,null,null]",
-      "since": "2026-12-30T01:09:21.255Z"
+      "state": "[\"next\",null,null,937,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T01:14:56.106Z"
     },
     {
       "issue": 896,
