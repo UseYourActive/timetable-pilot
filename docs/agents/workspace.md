@@ -64,7 +64,7 @@ The other browser tests have their own commands: `npm run e2e:client` answers th
 | `agents/playbooks/*.md`, `AGENTS.md` | The playbook test (`tools/docs/playbooks.test.mjs`) |
 | `docs/lessons.md`, `docs/lessons/` | The test of the form of the lessons (`tools/docs/lessons.test.mjs`) |
 | `*.sh` | `bash -n` |
-| `.github/workflows/*.yml` | actionlint (skipped when Docker is missing) |
+| `.github/workflows/*.yml` (changed, new or removed) | Every test that may read a workflow: the files `tools/*/*.test.mjs` that contain `.github/workflows`, about 4 s together. Only `tools/ci/ci.test.mjs` is left to CI, because it tries shell scripts with real waits for 44 s; it reads no workflow, which a test checks, so a new case that reads one belongs into `tools/ci/ci-workflow.test.mjs`. Then actionlint, not for a removed file (skipped when Docker is missing) |
 | `.nvmrc`, `frontend/Dockerfile`, `.github/workflows/*.yml` | The test of the Node version (`tools/github/node-version.test.mjs`): every `setup-node` step reads `.nvmrc`, and the client image has the same major version |
 | Other docs, other files of the thesis, tickets | Nothing, no server build; CI checks them |
 
