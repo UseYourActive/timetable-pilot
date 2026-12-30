@@ -90,7 +90,8 @@ compared as written. Shared sittings, part-time studies, resits and wishes of te
 * Which calendar counts (#534): the import and a new run use the non-teaching days of the academic calendar at that
   moment. A solved schedule keeps the dates, starts and rooms it was solved with: reading it (exams, violations,
   status, a student's exams) uses its stored placements and the session document only, so a non-teaching day added later
-  changes nothing in it. To move its exams off such a day, staff start a new run and publish it. The reasons for ignored
+  changes nothing in it. To move its exams off such a day, staff start a new run and publish it (the solver can start it
+  from the old schedule, see [below](#starting-from-an-earlier-schedule); staff cannot ask for that yet, #951). The reasons for ignored
   wishes never name a day that is non-teaching today as the better one.
 * An exam occupies `[start, start + durationHours × 45 min + (durationHours − 1) × 15 min)`. Two exams
   overlap when they share a date and their ranges intersect.
@@ -137,6 +138,7 @@ seats); soft penalties are multiplied by the weight.
 | E16 | `exam-resit-after-regular` | A resit (`kind: RESIT`, `resitOf`) planned with its regular exam comes on a later day | HARD | 1 | days too early, plus 1 |
 | E17 | `exam-room-weekly-class` | The room of an exam has no weekly class at that time (#902) | HARD | 1 | overlapping minutes ÷ 15, rounded up, per exam and class |
 | E18 | `exam-teacher-weekly-class` | An examiner does not teach at that time (#902) | SOFT | 20 | each sitting × class |
+| E19 | `exam-keep-placement` | An exam stays at the date, hour and room it started from (#950) | SOFT | 2 | each exam that left any of them |
 
 Notes:
 
@@ -215,6 +217,31 @@ upper and lower case and without the leading words that begin with a small lette
 E18 is soft because a name with an initial can be the wrong person. It costs twice an unwanted hour, because an own class
 is more than a wish.
 
+## Starting from an earlier schedule
+
+A fresh run knows nothing of an older schedule, so one day closed late gives almost every exam another date. The solver
+can start from the stored places of an earlier schedule of the same session instead (#950). Nothing calls this yet: the
+request field and the storage come with #951, the page with #952.
+
+`ExamPlacements.startFrom(schedule, placements)` prepares a problem of `ExamService.problem`, so today's closed days and
+rooms already count. It never adds a candidate (`apply`, which reads a stored schedule, does).
+
+| Exam | Starts |
+| --- | --- |
+| Its old slot and room are still allowed | there; E19 costs its weight once when it leaves the date, hour or room, or loses its place |
+| Its day or room is closed, or the room is now too small or of another type | without a slot and room, and E19 costs nothing wherever it goes |
+| Agreed slot and room (E10, pinned) | at the agreed place, untouched |
+| Only an agreed slot (E10) | in that slot, in its old room when that is allowed, else without a room |
+| Not in the old schedule | as in a fresh run; placements of unknown exams are skipped |
+
+* The parts of a sitting (E9) are handled one by one. A closed day frees all of them, a closed room only the part in it;
+  E9 is hard and brings them together again.
+* `ExamPlacements.moved(schedule)` counts the exams whose date, hour or room is not the old one, or that have no place now.
+  It also counts those whose old place is not allowed any more, which E19 leaves out. Exams that the old schedule had
+  not placed are not counted.
+* In a fresh run no exam has a start, so E19 matches nothing and `moved` is 0.
+* The weight is measured on the official session with one day closed: [Q006](../../quality/Q006-exam-solver-quality.md).
+
 ## Moving an exam by hand
 
 `POST /api/exam-schedules/{examScheduleId}/moves` (staff and admin, #868) moves one exam (`examId`) of a solved draft
@@ -236,7 +263,8 @@ No other exam moves, except those of the sitting:
 | A closed room (#891) | — |
 | A room outside the exam's candidates: wrong type, not in `rooms[]`, or too small while others seat the students | E6, E7 |
 
-Every other rule (E2–E5, E8, E11–E14, E16–E18) is only reported, so staff decide. E12 is a reward: its `matches` are wishes
+Every other rule (E2–E5, E8, E11–E14, E16–E18) is only reported, so staff decide. E19 matches nothing here, because a
+stored schedule is read without a start. E12 is a reward: its `matches` are wishes
 that are met, so it comes with `reward: true` and is `worse` when there are fewer of them.
 
 A preview and a save are both 409 when the run is not a solved draft (solving, failed, published, cancelled) or when
@@ -300,6 +328,9 @@ rules and the ignored wishes are read again, also when the score is the same.
 | 14e | Given a solved run, when its weekly timetable is cancelled, another is published or the term start changes, then score, violations and weekly check stay the same | `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
 | 14f | Given a run, when staff ask for its weekly check, then it names the timetable and the unchecked examiners, or says `NO_CLASSES`, `NO_TIMETABLE` or `NOT_RECORDED` | `UsedTimetableTest`, `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
 | 14g | Given a run that did not fail, when staff choose it on the tab „Изпити“, then they read which weekly timetable it was planned around and which examiners were not checked, with the reason; visitors see and request nothing | `WeeklyCheck.test.tsx`, `ExamsPage.test.tsx`, `frontend/e2e/exams.spec.ts`, `frontend/e2e/weekly-check.spec.ts` (#904) |
+| 14h | Given an earlier schedule of the session, when a run starts from it, then each exam starts at its old place if that is still allowed, else without one, and an agreed slot stays | `ExamPlacementsTest` (#950) |
+| 14i | Given an exam that left its date, hour or room, then E19 costs its weight once, and nothing without a start or when it is `OFF` | `ExamRulesTest.E19_KeepPlacement`, `ExamConstraintWeightsTest` (#950) |
+| 14j | Given a small session with one day closed, when it is solved from the old places, then only the exams of that day get another date or hour | `ExamServiceTest`; the official session is measured in Q006 (#950) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |
