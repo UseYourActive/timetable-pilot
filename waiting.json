@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T22:47:46.421Z",
+  "at": "2026-12-30T23:03:16.461Z",
   "limit": null,
   "tickets": [
     {
@@ -145,6 +145,15 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T21:46:17.145Z"
+    },
+    {
+      "issue": 991,
+      "title": "Fix SonarQube rule shell:S7688: Use '[[' instead of '[' for conditional tests. The '[[' construct is safer and more feat",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-30T23:03:16.461Z"
     }
   ]
 }
