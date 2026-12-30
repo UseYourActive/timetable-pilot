@@ -23,6 +23,9 @@
 # The SonarQube scanner is named only on the command line of two steps of ci.yml, so `resolve-plugins` cannot see it: on
 # run 52765676350 every test of the backend job had passed when Central answered 429 for its pom (#973).
 # `get@fetch-sonar-scanner`, an execution in the root pom like the two above, fetches it with its run-time dependencies.
+# `modules` names every backend module of the root pom, also timetable-it, whose black-box tests only the container job
+# runs: no other module uses maven-failsafe-plugin, Testcontainers for JUnit or slf4j-simple. Without it that job asked
+# Central for them after this script had passed, and failed on 429 in run 52805114186 (#987).
 # One try is both calls under one `timeout`: first the provider, so that unformatted code, which ends the second call,
 # cannot keep it from being fetched, then everything else. A failure of either is a failed try.
 # `./mvnw` first downloads Maven itself when the machine lacks it, and writes other words than Maven when that fails:
@@ -77,7 +80,7 @@ junit5=$(sed -n 's:.*<pitest-junit5.version>\(.*\)</pitest-junit5.version>.*:\1:
 surefire=$(sed -n 's:.*<surefire-plugin.version>\(.*\)</surefire-plugin.version>.*:\1:p' "$pom")
 quarkus=$(sed -n 's:.*<quarkus.platform.version>\(.*\)</quarkus.platform.version>.*:\1:p' "$pom")
 dependency='org.apache.maven.plugins:maven-dependency-plugin:3.8.1'
-modules='timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth'
+modules='timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth,timetable-it'
 provider=("$mvnw" -B -ntp -U -N "$dependency:get"
   -Dartifact="org.apache.maven.surefire:surefire-junit-platform:$surefire" -q)
 plugins=("$mvnw" -B -ntp -U -Pmutation -pl "$modules" "$dependency:resolve-plugins"
