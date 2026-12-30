@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T01:41:06.043Z",
+  "at": "2026-12-30T01:44:41.770Z",
   "limit": null,
   "tickets": [
     {
@@ -185,11 +185,11 @@
     {
       "issue": 900,
       "title": "Преподаватели: a list „От перфокартата“ with the notes and the switch „Не е заетост“, and a note after the import",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "pr",
+      "reason": "PR #940 waits for its checks",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2026-12-30T01:33:53.240Z"
+      "state": "[\"pr\",\"checks\",null,940,null,null,null,null,null]",
+      "since": "2026-12-30T01:44:41.770Z"
     },
     {
       "issue": 902,
@@ -224,10 +224,10 @@
       "issue": 907,
       "title": "Requests refused by the limits of the contract answer 400 without a Bulgarian detail, and as text/calendar or HTML for files",
       "kind": "same-file",
-      "reason": "same file as PR #938: `thesis/chapters/4.2-modules.md`",
+      "reason": "same file as PR #940: `frontend/src/api/client.ts`",
       "also": [],
-      "state": "[\"same-file\",null,\"thesis/chapters/4.2-modules.md\",938,null,null,null,null,null]",
-      "since": "2026-12-30T01:08:32.124Z"
+      "state": "[\"same-file\",null,\"frontend/src/api/client.ts\",940,null,null,null,null,null]",
+      "since": "2026-12-30T01:44:41.770Z"
     },
     {
       "issue": 935,
