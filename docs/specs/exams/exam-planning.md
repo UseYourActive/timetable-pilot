@@ -325,6 +325,10 @@ academic year and the semester. Without an academic year that line is missing.
 * In print a group's table stays on one page; the long table without groups breaks only between rows and repeats its header.
 * The stream (Поток) and the department of the official pages are left out, because a session document has neither.
 
+On the tab „Изпити“ the button „HTML експорт“ stands beside the filters of a schedule that has exams, for staff and visitors
+(#954). The new tab opens during the click and gets the file once it has loaded with the login token, as on „Разписи“
+(`useExportTab`). When that fails, the tab closes and the reason stands under the filters until the next try or another schedule.
+
 ## Requirements (EARS)
 
 | ID | Requirement |
@@ -392,3 +396,4 @@ academic year and the semester. Without an academic year that line is missing.
 | 20 | Given the official sessions with every exam placed, when they are exported, then the full-time file has 182 group tables with 537 rows, the part-time file 111 tables with 536 rows of a regular exam and its resit, and the full-time resit file one table with 198 teachers | `ExamDocumentsTest` (#953) |
 | 20a | Given a schedule, when it is exported, then each placed exam has the date, hour and room of `GET .../exams` in the table of each of its groups, also after a move by hand, and unplaced exams are listed once | `ExamExportResourceTest`, `ExamDocumentsTest`, `ExamHtmlRendererTest` (#953) |
 | 20b | Given a group, a teacher or both, when a schedule is exported, then only their exams are in the file; visitors get only published schedules | `ExamDocumentsTest`, `ExamExportResourceTest` (#953) |
+| 20c | Given a schedule with exams on the tab „Изпити“, when staff or a visitor press „HTML експорт“, then one new tab shows the file of that schedule for the chosen filters, or closes with the reason on the page | `client.test.ts`, `ExamScheduleView.test.tsx`, `ExamsPage.test.tsx`, `frontend/e2e/exams.spec.ts` (#954) |

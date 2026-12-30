@@ -924,3 +924,177 @@ describe('ExamsPage', () => {
     });
   });
 });
+
+describe('ExamsPage HTML export (#954)', () => {
+  const EXPORT = '/api/exam-schedules/{examScheduleId}/export';
+  const URL_OF_TAB = 'blob:http://localhost/export-1';
+  const GROUP = 'СИТ 2 к. гр. 1';
+  const button = () => screen.getByRole('button', { name: /HTML експорт/ });
+  const failed = (status: number) =>
+    Promise.resolve({ data: undefined, error: {}, response: new Response(null, { status }) });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  /** The server and a tab the browser opens; `server.exported` answers the export. */
+  function setUp(runs: unknown[], examsOf: () => unknown = () => answer(exams)) {
+    const server = { exported: (): unknown => answer('<html>изпити</html>') };
+    const requests: unknown[] = [];
+    vi.spyOn(api, 'GET').mockImplementation(((path: string, init: { params: unknown }) => {
+      if (path === EXPORT) {
+        requests.push(init.params);
+        return server.exported();
+      }
+      if (path === '/api/exam-sessions') return answer([session]);
+      if (path === '/api/exam-schedules') return answer(runs);
+      if (path.endsWith('/exams')) return examsOf();
+      if (path.endsWith('/weekly-check')) return answer(weeklyCheck);
+      return answer([]);
+    }) as never);
+    const tab = {
+      location: { href: '' },
+      close: vi.fn(),
+      document: document.implementation.createHTMLDocument(''),
+    };
+    const open = vi.spyOn(globalThis, 'open').mockReturnValue(tab as never);
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      blobs.push(blob as Blob);
+      return URL_OF_TAB;
+    });
+    return { server, requests, tab, open, blobs };
+  }
+
+  const chooseGroup = () => {
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Група' }));
+    fireEvent.click(screen.getByRole('option', { name: GROUP }));
+  };
+
+  it.each([
+    ['staff the draft', true, draft],
+    ['visitors the published schedule', false, regular],
+  ])('opens for %s in one new tab, first with the loading text', async (_, staff, run) => {
+    const { server, requests, tab, open, blobs } = setUp([run]);
+    let finish: () => void = () => undefined;
+    server.exported = () => new Promise((resolve) => (finish = () => resolve(answer('<html>изпити</html>'))));
+    render(<ExamsPage staff={staff} />);
+    await screen.findByText('Математика 2');
+    fireEvent.click(button());
+    expect(open).toHaveBeenCalledExactlyOnceWith('', '_blank');
+    expect(tab.document.title).toBe('Зареждане на експорта…');
+    expect(tab.document.body.textContent).toBe('Зареждане на експорта…');
+    expect(tab.location.href).toBe('');
+    finish();
+    await waitFor(() => expect(tab.location.href).toBe(URL_OF_TAB));
+    await waitFor(() => expect(button()).toBeEnabled());
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(await blobs[0].text()).toBe('<html>изпити</html>');
+    expect(requests).toEqual([{ path: { examScheduleId: 'r1' }, query: {} }]);
+  });
+
+  it('sends the chosen filters', async () => {
+    const { requests } = setUp([regular]);
+    render(<ExamsPage staff={false} />);
+    await screen.findByText('Математика 2');
+    chooseGroup();
+    fireEvent.click(button());
+    await waitFor(() => expect(button()).toBeEnabled());
+    expect(requests).toEqual([{ path: { examScheduleId: 'r1' }, query: { group: GROUP } }]);
+  });
+
+  it('is disabled with a spinner while the file loads, and a second click sends nothing', async () => {
+    const { server, requests, open } = setUp([regular]);
+    let finish: () => void = () => undefined;
+    server.exported = () => new Promise((resolve) => (finish = () => resolve(answer('<html></html>'))));
+    render(<ExamsPage staff={false} />);
+    await screen.findByText('Математика 2');
+    fireEvent.click(button());
+    expect(button()).toBeDisabled();
+    expect(screen.getByLabelText('Експортиране')).toBeInTheDocument();
+    fireEvent.click(button());
+    expect(requests).toHaveLength(1);
+    expect(open).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(button()).toBeEnabled());
+    expect(screen.queryByLabelText('Експортиране')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [401, 'Сесията изтече. Влезте отново.', () => failed(401)],
+    [403, 'Нямате право за това действие.', () => failed(403)],
+    [404, 'Не е намерено. Обновете страницата.', () => failed(404)],
+    ['a lost connection', 'Няма връзка със сървъра.', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('closes the tab and says why on %s, keeps exams and filters, and forgets it with the next try', async (_, reason, outcome) => {
+    const { server, tab, blobs } = setUp([regular]);
+    const working = server.exported;
+    server.exported = outcome;
+    render(<ExamsPage staff={false} />);
+    await screen.findByText('Математика 2');
+    chooseGroup();
+    fireEvent.click(button());
+    expect(await screen.findByRole('alert')).toHaveTextContent(`Експортът не може да бъде зареден. ${reason}`);
+    expect(tab.close).toHaveBeenCalledTimes(1);
+    expect(blobs).toHaveLength(0);
+    expect(screen.getByText('Математика 2')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Група' })).toHaveValue(GROUP);
+
+    server.exported = working;
+    fireEvent.click(button());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() => expect(tab.location.href).toBe(URL_OF_TAB));
+    await waitFor(() => expect(button()).toBeEnabled());
+  });
+
+  it('exports the schedule chosen in the table, without the error of the one before', async () => {
+    const { server, requests } = setUp([regular, resit]);
+    const working = server.exported;
+    server.exported = () => failed(404);
+    render(<ExamsPage staff={false} />);
+    await screen.findByText('Математика 2');
+    fireEvent.click(button());
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    server.exported = working;
+    fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+    expect(await screen.findByRole('heading', { name: RESIT_LABEL })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /HTML експорт/ }));
+    await waitFor(() => expect(button()).toBeEnabled());
+    expect(requests.at(-1)).toEqual({ path: { examScheduleId: 'r2' }, query: {} });
+  });
+
+  it('never shows the late error of one schedule under another', async () => {
+    const { server, tab } = setUp([regular, resit]);
+    let fail: () => void = () => undefined;
+    server.exported = () => new Promise((_, reject) => (fail = () => reject(new TypeError('Failed to fetch'))));
+    render(<ExamsPage staff={false} />);
+    await screen.findByText('Математика 2');
+    fireEvent.click(button());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+    await screen.findByText('Математика 2');
+    expect(button()).toBeEnabled();
+    await act(() => Promise.resolve(fail()));
+    expect(tab.close).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('opens the file also when the browser blocked the empty tab', async () => {
+    const { open } = setUp([regular]);
+    open.mockReturnValue(null);
+    render(<ExamsPage staff={false} />);
+    await screen.findByText('Математика 2');
+    fireEvent.click(button());
+    await waitFor(() => expect(open).toHaveBeenLastCalledWith(URL_OF_TAB, '_blank'));
+    await waitFor(() => expect(button()).toBeEnabled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the exams could not be loaded', () => failed(500), /^Изпитите не могат да бъдат заредени/],
+    ['the schedule has none', () => answer([]), /^В този график няма изпити/],
+  ])('has no button when %s', async (_, examsOf, message) => {
+    setUp([regular], examsOf);
+    render(<ExamsPage staff={false} />);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /HTML експорт/ })).not.toBeInTheDocument();
+  });
+});

@@ -5,7 +5,7 @@
 # A job may wait for a runner far longer than it runs (18 min in run 52197712206), so a queued job is waited for,
 # with a line in the log once a minute. All artifacts of one call share BUDGET seconds (default 1200, #388), counted
 # from the start of the script: when they are over, it fails with the job and its last status. The step that calls it
-# has a timeout-minutes above that budget (tested in tools/ci/ci.test.mjs), so it is never cancelled without a reason.
+# has a timeout-minutes above that budget (tested in tools/ci/ci-workflow.test.mjs), so it is never cancelled without a reason.
 # The budget is measured on /proc/uptime, which never steps back as the wall clock of a fresh runner can (#411),
 # in hundredths of a second: cut to whole seconds, it could end up to a second early (#316).
 # Needs GH_TOKEN with actions: read, GITHUB_REPOSITORY and GITHUB_RUN_ID.
