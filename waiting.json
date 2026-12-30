@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T15:19:03.816Z",
+  "at": "2026-12-30T15:20:06.025Z",
   "limit": null,
   "tickets": [
     {
@@ -167,11 +167,13 @@
     {
       "issue": 953,
       "title": "Exam schedule as HTML in the official layout: GET /api/exam-schedules/{examScheduleId}/export",
-      "kind": "next",
-      "reason": "next: code-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,971,null,null,null,\"code-reviewer\",\"run\"]",
-      "since": "2026-12-30T15:19:03.816Z"
+      "kind": "running",
+      "reason": "running: security-reviewer on PR #971",
+      "also": [
+        "PR #971 is being changed"
+      ],
+      "state": "[\"running\",null,null,971,null,null,null,\"security-reviewer\",null]",
+      "since": "2026-12-30T15:20:06.025Z"
     },
     {
       "issue": 954,
