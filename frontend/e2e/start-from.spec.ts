@@ -124,6 +124,7 @@ for (const width of [900, 1440]) {
       await expect(generate).toBeEnabled();
       expect([await select.boundingBox(), await generate.boundingBox()]).toEqual(before);
       expect(await overflow(page)).toBeLessThanOrEqual(0);
+      expect((await page.getByLabel('Време (секунди)').locator('..').boundingBox())!.width, 'the time field keeps its width').toBe(160);
       // One row: the main action stays last (D6.2) and inside the card.
       expect(before[1]!.x).toBeGreaterThan(before[0]!.x + before[0]!.width);
       expect(before[1]!.x + before[1]!.width).toBeLessThanOrEqual(width - 24);
