@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:56:51.597Z",
+  "at": "2026-12-30T13:57:36.130Z",
   "limit": null,
   "tickets": [
     {
@@ -141,10 +141,10 @@
       "issue": 626,
       "title": "Machines and waiting tickets before and after the changes of #611",
       "kind": "pr",
-      "reason": "PR #956 is approved and waits to be merged; no ticket waits for its files",
+      "reason": "PR #956 waits for its checks",
       "also": [],
-      "state": "[\"pr\",\"approved\",null,956,null,null,null,null,null]",
-      "since": "2026-12-30T13:56:51.597Z"
+      "state": "[\"pr\",\"checks\",null,956,null,null,null,null,null]",
+      "since": "2026-12-30T13:57:36.130Z"
     },
     {
       "issue": 892,
