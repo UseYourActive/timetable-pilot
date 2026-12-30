@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T13:57:36.130Z",
+  "at": "2026-12-30T13:58:20.339Z",
   "limit": null,
   "tickets": [
     {
@@ -194,13 +194,11 @@
     {
       "issue": 960,
       "title": "Do not repeat the design scan for files with which it has passed",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #962",
-      "also": [
-        "PR #962 is being changed"
-      ],
-      "state": "[\"running\",null,null,962,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T13:32:55.620Z"
+      "kind": "pr",
+      "reason": "PR #962 waits for its checks",
+      "also": [],
+      "state": "[\"pr\",\"checks\",null,962,null,null,null,null,null]",
+      "since": "2026-12-30T13:58:20.339Z"
     },
     {
       "issue": 961,
@@ -230,6 +228,15 @@
       "also": [],
       "state": "[\"running\",null,null,null,null,null,null,\"test-writer\",null]",
       "since": "2026-12-30T13:38:35.115Z"
+    },
+    {
+      "issue": 966,
+      "title": "Quick check: run the tests that guard ci.yml when a workflow changes",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-30T13:58:20.339Z"
     }
   ]
 }
