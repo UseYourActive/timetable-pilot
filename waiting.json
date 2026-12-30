@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T04:13:04.135Z",
+  "at": "2026-12-30T04:13:50.753Z",
   "limit": null,
   "tickets": [
     {
@@ -147,15 +147,6 @@
       "since": "2026-12-29T05:39:35.784Z"
     },
     {
-      "issue": 885,
-      "title": "R19: a soft rule for rooms in the same building when classes follow each other, and the count of such changes in OfficialScoreRun",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T04:13:04.135Z"
-    },
-    {
       "issue": 892,
       "title": "Зали: a page for staff with every room, a form to correct or close one, and the count of confirmed rooms",
       "kind": "not-before",
@@ -167,13 +158,11 @@
     {
       "issue": 903,
       "title": "Plan each exam run around the newest published weekly timetable, store what was used: GET /api/exam-schedules/{examScheduleId}/weekly-check",
-      "kind": "running",
-      "reason": "running: backend-developer on PR #944",
-      "also": [
-        "PR #944 is being changed"
-      ],
-      "state": "[\"running\",null,null,944,null,null,null,\"backend-developer\",null]",
-      "since": "2026-12-30T03:58:27.682Z"
+      "kind": "next",
+      "reason": "next: backend-developer starts to solve a merge conflict",
+      "also": [],
+      "state": "[\"next\",null,null,944,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-30T04:13:50.753Z"
     },
     {
       "issue": 904,
