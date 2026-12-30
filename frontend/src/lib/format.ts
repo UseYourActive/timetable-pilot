@@ -108,6 +108,13 @@ export function formatDate(iso: string): string {
   return `${d}.${m}.${y} г.`;
 }
 
+/** "20.12.2026 г.": the day of a moment in the time zone of the user. */
+export function formatDay(moment: string): string {
+  const date = new Date(moment);
+  const iso = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  return formatDate(iso);
+}
+
 /** A sentence of the server with its dates, ISO or "25.01.2027", written as "25.01.2027 г." (design D7.4). */
 export function withReadableDates(text: string): string {
   return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, formatDate).replace(/\b\d{2}\.\d{2}\.\d{4}\b(?!\s*г\.)/g, '$& г.');

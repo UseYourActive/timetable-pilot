@@ -26,6 +26,7 @@ const violations = [
   { rule: 'E3', constraint: 'Дни между изпитите на група', hard: true, matches: 1, score: '-1hard', examples: ['СИТ 2 к. гр. 1: Математика 2 и Физика са през 1 ден'] },
   { rule: 'E12', constraint: 'Нежелано време на преподавател', hard: false, matches: 1, score: '-5soft', examples: ['Иванов: 25.01.2027 08:00'], causes: ['Желанието е пренебрегнато: няма друга свободна зала.'] },
 ];
+const weeklyCheck = { state: 'NO_TIMETABLE', classes: 0, uncheckedExaminers: [] };
 
 function answer(data: unknown) {
   return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
@@ -45,7 +46,9 @@ function mockGet(runs: unknown[] | (() => unknown[]), sessions: unknown[] = [ses
             ? exams
             : path.endsWith('/ignored-wishes')
               ? []
-              : violations,
+              : path.endsWith('/weekly-check')
+                ? weeklyCheck
+                : violations,
     )) as never);
 }
 
@@ -355,6 +358,7 @@ describe('ExamsPage', () => {
         if (path === '/api/exam-sessions') return answer([session]);
         if (path === '/api/exam-schedules') return answer(server.runs);
         if (path.endsWith('/ignored-wishes')) return answer([]);
+        if (path.endsWith('/weekly-check')) return answer(weeklyCheck);
         return path.endsWith('/exams') ? server.exams() : server.violations();
       }) as never);
       render(<ExamsPage staff />);
@@ -459,6 +463,7 @@ describe('ExamsPage', () => {
       if (path === '/api/exam-sessions') return answer([session]);
       if (path === '/api/exam-schedules') return answer([draft, { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027' }]);
       if (path.endsWith('/ignored-wishes')) return answer([]);
+      if (path.endsWith('/weekly-check')) return answer(weeklyCheck);
       const id = init.params.path.examScheduleId;
       const name = id === 'r1' ? 'първия' : 'втория';
       const isExams = path.endsWith('/exams');
@@ -638,6 +643,113 @@ describe('ExamsPage', () => {
     });
   });
 
+  describe('comparison with the weekly timetable (#904)', () => {
+    const PATH = '/api/exam-schedules/{examScheduleId}/weekly-check';
+    const HEADING = 'Седмичен разпис';
+    const LOADING = 'Зареждане на сравнението със седмичния разпис';
+    const other = { ...draft, id: 'r2', sessionName: 'Лятна сесия 2027' };
+    const checked = (timetableName: string) => ({
+      state: 'CHECKED', timetableId: 't1', timetableName, publishedAt: '2026-12-20T10:00:00Z', classes: 12, uncheckedExaminers: [],
+    });
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** `answers` gives the check of a run by its id; the returned list grows with the runs asked for. */
+    async function open(runs: () => unknown[], answers: (id: string) => unknown, staff = true) {
+      vi.useFakeTimers();
+      const get = mockGet(runs);
+      const others = get.getMockImplementation() as unknown as (path: string) => unknown;
+      const asked: string[] = [];
+      get.mockImplementation(((path: string, init?: { params: { path: { examScheduleId: string } } }) => {
+        if (path !== PATH) return others(path);
+        const id = init!.params.path.examScheduleId;
+        asked.push(id);
+        return answers(id);
+      }) as never);
+      render(<ExamsPage staff={staff} />);
+      await pass(0);
+      return asked;
+    }
+
+    /** Answers that wait until the test releases them, by the id of the run. */
+    function held() {
+      const release: Record<string, () => void> = {};
+      const answers = (id: string) =>
+        new Promise((resolve) => {
+          release[id] = () => resolve({ data: checked(`данни ${id}`), error: undefined, response: new Response() });
+        });
+      return { release, answers };
+    }
+
+    it('shows a loading bar, then the timetable, between the exams and the ignored wishes', async () => {
+      const { release, answers } = held();
+      await open(() => [draft], answers);
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      release.r1();
+      await pass(0);
+      expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(section).toHaveTextContent('Съобразен с разписа „данни r1“, публикуван на 20.12.2026 г.: 12 занятия в дните на сесията.');
+      expect(screen.getByText('Математика 2').compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      const wishes = screen.getByRole('region', { name: 'Неспазени желания на преподаватели' });
+      expect(section.compareDocumentPosition(wishes)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('says in Bulgarian that the answer failed, and keeps the rest of the page usable', async () => {
+      await open(
+        () => [draft],
+        () => Promise.resolve({ data: undefined, error: { detail: 'Internal error' }, response: new Response(null, { status: 500 }) }),
+      );
+      const section = screen.getByRole('region', { name: HEADING });
+      expect(within(section).getByRole('alert')).toHaveTextContent(
+        'Сравнението със седмичния разпис не може да бъде заредено. Сървърът не успя да изпълни заявката. Опитайте отново по-късно.',
+      );
+      expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(screen.getByText('Математика 2')).toBeInTheDocument();
+      expect(screen.getByText(/Нарушени твърди правила: E3/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Публикувай' })).toBeEnabled();
+    });
+
+    it.each([
+      ['visitors', 'SOLVED', false],
+      ['staff with a failed run', 'FAILED', true],
+    ])('neither asks nor shows the section for %s', async (_, status, staff) => {
+      const asked = await open(() => [{ ...regular, status }], () => answer(checked('данни')), staff);
+      await pass(4000);
+      expect(screen.getByRole('button', { name: 'Покажи' })).toBeInTheDocument();
+      expect(asked).toEqual([]);
+      expect(screen.queryByText(HEADING)).not.toBeInTheDocument();
+    });
+
+    it('asks once for a run being solved, also after a new score and after its end', async () => {
+      let runs = [{ ...draft, status: 'SOLVING', score: '-9hard/-9soft' }];
+      const asked = await open(() => runs, () => answer(checked('данни')));
+      expect(screen.getByRole('region', { name: HEADING })).toHaveTextContent('Съобразен с разписа „данни“');
+      runs = [{ ...runs[0], score: '-4hard/-7soft' }];
+      await pass(2000);
+      expect(screen.getByRole('cell', { name: '-4hard/-7soft' })).toBeInTheDocument();
+      runs = [{ ...runs[0], status: 'SOLVED', score: '-1hard/-5soft' }];
+      await pass(2000);
+      expect(screen.getByRole('cell', { name: '-1hard/-5soft' })).toBeInTheDocument();
+      expect(asked).toEqual(['r1']);
+    });
+
+    it('never shows the late answer of one run under another', async () => {
+      const { release, answers } = held();
+      await open(() => [draft, other], answers);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Покажи' })[1]);
+      await pass(0);
+      const section = () => screen.getByRole('region', { name: HEADING });
+      release.r1();
+      await pass(0);
+      expect(section()).not.toHaveTextContent('данни r1');
+      expect(within(section()).getByRole('progressbar', { name: LOADING })).toBeInTheDocument();
+      release.r2();
+      await pass(0);
+      expect(section()).toHaveTextContent('данни r2');
+      expect(section()).not.toHaveTextContent('данни r1');
+    });
+  });
+
   describe('moving one exam by hand (#870)', () => {
     const MOVE = 'Премести „Математика 2“, СИТ 2 к. гр. 1';
     const GROUP = 'СИТ 2 к. гр. 1';
@@ -666,6 +778,7 @@ describe('ExamsPage', () => {
         if (path === '/api/exam-schedules/{examScheduleId}') return answer(server.run);
         if (path.endsWith('/places')) return answer(places);
         if (path.endsWith('/ignored-wishes')) return answer([]);
+        if (path.endsWith('/weekly-check')) return answer(weeklyCheck);
         return answer(path.endsWith('/exams') ? server.exams : violations);
       }) as never);
       return { server, asked };

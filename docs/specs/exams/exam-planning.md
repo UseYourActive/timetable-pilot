@@ -189,6 +189,10 @@ weekly timetable (#902).
   `state`, the timetable, the number of different classes and `uncheckedExaminers`, sorted by name. `CHECKED`: planned
   around at least one class. `NO_CLASSES`: the timetable has none on an exam day, as in January. `NO_TIMETABLE`: none was
   published. `NOT_RECORDED`: the run is older than this record; it is read without weekly classes, as before.
+* **Where staff read it (#904):** the section „Седмичен разпис“ (`WeeklyCheck`) under the exams of the chosen run on the tab
+  „Изпити“, also while it is solving, but not for a failed run. It has one sentence per state and warns how many examiners
+  were not checked; „Покажи имената“ lists the names that fit several teachers apart from those that were not found.
+  The client asks once per run. Visitors neither see the section nor ask.
 
 * Only the exam days of the session count, and only classes with a time and a room.
 * A weekly class is held on a date when the weekday fits and its weeks contain the teaching week of the date (week 1 is
@@ -295,6 +299,7 @@ rules and the ignored wishes are read again, also when the score is the same.
 | 14d | Given several imports with a published timetable, when a run starts, then it uses the one published last, never a draft or a cancelled one | `TimetableServiceTest`, `ExamWeeklyCheckResourceTest` (#903) |
 | 14e | Given a solved run, when its weekly timetable is cancelled, another is published or the term start changes, then score, violations and weekly check stay the same | `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
 | 14f | Given a run, when staff ask for its weekly check, then it names the timetable and the unchecked examiners, or says `NO_CLASSES`, `NO_TIMETABLE` or `NOT_RECORDED` | `UsedTimetableTest`, `ExamRunsTest`, `ExamWeeklyCheckResourceTest` (#903) |
+| 14g | Given a run that did not fail, when staff choose it on the tab „Изпити“, then they read which weekly timetable it was planned around and which examiners were not checked, with the reason; visitors see and request nothing | `WeeklyCheck.test.tsx`, `ExamsPage.test.tsx`, `frontend/e2e/exams.spec.ts`, `frontend/e2e/weekly-check.spec.ts` (#904) |
 | 15 | Given the official full-time resits, then there is one entry per teacher and they solve to 0 hard | `OfficialExamsTest`, `OfficialExamSessionSolveTest` (#34) |
 | 16 | Given the official part-time session, then each exam and its resit are in one plan | `OfficialExamsTest` (#34); measured in Q006 |
 | 17 | Given a solved draft, when one exam is moved, then only it or its sitting changes, the changed rules are listed, a refused move or a preview stores nothing, and of two saves with one version one gets 409 | `ExamMovesTest`, `ExamExplainerTest`, `ExamStoreTest`, `ExamMoveResourceTest` (#868) |

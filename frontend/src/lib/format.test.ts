@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SheetEntry, TimetableStatus } from '../api/client';
 import { exportQuery } from '../api/client';
-import { DEFAULT_GRID, entryLines, formatDate, hourParts, parseDate, parseDates, progress, statusLabel, timetableLabel, withReadableDates } from './format';
+import { DEFAULT_GRID, entryLines, formatDate, formatDay, hourParts, parseDate, parseDates, progress, statusLabel, timetableLabel, withReadableDates } from './format';
 
 const entry = (over: Partial<SheetEntry>): SheetEntry => ({
   lessonId: 'l1',
@@ -156,6 +156,10 @@ describe('parseDates', () => {
 });
 
 describe('formatDate and parseDate', () => {
+  it('writes the day of a moment, with a zero before one digit', () => {
+    expect(formatDay('2026-03-05T10:00:00Z')).toBe('05.03.2026 г.');
+  });
+
   it('shows an ISO date as ДД.ММ.ГГГГ г.', () => {
     expect(formatDate('2027-01-25')).toBe('25.01.2027 г.');
   });

@@ -18,7 +18,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, unwrap, type ConstraintViolation, type IgnoredWish, type MoveResult, type Schemas } from '../api/client';
+import { api, unwrap, type ConstraintViolation, type ExamWeeklyCheck, type IgnoredWish, type MoveResult, type Schemas } from '../api/client';
 import { ActionError } from '../components/ActionError';
 import { CardProgress } from '../components/CardProgress';
 import { ExamMoveDialog } from '../components/ExamMoveDialog';
@@ -29,6 +29,7 @@ import { PublicationActions } from '../components/PublicationActions';
 import { SecondsField } from '../components/SecondsField';
 import { useShowMore } from '../components/ShowMore';
 import { ViolationsList } from '../components/ViolationsList';
+import { WeeklyCheck } from '../components/WeeklyCheck';
 import { describeDetail, describeError, keepNumber } from '../lib/errors';
 import {
   examStatusLabel,
@@ -53,6 +54,8 @@ interface Detail {
   violationsError: string;
   wishes: IgnoredWish[];
   wishesError: string;
+  weeklyCheck: ExamWeeklyCheck;
+  weeklyCheckError: string;
 }
 
 interface Props {
@@ -126,9 +129,11 @@ export function ExamsPage({ staff }: Props) {
   const runScore = run?.score;
   // Grows with every exam moved by hand, also when the score stays the same.
   const runVersion = run?.version;
-  const [{ exams, examsError, violations, violationsError, wishes, wishesError }, keep] = useRunDetail<Detail>(
-    runStatus === 'FAILED' ? undefined : runId,
-  );
+  const failed = runStatus === 'FAILED';
+  const [
+    { exams, examsError, violations, violationsError, wishes, wishesError, weeklyCheck, weeklyCheckError },
+    keep,
+  ] = useRunDetail<Detail>(failed ? undefined : runId);
   const chosenSession = sessionId || sessions?.[0]?.id || '';
 
   useEffect(() => {
@@ -172,6 +177,25 @@ export function ExamsPage({ staff }: Props) {
       current = false;
     };
   }, [runId, runStatus, runVersion, reads, staff, keep]);
+
+  // Once per run: the answer is fixed when the run starts, so neither a new score nor the end of the run changes it.
+  useEffect(() => {
+    if (!staff || !runId || failed) return;
+    let current = true;
+    api
+      .GET('/api/exam-schedules/{examScheduleId}/weekly-check', { params: { path: { examScheduleId: runId } } })
+      .then((r) => current && keep(runId, { weeklyCheck: unwrap(r), weeklyCheckError: undefined }))
+      .catch(
+        (e: unknown) =>
+          current &&
+          keep(runId, {
+            weeklyCheckError: `Сравнението със седмичния разпис не може да бъде заредено. ${describeError(e)}`,
+          }),
+      );
+    return () => {
+      current = false;
+    };
+  }, [runId, failed, staff, keep]);
 
   useEffect(() => {
     const examId = refocus.current;
@@ -470,9 +494,12 @@ export function ExamsPage({ staff }: Props) {
                 onReload={() => reload(run.id)}
               />
             )}
-            {/* Last, and only once the exams are there: its late answer must not move what staff read (D9.2). */}
+            {/* Below the exams, and only once they are there: a late answer must not move what staff read (D9.2). */}
+            {staff && !failed && (exams || examsError) && (
+              <WeeklyCheck key={`weekly-${run.id}`} check={weeklyCheck} error={weeklyCheckError} />
+            )}
             {staff && run.status === 'SOLVED' && (exams || examsError) && (
-              <IgnoredWishes key={run.id} wishes={wishes} error={wishesError} />
+              <IgnoredWishes key={`wishes-${run.id}`} wishes={wishes} error={wishesError} />
             )}
           </Stack>
         </Paper>

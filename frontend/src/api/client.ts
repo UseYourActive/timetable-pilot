@@ -11,6 +11,7 @@ export type TimetableStatus = Schemas['TimetableStatus'];
 export type ClassMatches = Schemas['ClassMatches'];
 export type ConstraintViolation = Schemas['ConstraintViolation'];
 export type IgnoredWish = Schemas['IgnoredWish'];
+export type ExamWeeklyCheck = Schemas['ExamWeeklyCheck'];
 export type ConstraintRule = Schemas['ConstraintRule'];
 export type ConstraintLevel = Schemas['ConstraintLevel'];
 export type FilterOptions = Schemas['FilterOptions'];

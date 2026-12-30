@@ -175,6 +175,10 @@ test.describe.serial('an exam session from the file to the visitor', () => {
     const run = await untilSolved('exam schedule', answered, () => schedule(request, id));
     expect(run.publishedAt ?? null, 'a draft is not published').toBeNull();
 
+    // January and February lie after the classes of the term, so there is nothing to compare with (#904).
+    const weekly = page.getByRole('region', { name: 'Седмичен разпис' });
+    await expect(weekly).toContainText(/В дните на сесията няма занятия от разписа „.+“, публикуван на |Няма публикуван седмичен разпис\./);
+
     await moveOneExam(page, request, id);
 
     await page.getByRole('button', { name: 'Публикувай' }).click();
@@ -211,6 +215,7 @@ test.describe.serial('an exam session from the file to the visitor', () => {
       // Staff controls: the page is loaded, so they would be there.
       await expect(page.getByRole('button', { name: 'Публикувай' })).toHaveCount(0);
       await expect(page.getByText('Генериране на изпитен график')).toHaveCount(0);
+      await expect(page.getByText('Седмичен разпис', { exact: true })).toHaveCount(0);
       await expectNoSeriousViolations(page);
 
       // Each exam has one line "groups · examiners".
