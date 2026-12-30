@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T14:14:08.649Z",
+  "at": "2026-12-30T14:14:53.773Z",
   "limit": null,
   "tickets": [
     {
@@ -205,13 +205,11 @@
     {
       "issue": 963,
       "title": "Tests of timetable-auth: start Keycloak once per run, not twice",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #965",
-      "also": [
-        "PR #965 is being changed"
-      ],
-      "state": "[\"running\",null,null,965,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-30T14:14:08.649Z"
+      "kind": "pr",
+      "reason": "PR #965 is approved and waits to be merged; no ticket waits for its files",
+      "also": [],
+      "state": "[\"pr\",\"approved\",null,965,null,null,null,null,null]",
+      "since": "2026-12-30T14:14:53.773Z"
     },
     {
       "issue": 964,
