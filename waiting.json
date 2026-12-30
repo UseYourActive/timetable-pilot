@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T03:20:14.394Z",
+  "at": "2026-12-30T03:22:13.829Z",
   "limit": null,
   "tickets": [
     {
@@ -169,11 +169,11 @@
     {
       "issue": 897,
       "title": "Генериране: a field „Започни от“ that continues from the timetable of an older import, with the count of recognised classes",
-      "kind": "pr",
-      "reason": "PR #943 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,943,null,null,null,null,null]",
-      "since": "2026-12-30T03:14:35.624Z"
+      "state": "[\"next\",null,null,943,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T03:22:13.829Z"
     },
     {
       "issue": 903,
