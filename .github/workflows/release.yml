@@ -58,13 +58,9 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21' }
-      # Restore only: `package` without `verify` leaves out the plugins of spotless, PIT and surefire, and an entry saved
-      # under the key of ci.yml would make every later job on main download them (tools/github/workflows.test.mjs).
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository
-          key: setup-java-${{ runner.os }}-x64-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: setup-java-${{ runner.os }}-x64-maven-
+      # No Maven cache on purpose (#977): an entry of ci.yml may hold files from the repositories that dependencies
+      # declare, because only the build below ignores those, and they could get into a signed image. Saving one is wrong
+      # too: `package` without `verify` leaves out plugins that later jobs on main need (tools/github/workflows.test.mjs).
       # Asks Maven Central only (#856): POMs of dependencies declare other repositories, which we never chose, and a file
       # from one of them could end up in a signed image (docs/decisions/0019-harden-runner.md).
       - run: ./mvnw -B -ntp --ignore-transitive-repositories -pl timetable-api,timetable-render,timetable-requests,timetable-app,timetable-export,timetable-auth package -DskipTests

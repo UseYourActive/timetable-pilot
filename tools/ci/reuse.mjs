@@ -53,7 +53,7 @@ export const SERVER_INSTALL = {
   workflow: '.github/workflows/server-install.yml',
   notRead: [
     /^(docs|thesis|site|agents|\.agent|scripts)\//, /^[^/]+\.md$/, /^LICENSE$/, /^\.gitignore$/, /^\.env\.example$/,
-    /^\.github\/(?!scripts\/)/, /^tools\/(?!ci\/(paths|reuse)\.mjs$)/,
+    /^\.github\/(?!scripts\/)/, /^tools\/(?!ci\/((paths|reuse)\.mjs|maven-plugins\.sh)$)/,
   ],
 };
 

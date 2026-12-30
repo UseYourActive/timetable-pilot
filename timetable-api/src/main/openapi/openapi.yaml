@@ -1520,6 +1520,41 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /api/exam-schedules/{examScheduleId}/export:
+    get:
+      tags: [exams]
+      operationId: exportExamHtml
+      summary: HTML export of an exam schedule in the official layout (F12)
+      description: >-
+        Public when published; otherwise staff or admin only. Rendered on request, so it always shows
+        the current places: a small table per group (full-time) or per specialty and course
+        (part-time), and one table for the exams without groups. Exams without a slot or room are
+        listed at the end. When no exam matches the filters the document says so.
+      parameters:
+        - $ref: '#/components/parameters/ExamScheduleId'
+        - name: group
+          in: query
+          description: >-
+            One group, written exactly as in ScheduledExam.groups; a resit without groups counts for
+            the groups of its regular exam. Blank means every group.
+          schema:
+            type: string
+        - name: teacher
+          in: query
+          description: One examiner, written exactly as in ScheduledExam.examiners. Blank means everybody.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A standalone HTML document
+          content:
+            text/html:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/exam-schedules/{examScheduleId}/calendars:
     get:
       tags: [exams]

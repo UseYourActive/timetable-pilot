@@ -28,6 +28,7 @@ import bg.tuvarna.timetable.commons.boundary.ExamMappers;
 import bg.tuvarna.timetable.commons.boundary.ProblemMappers;
 import bg.tuvarna.timetable.commons.boundary.Roles;
 import bg.tuvarna.timetable.commons.boundary.SuccessStatus;
+import bg.tuvarna.timetable.exams.control.ExamDocuments;
 import bg.tuvarna.timetable.exams.control.ExamPlacements;
 import bg.tuvarna.timetable.exams.control.ExamProposals;
 import bg.tuvarna.timetable.exams.control.ExamScheduleService;
@@ -45,6 +46,7 @@ import bg.tuvarna.timetable.export.control.ExamCalendarFileStore;
 import bg.tuvarna.timetable.export.entity.ExamCalendarFile;
 import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.Room;
+import bg.tuvarna.timetable.render.control.ExamHtmlRenderer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
@@ -195,6 +197,20 @@ public class ExamSchedulesResource implements ExamsApi {
   public List<CalendarLink> listExamCalendars(UUID examScheduleId) {
     visible(examScheduleId);
     return calendarFiles.list(examScheduleId).stream().map(ExamSchedulesResource::link).toList();
+  }
+
+  @Override
+  @PermitAll
+  public String exportExamHtml(
+      UUID examScheduleId, @Nullable String group, @Nullable String teacher) {
+    ExamRun run = visible(examScheduleId);
+    ExamSessionInfo session =
+        Objects.requireNonNull(schedules.sessionsOf(List.of(run)).get(run.sessionId()));
+    return schedules
+        .schedule(examScheduleId)
+        .map(schedule ->
+            ExamHtmlRenderer.render(ExamDocuments.of(schedule, session, group, teacher)))
+        .orElseThrow(() -> notFound(examScheduleId));
   }
 
   @Override

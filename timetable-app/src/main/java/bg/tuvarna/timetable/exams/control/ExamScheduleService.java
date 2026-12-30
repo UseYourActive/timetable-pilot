@@ -16,6 +16,7 @@ import bg.tuvarna.timetable.exams.entity.ExamSessionInfo;
 import bg.tuvarna.timetable.exams.entity.ExamViolation;
 import bg.tuvarna.timetable.exams.entity.IgnoredPreference;
 import bg.tuvarna.timetable.exams.entity.RunNotSolvedException;
+import bg.tuvarna.timetable.exams.entity.Semester;
 import bg.tuvarna.timetable.exams.entity.WeeklyCheck;
 import bg.tuvarna.timetable.planning.control.PlanningMetrics;
 import bg.tuvarna.timetable.planning.control.RoomCatalog;
@@ -176,7 +177,16 @@ public class ExamScheduleService {
   private static ExamSessionInfo info(
       UUID id, String name, OffsetDateTime importedAt, int exams, ExamSessionInput.Session s) {
     return new ExamSessionInfo(
-        id, name, importedAt, s.kind(), s.studyForm(), s.firstDay(), s.lastDay(), exams);
+        id,
+        name,
+        importedAt,
+        s.kind(),
+        s.studyForm(),
+        s.firstDay(),
+        s.lastDay(),
+        exams,
+        s.academicYear(),
+        Semester.byName(s.semester()).orElse(null));
   }
 
   /**
