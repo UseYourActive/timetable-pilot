@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T18:59:15.760Z",
+  "at": "2026-12-30T19:00:00.498Z",
   "limit": null,
   "tickets": [
     {
@@ -147,22 +147,13 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 951,
-      "title": "Start an exam run from a solved schedule: fromExamScheduleId in POST /api/exam-schedules, with the number of moved exams",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-30T18:59:15.760Z"
-    },
-    {
       "issue": 952,
       "title": "Изпити: the field „Започни от“ and the line „Преместени изпити“",
-      "kind": "waits-for",
-      "reason": "waits for ticket #951",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"waits-for\",null,null,null,null,[951],null,null,null]",
-      "since": "2026-12-30T11:41:23.794Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2026-12-30T19:00:00.498Z"
     }
   ]
 }
