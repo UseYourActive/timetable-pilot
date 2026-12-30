@@ -4,7 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
  * Browser tests with real data, `npm run e2e`: the public search at phone and desktop width (#252), an exam session
  * from its file to the visitor (#270), which runs once and chooses its widths itself, editing a timetable by hand
  * (#295), a task for desktop width only, a class that is not held on one date (#889), which chooses its widths itself,
- * and a class that moved with a corrected timetable, on a phone (#895). They need the workspace server and the client
+ * a class that moved with a corrected timetable, on a phone (#895), and the commitments of a teacher, which staff read
+ * and lift on a phone (#900). They need the workspace server and the client
  * dev server (`node tools/workspace/setup.mjs --frontend`); E2E_BASE_URL points them at another client, for example
  * the running containers. global-setup.ts makes sure a timetable is published.
  * PLAYWRIGHT_CHROMIUM=/usr/bin/chromium uses a browser of the system, as in playwright.config.ts.
@@ -48,6 +49,11 @@ export default defineConfig({
       name: 'editing',
       testMatch: 'editing.spec.ts',
       use: { viewport: { width: 1400, height: 900 }, actionTimeout: 15_000 },
+    },
+    {
+      name: 'teacher-commitments',
+      testMatch: 'teacher-commitments-server.spec.ts',
+      use: { viewport: { width: 390, height: 844 }, actionTimeout: 15_000 },
     },
     {
       // Publishes a timetable, and leaves one published for the others.

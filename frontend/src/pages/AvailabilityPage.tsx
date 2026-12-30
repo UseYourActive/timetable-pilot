@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, unwrap, type AvailabilitySlot, type TeacherAvailability, type TimeGrid } from '../api/client';
 import { AvailabilityGrid } from '../components/AvailabilityGrid';
 import { CardProgress } from '../components/CardProgress';
+import { TeacherCommitments } from '../components/TeacherCommitments';
 import { UnsavedDialog } from '../components/UnsavedDialog';
-import { withRequestNumber } from '../lib/errors';
+import { failure } from '../lib/errors';
 
 /** Asks the user about unsaved changes and calls `go` once they are saved or given up; never when the user stays. */
 export type AskFirst = (go: () => void) => void;
@@ -15,17 +16,11 @@ function sameSlots(a: AvailabilitySlot[], b: AvailabilitySlot[]): boolean {
   return a.length === b.length && b.every((s) => entries.has(`${s.day}/${s.hour}/${s.kind}`));
 }
 
-/** A Bulgarian message for a failed request; a Bulgarian reason of the server is added, any other text is not (D8.2). */
-export function failure(action: string, e: unknown): string {
-  const detail = e instanceof Error ? e.message : String(e);
-  const reason = /[а-я]/i.test(detail) ? detail : 'Сървърът не отговаря или върна грешка; опитайте отново.';
-  return withRequestNumber(`${action} ${reason}`, e);
-}
-
 /**
  * When teachers cannot teach (a hard rule, with their imported commitments) and when they would
- * rather not or would like to (a soft rule), entered by staff per teacher (F6). While hours are
- * unsaved, `onUnsaved` holds the question to ask before the page is left; otherwise it gets undefined.
+ * rather not or would like to (a soft rule), entered by staff per teacher (F6). The commitments of the
+ * perfokarta stand above the week and are decided apart from it. While hours are unsaved, `onUnsaved`
+ * holds the question to ask before the page is left; otherwise it gets undefined.
  */
 export function AvailabilityPage({
   grid,
@@ -162,6 +157,7 @@ export function AvailabilityPage({
             renderInput={(params) => <TextField {...params} label="Преподавател" />}
           />
         )}
+        {state === 'ready' && teachers.length > 0 && <TeacherCommitments teacher={teacher} />}
         {teacher && (
           <>
             <Typography variant="body2">

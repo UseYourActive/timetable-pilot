@@ -99,6 +99,8 @@ export async function exportHtml(timetableId: string, query: SheetQuery): Promis
 
 export type TeacherAvailability = Schemas['TeacherAvailability'];
 export type AvailabilitySlot = Schemas['AvailabilitySlot'];
+export type TeacherWeeklyCommitments = Schemas['TeacherWeeklyCommitments'];
+export type WeeklyCommitment = Schemas['WeeklyCommitment'];
 
 export type ExamProposal = Schemas['ExamProposal'];
 export type ExamPlaces = Schemas['ExamPlaces'];

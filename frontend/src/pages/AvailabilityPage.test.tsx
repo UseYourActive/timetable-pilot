@@ -2,12 +2,20 @@ import { ThemeProvider } from '@mui/material';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
+import { failure } from '../lib/errors';
 import { DEFAULT_GRID } from '../lib/format';
 import { theme } from '../theme';
-import { AvailabilityPage, failure } from './AvailabilityPage';
+import { AvailabilityPage } from './AvailabilityPage';
 
 function answer(data: unknown) {
   return Promise.resolve({ data, error: undefined, response: new Response() }) as never;
+}
+
+/** Answers the teachers with `teachers`, one call after the other, and their commitments with `commitments`. */
+function mockGet(teachers: () => unknown, commitments: () => unknown = () => answer([])) {
+  return vi
+    .spyOn(api, 'GET')
+    .mockImplementation(((path: string) => (path === '/api/teacher-commitments' ? commitments() : teachers())) as never);
 }
 
 describe('AvailabilityPage', () => {
@@ -15,7 +23,7 @@ describe('AvailabilityPage', () => {
 
   it('loads a teacher, paints an hour and saves the week', async () => {
     const entered = { teacher: 'ДОЦ А', slots: [{ day: 'MONDAY', hour: 1, kind: 'UNWANTED' }] };
-    vi.spyOn(api, 'GET').mockReturnValue(answer([entered, { teacher: 'ГЛ АС Б', slots: [] }]));
+    mockGet(() => answer([entered, { teacher: 'ГЛ АС Б', slots: [] }]));
     const put = vi
       .spyOn(api, 'PUT')
       .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)));
@@ -42,7 +50,7 @@ describe('AvailabilityPage', () => {
   });
 
   it('keeps its own text for a teacher who is not in the list', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    mockGet(() => answer([{ teacher: 'ДОЦ А', slots: [] }]));
     render(
       <ThemeProvider theme={theme}>
         <AvailabilityPage grid={DEFAULT_GRID} />
@@ -56,7 +64,7 @@ describe('AvailabilityPage', () => {
   });
 
   it('shows a progress indicator while the teachers load', () => {
-    vi.spyOn(api, 'GET').mockReturnValue(new Promise(() => undefined));
+    mockGet(() => new Promise(() => undefined));
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
 
     expect(screen.getByRole('progressbar', { name: 'Зареждане на преподавателите' })).toBeInTheDocument();
@@ -64,7 +72,7 @@ describe('AvailabilityPage', () => {
   });
 
   it('points to the import when there are no teachers', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer([]));
+    mockGet(() => answer([]));
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
 
     expect(await screen.findByText(/Още няма преподаватели.*„Импорт“/)).toBeInTheDocument();
@@ -72,24 +80,27 @@ describe('AvailabilityPage', () => {
   });
 
   it('says in Bulgarian that loading failed and loads again on request', async () => {
-    const get = vi
-      .spyOn(api, 'GET')
+    const teachers = vi
+      .fn()
       .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')))
       .mockReturnValueOnce(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    mockGet(teachers);
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
 
     expect(await screen.findByText(/Преподавателите не могат да се заредят/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Опитай отново' }));
 
     expect(await screen.findByLabelText('Преподавател')).toBeInTheDocument();
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(teachers).toHaveBeenCalledTimes(2);
   });
 
   it('shows the progress indicator instead of the error while the teachers are loaded again', async () => {
     let resolve: (v: unknown) => void = () => undefined;
-    vi.spyOn(api, 'GET')
+    const teachers = vi
+      .fn()
       .mockReturnValueOnce(Promise.reject(new TypeError('Failed to fetch')))
       .mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    mockGet(teachers);
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Опитай отново' }));
     expect(screen.getByRole('progressbar', { name: 'Зареждане на преподавателите' })).toBeInTheDocument();
@@ -100,7 +111,7 @@ describe('AvailabilityPage', () => {
   });
 
   it('says in Bulgarian that saving failed', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    mockGet(() => answer([{ teacher: 'ДОЦ А', slots: [] }]));
     vi.spyOn(api, 'PUT').mockReturnValue(
       Promise.resolve({ data: undefined, error: {}, response: new Response(null, { status: 500 }) }) as never,
     );
@@ -117,7 +128,7 @@ describe('AvailabilityPage', () => {
   });
 
   it('shows the request number of a failed save (#383)', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    mockGet(() => answer([{ teacher: 'ДОЦ А', slots: [] }]));
     vi.spyOn(api, 'PUT').mockResolvedValue({
       error: { title: 'Internal Server Error', status: 500 },
       response: new Response(null, { status: 500, headers: { 'X-Request-Id': '3f2b8c1e-0000-4000-8000-000000000001' } }),
@@ -143,7 +154,7 @@ describe('AvailabilityPage', () => {
   });
 
   it('shows a spinner in Запази and saves once while the answer is on its way', async () => {
-    vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots: [] }]));
+    mockGet(() => answer([{ teacher: 'ДОЦ А', slots: [] }]));
     const put = vi.spyOn(api, 'PUT').mockReturnValue(new Promise(() => undefined) as never);
     render(<AvailabilityPage grid={DEFAULT_GRID} />);
     fireEvent.mouseDown(await screen.findByLabelText('Преподавател'));
@@ -178,7 +189,7 @@ describe('AvailabilityPage', () => {
         { day: 'MONDAY', hour: 1, kind: 'UNWANTED' },
         { day: 'FRIDAY', hour: 2, kind: 'PREFERRED' },
       ];
-      vi.spyOn(api, 'GET').mockReturnValue(answer([{ teacher: 'ДОЦ А', slots }, { teacher: 'ГЛ АС Б', slots: [] }]));
+      mockGet(() => answer([{ teacher: 'ДОЦ А', slots }, { teacher: 'ГЛ АС Б', slots: [] }]));
       const put = vi
         .spyOn(api, 'PUT')
         .mockImplementation(((_: string, init: { body: unknown }) => answer(init.body)));
@@ -290,6 +301,64 @@ describe('AvailabilityPage', () => {
       // An effect takes the question back, which may run after the text is in the page.
       await waitFor(() => expect(removed).toHaveBeenCalledWith('beforeunload', expect.any(Function)));
       expect(close()).toBe(true);
+    });
+  });
+
+  describe('with the commitments of the perfokarta (#900)', () => {
+    const FREE = 'вторник, 3. час: свободно';
+    const PAINTED = 'вторник, 3. час: Невъзможно';
+    const SWITCH = 'Не е заетост: петък, 08:00–12:00';
+    const COMMITMENT = {
+      day: 'FRIDAY', from: '08:00', to: '12:00', kind: 'ДРУГА ЗАЕТОСТ', notes: ['Само следобед.'], liftable: true, lifted: false,
+    };
+
+    async function open(commitments: () => unknown) {
+      mockGet(() => answer([{ teacher: 'ДОЦ А', slots: [] }]), commitments);
+      const put = vi
+        .spyOn(api, 'PUT')
+        .mockImplementation(((path: string, init: { body: { lifted?: boolean } }) =>
+          answer(path === '/api/teacher-commitments' ? { ...COMMITMENT, lifted: init.body.lifted } : init.body)));
+      render(<AvailabilityPage grid={DEFAULT_GRID} />);
+      fireEvent.mouseDown(await screen.findByLabelText('Преподавател'));
+      fireEvent.click(await within(await screen.findByRole('listbox')).findByText('ДОЦ А'));
+      return put;
+    }
+
+    it('keeps the list and the unsaved hours apart', async () => {
+      const put = await open(() => answer([{ teacher: 'ДОЦ А', commitments: [COMMITMENT] }]));
+      const control = await screen.findByRole('switch', { name: SWITCH });
+
+      fireEvent.click(control);
+      await waitFor(() => expect(control).toBeEnabled());
+      expect(control).toBeChecked();
+      expect(screen.queryByText('Има незаписани промени')).not.toBeInTheDocument();
+
+      fireEvent.mouseDown(screen.getByRole('gridcell', { name: FREE }));
+      fireEvent.click(control);
+      await waitFor(() => expect(control).toBeEnabled());
+      expect(control).not.toBeChecked();
+      expect(screen.getByRole('gridcell', { name: PAINTED })).toBeInTheDocument();
+      expect(screen.getByText('Има незаписани промени')).toBeInTheDocument();
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(put).toHaveBeenNthCalledWith(1, '/api/teacher-commitments', expect.anything());
+      expect(put).toHaveBeenNthCalledWith(2, '/api/teacher-commitments', expect.anything());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+      expect(await screen.findByText('Записано.')).toBeInTheDocument();
+      expect(put).toHaveBeenCalledTimes(3);
+      expect(put).toHaveBeenLastCalledWith('/api/teacher-availability', {
+        body: { teacher: 'ДОЦ А', slots: [{ day: 'TUESDAY', hour: 3, kind: 'UNAVAILABLE' }] },
+      });
+    });
+
+    it('lets staff paint and save while the commitments cannot be loaded', async () => {
+      const put = await open(() => Promise.reject(new TypeError('Failed to fetch')));
+      expect(await screen.findByText(/Заетостите от перфокартата не могат да се заредят/)).toBeInTheDocument();
+
+      fireEvent.mouseDown(screen.getByRole('gridcell', { name: FREE }));
+      fireEvent.click(screen.getByRole('button', { name: 'Запази' }));
+      expect(await screen.findByText('Записано.')).toBeInTheDocument();
+      expect(put).toHaveBeenCalledTimes(1);
     });
   });
 });
