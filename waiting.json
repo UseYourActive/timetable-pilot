@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-30T06:05:23.676Z",
+  "at": "2026-12-30T06:13:23.603Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 904,
       "title": "Изпити: say which weekly timetable a schedule was planned around and which examiners were not checked",
-      "kind": "pr",
-      "reason": "PR #945 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,945,null,null,null,null,null]",
-      "since": "2026-12-30T06:05:23.676Z"
+      "state": "[\"next\",null,null,945,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2026-12-30T06:13:23.603Z"
     }
   ]
 }
