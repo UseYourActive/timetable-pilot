@@ -85,10 +85,10 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 | FR2 | Which faculty does each specialty belong to? The perfokarta names a faculty only for a teacher (see D2), so a rule per faculty cannot be applied yet | not known; exceptions are listed by specialty | УМО, faculty offices | |
 | FR3 | Which rule holds when students of two faculties share a class, or a teacher teaches in two? | not decided; with one set of rules the question does not come up | УМО | |
 
-## Buildings (R19)
+## Buildings (R19, withdrawn)
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
-| B1 | Which buildings (НУК, Е, М, ТВ, УПБ) are too far apart for the 15-minute break between two classes, and which are so close that a change does not matter? | every change of building counts the same (R19, `building-change`, #885) | УМО | |
+| B1 | Which buildings (НУК, Е, М, ТВ, УПБ) are too far apart for the 15-minute break between two classes, and which are so close that a change does not matter? | no rule looks at buildings | УМО | Closed on 2026-12-31: the author withdrew R19, because the rule makes no sense for the university (#1003), so the distances are not needed |
 
 ## Daily hours of teachers (R20)
 | # | Question | Used until answered | Who may know | Answer |

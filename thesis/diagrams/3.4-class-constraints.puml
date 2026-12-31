@@ -47,7 +47,7 @@ ExamConstraintProvider o-- "0..*\nconstraints" PlanningConstraint
 PlanningConstraint .left.> Rule : <<use>>
 ExamConstraint ..> ExamRule : <<use>>
 note right of ExamRule
-  Общо 26 седмични
+  Общо 25 седмични
   и 16 изпитни правила
 end note
 @enduml
