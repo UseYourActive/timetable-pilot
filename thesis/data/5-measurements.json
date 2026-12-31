@@ -24,19 +24,19 @@
     }
   },
   "sample60": {
-    "source": "docs/quality/Q001-solver-quality.md, section 'Long days of teachers (R20)' (#996, 2026-12-31), weight 5",
+    "source": "docs/quality/Q001-solver-quality.md, section 'Without the rule about buildings (R19 withdrawn)' (#1003, 2026-12-31), after",
     "command": "SampleSolveRun 60 with -Dseed=<n>",
-    "machine": "Intel Xeon 6975P-C, 2 physical cores with 2 threads each, Linux 7.0.0-1021-aws, Java 21.0.13.1; one seed after the other, each on its own physical core (taskset) next to the same seed without the rule",
+    "machine": "AMD EPYC 7763, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13.1; one seed after the other, each on its own physical core (taskset) next to the same seed of the version before #1003",
     "limitSeconds": 60,
     "classes": 251,
     "runs": [
-      { "seed": 0, "hard": 0, "soft": -515, "unplaced": 0 },
-      { "seed": 1, "hard": 0, "soft": -478, "unplaced": 0 },
-      { "seed": 2, "hard": 0, "soft": -497, "unplaced": 0 }
+      { "seed": 0, "hard": 0, "soft": -444, "unplaced": 0 },
+      { "seed": 1, "hard": 0, "soft": -380, "unplaced": 0 },
+      { "seed": 2, "hard": 0, "soft": -405, "unplaced": 0 }
     ]
   },
   "official": {
-    "source": "docs/quality/Q001-solver-quality.md, section 'Long days of teachers (R20)' (#996, 2026-12-31), weight 5, seed 0; R13 with the count per week (#528), R17, R18, R19 and R20, so soft and gapHours are not comparable with the block university",
+    "source": "docs/quality/Q001-solver-quality.md, section 'Without the rule about buildings (R19 withdrawn)' (#1003, 2026-12-31), seed 0; R13 with the count per week (#528), R17, R18 and R20, so soft and gapHours are not comparable with the block university",
     "command": "cd timetable-app; java -Dseed=0 -cp \"target/test-classes:target/classes:target/quarkus-app/lib/main/*\" bg.tuvarna.timetable.planning.control.OfficialScoreRun 300",
     "rules": [
       { "rule": "class-start", "spec": "R1", "level": "hard", "official": 83, "generated": 0 },
@@ -46,17 +46,16 @@
       { "rule": "teacher-conflict", "spec": "R10", "level": "hard", "official": 871, "generated": 0 },
       { "rule": "student-group-conflict", "spec": "R10", "level": "hard", "official": 19, "generated": 0 },
       { "rule": "room-type", "spec": "R12", "level": "hard", "official": 290, "generated": 0 },
-      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 316, "generated": 46 },
+      { "rule": "lectures-only-day", "spec": "R7", "level": "soft", "official": 316, "generated": 48 },
       { "rule": "sport-last", "spec": "R8", "level": "soft", "official": 0, "generated": 1 },
-      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 148, "generated": 62 },
-      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 204, "generated": 59 },
+      { "rule": "teacher-gaps", "spec": "R13", "level": "soft", "official": 148, "generated": 53 },
+      { "rule": "student-gaps", "spec": "R13", "level": "soft", "official": 204, "generated": 70 },
       { "rule": "single-class-day", "spec": "R17", "level": "soft", "official": 235, "generated": 24 },
-      { "rule": "short-night", "spec": "R18", "level": "soft", "official": 2, "generated": 3 },
-      { "rule": "building-change", "spec": "R19", "level": "soft", "official": 519, "generated": 314 },
+      { "rule": "short-night", "spec": "R18", "level": "soft", "official": 2, "generated": 0 },
       { "rule": "teacher-daily-hours", "spec": "R20", "level": "soft", "official": 1, "generated": 24 }
     ],
-    "totals": { "official": { "hard": -2023, "soft": -9365 }, "generated": { "hard": -17, "soft": -2068 } },
-    "gapHours": { "teacher": { "official": 346, "generated": 130 }, "subgroup": { "official": 422, "generated": 127 } }
+    "totals": { "official": { "hard": -2023, "soft": -8700 }, "generated": { "hard": -17, "soft": -1809 } },
+    "gapHours": { "teacher": { "official": 346, "generated": 109 }, "subgroup": { "official": 422, "generated": 160 } }
   },
   "exams": {
     "source": "docs/quality/Q006-exam-solver-quality.md, Status (OfficialExamSessionRun)",
