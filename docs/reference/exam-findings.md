@@ -48,4 +48,5 @@ The summer sessions and the yearly resit session are not published yet.
 
 ## Not in any source
 
-See the [open questions](../open-questions.md): numbers of students, the exact length, teachers' wishes for exams.
+The sheets do not give the numbers of students, the length of an exam or the teachers' wishes for exams. The author answered the first two on
+2026-12-31: 30 students per group and 2 hours (E1 and E3 in the [open questions](../open-questions.md)). The wishes are still open (E6).

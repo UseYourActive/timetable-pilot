@@ -9,9 +9,9 @@ What is already known comes from the official schedules: see the [exam findings]
 
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
-| E1 | How long is an exam? The sheets show only the start | 2 hours, the shortest time between two starts in one room | teachers, УМО | |
+| E1 | How long is an exam? The sheets show only the start | 2 hours, the shortest time between two starts in one room | teachers, УМО | Author, 2026-12-31: 2 hours. |
 | E2 | Is there an official minimum number of days between two exams of a group? | 4 days for both study forms; almost all published exams keep it | УМО | |
-| E3 | How many students sit an exam? | 30 per group; for resits the teacher's room is taken as large enough | departments | |
+| E3 | How many students sit an exam? | 30 per group; for resits the teacher's room is taken as large enough | departments | Author, 2026-12-31: 30 per group stays. Groups often sit the same discipline on different days, and at resits students of other streams and years may join. |
 | E4 | Full-time resits are published per teacher, one time for all their exams. Should we do the same? | yes | УМО | |
 | E5 | May two different exams share a room at the same hour? It happens 20 times in the official schedule | no, unless staff mark them as one shared sitting | УМО | |
 | E6 | Do teachers send wishes for exam days today, and how? The annotation asks for this feature | staff enter them in the system | teachers, УМО | |
@@ -65,12 +65,12 @@ What is already known comes from the official schedules: see the [exam findings]
 | --- | --- | --- | --- | --- |
 | T1 | Must help from software tools with writing the text be declared, and how? | the way of working is described truthfully; the author decides on the declaration before handing in | supervisor | |
 | T2 | What are the exact six points of the approved assignment? The chapter titles must equal them | the titles of the template | author | Assignment of 2026-10-12, to be handed in by **2027-01-08**. Title: „Проектиране и реализация на система за автоматично съставяне на учебни разписания във висше училище“. Chapters: Увод; Анализ на проблема и избор на технологии; Проектиране на системата; Реализация на системата; Тестове и резултати; Заключение. They equal those of the template. |
-| T3 | Are appendices Б (manual) and В (additional material) wanted? | both are prepared | supervisor | |
-| T4 | Can a draft that is public on GitHub cause trouble in the plagiarism check? | the draft is public like the rest of the repository | supervisor | |
-| T5 | Which standard for the list of sources does the department use? | the examples in the template | supervisor | |
-| T6 | How does УМО make the timetable today: with which tool, how many people, how long does one semester take, how do changes from the departments arrive, and do the departments send УМО the perfokarta? | section 2.1 describes only what the published sources show and marks the place with `[АВТОР: …]` | author, УМО | |
+| T3 | Are appendices Б (manual) and В (additional material) wanted? | both are prepared | supervisor | Author, 2026-12-31: yes, both stay in; the supervisor reviews the document anyway. |
+| T4 | Can a draft that is public on GitHub cause trouble in the plagiarism check? | the draft is public like the rest of the repository | supervisor | Author, 2026-12-31: no. |
+| T5 | Which standard for the list of sources does the department use? | the examples in the template | supervisor | Author, 2026-12-31: as in the template. |
+| T6 | How does УМО make the timetable today: with which tool, how many people, how long does one semester take, how do changes from the departments arrive, and do the departments send УМО the perfokarta? | section 2.1 describes what the published sources show and, as told by the author, that the work is done by hand; the open part is marked with `[АВТОР: …]` | author, УМО | Author, 2026-12-31: everything is done by hand, which is why the system is built. Still open: how many people, how long, how changes arrive, and whether УМО works from the perfokarta. |
 | T7 | Which article and paragraphs of the rules of the university say how exam schedules are made, and at which address is the document published? | section 2.1 cites them; see the [exam findings](reference/exam-findings.md) | author | Found on 2026-12-29: чл. 11, ал. 3 (five sessions) and ал. 5 (УМО makes the schedule, the vice-rector approves it); the address is in `thesis/sources.md`. |
-| T8 | How many staff members will use the system at the same time? | a small number (НФИ-03 in section 3.1), marked with `[АВТОР: …]` | author, УМО | |
+| T8 | How many staff members will use the system at the same time? | a small number (section 3.1, the paragraphs after the table of non-functional requirements) | author, УМО | Author, 2026-12-31: a small number. |
 | T9 | Which design decision was the hardest and why, and what would the author do differently today? | the place in section 3.3 is marked with `[АВТОР: …]` | author | |
 | T10 | How long may the presentation at the defence take, and is the demonstration part of that time? | 10 minutes with a demonstration of 2 minutes inside (`thesis/presentation`) | supervisor | |
 
@@ -88,7 +88,7 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 ## Buildings (R19)
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
-| B1 | Which buildings (НУК, Е, М, ТВ, УПБ) are too far apart for the 15-minute break between two classes, and which are so close that a change does not matter? | every change of building counts the same (R19, `building-change`, #885) | УМО | |
+| B1 | Which buildings (НУК, Е, М, ТВ, УПБ) are too far apart for the 15-minute break between two classes, and which are so close that a change does not matter? | every change of building counts the same (R19, `building-change`, #885) | УМО | Author, 2026-12-31: the rule makes no sense for the university and is to be removed. |
 
 ## Daily hours of teachers (R20)
 | # | Question | Used until answered | Who may know | Answer |
