@@ -84,6 +84,15 @@ export function requiredReviews(files) {
 }
 
 /**
+ * The missing reviews that may start now. The thesis reviewer goes first and alone: it rejected about half of the
+ * versions it saw, and each correction is a new commit, for which all the other reviews had to be repeated.
+ */
+export function reviewsNow(needed, reviews) {
+  const missing = needed.filter((role) => reviews[role] !== 'success');
+  return missing.includes('thesis-reviewer') ? ['thesis-reviewer'] : missing;
+}
+
+/**
  * Files whose change can be seen in the client: components and pages, styles, the theme, the HTML page and its
  * assets. Tests, the generated client and plain logic (`*.ts`) cannot be seen, so they need no design review.
  */
@@ -202,7 +211,7 @@ function decidePr(pr, issue, mine) {
   }
   if (needed.some((role) => pr.reviews[role] === 'failure')) return rework(builder, 'changes-requested');
   if (!approved) {
-    const missing = needed.filter((role) => pr.reviews[role] !== 'success' && !mine.some((r) => r.role === role));
+    const missing = reviewsNow(needed, pr.reviews).filter((role) => !mine.some((r) => r.role === role));
     return { actions: missing.map((role) => run(role, 'review-needed')) };
   }
   return { actions: [], approved: true };

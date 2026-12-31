@@ -51,6 +51,19 @@ test('while a PR waits for its checks, a new ticket starts, but not without end'
   assert.equal(decide(state({ issues: [issue(8)], prs: [waiting(1), waiting(2), waiting(3)] })), null);
 });
 
+test('the thesis reviewer goes first, the other reviews start after its approval and stay required', () => {
+  const issues = [issue(7, ['agent:working', 'role:frontend-developer'])];
+  const files = ['frontend/src/App.tsx', 'thesis/chapters/4.4-user-interface.md'];
+  const others = ['code-reviewer', 'ui-tester', 'designer'];
+  const next = (reviews, running = []) => decideAll(state({ issues, running, slots: 10, prs: [pr({ files, reviews })] })).map((a) => a.role ?? a.type);
+  assert.deepEqual(next({}), ['thesis-reviewer']);
+  assert.deepEqual(next({}, [{ role: 'thesis-reviewer', issue: 7, pr: 50 }]), [], 'the others wait while it reads');
+  assert.deepEqual(next({ 'thesis-reviewer': 'failure' }), ['frontend-developer'], 'a rejection goes to the builder at once');
+  assert.deepEqual(next({ 'thesis-reviewer': 'success' }), others);
+  assert.deepEqual(next({ 'thesis-reviewer': 'success', 'code-reviewer': 'success', designer: 'success' }), ['ui-tester'], 'none is left out');
+  assert.deepEqual(next({ 'code-reviewer': 'success', 'ui-tester': 'success', designer: 'success' }), ['thesis-reviewer']);
+});
+
 test('the first failed job starts the repair, while others are still running', () => {
   const run = (name, conclusion) => ({ id: 1, name, status: conclusion ? 'completed' : 'in_progress', conclusion });
   const guard = [{ context: 'gate-guard', state: 'success' }];
