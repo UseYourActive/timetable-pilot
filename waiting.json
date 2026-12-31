@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T13:37:21.313Z",
+  "at": "2026-12-31T13:41:20.438Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 999,
       "title": "Benchmark: give the job 15 minutes and each seed 120 s, so that a slow runner does not cancel the comparison",
-      "kind": "next",
-      "reason": "next: debugger starts to continue",
+      "kind": "pr",
+      "reason": "PR #1000 waits for its checks",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
-      "since": "2026-12-31T13:36:31.776Z"
+      "state": "[\"pr\",\"checks\",null,1000,null,null,null,null,null]",
+      "since": "2026-12-31T13:41:20.438Z"
     }
   ]
 }
