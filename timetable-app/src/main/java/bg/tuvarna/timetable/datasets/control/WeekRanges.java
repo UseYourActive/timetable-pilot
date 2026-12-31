@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class WeekRanges {
 
-  private static final Pattern RANGE = Pattern.compile("(\\d+)\\s*-\\s*(\\d+)|(\\d+)");
+  private static final Pattern RANGE = Pattern.compile("(\\d+)(?:\\s*-\\s*(\\d+))?");
 
   private WeekRanges() {}
 
@@ -27,7 +27,7 @@ public final class WeekRanges {
     boolean any = false;
     Matcher matcher = RANGE.matcher(lower);
     while (matcher.find()) {
-      int from = Integer.parseInt(matcher.group(matcher.group(1) != null ? 1 : 3));
+      int from = Integer.parseInt(matcher.group(1));
       int to = matcher.group(2) != null ? Integer.parseInt(matcher.group(2)) : from;
       if (from < 1 || to > WeekSet.MAX_WEEK || from > to) {
         return Optional.empty();

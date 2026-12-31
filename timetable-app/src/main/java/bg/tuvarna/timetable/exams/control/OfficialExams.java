@@ -226,7 +226,8 @@ public final class OfficialExams {
 
   /** The examiners of a published row: "ас. А и гл.ас. Б" or "А, Б" are two. */
   static List<String> examiners(String teacher) {
-    return Arrays.stream(teacher.split(",|\\s+и\\s+"))
+    // One space on each side is enough: strip() removes the others, and "\\s+" would be quadratic.
+    return Arrays.stream(teacher.split(",|\\sи\\s"))
         .map(String::strip)
         .filter(name -> !name.isEmpty())
         .distinct()
