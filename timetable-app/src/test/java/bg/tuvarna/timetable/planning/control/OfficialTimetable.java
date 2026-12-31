@@ -190,6 +190,7 @@ public final class OfficialTimetable {
             lessons,
             problem.getConstraintWeightOverrides());
     timetable.setDailyHoursLimits(problem.dailyHours());
+    timetable.setTeacherHoursLimit(problem.teacherHours());
     timetable.setPartTimePeriods(problem.getPartTimePeriods());
     return new Result(timetable, new Counts(placed, noOfficial, badSlot, noRoom, lengthDiffers));
   }

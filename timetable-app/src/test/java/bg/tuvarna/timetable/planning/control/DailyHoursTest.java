@@ -9,6 +9,8 @@ import bg.tuvarna.timetable.datasets.entity.ImportSettings;
 import bg.tuvarna.timetable.datasets.entity.SpecialtyInfo;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.TeacherHoursLimit;
+import io.smallrye.config.WithDefault;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -65,6 +67,10 @@ class DailyHoursTest {
 
   /** Configuration with the given entries. */
   private static DailyHours.Config config(String... entries) {
+    return config(8, entries);
+  }
+
+  private static DailyHours.Config config(int teacherLimit, String... entries) {
     return new DailyHours.Config() {
       @Override
       public int defaultLimit() {
@@ -74,6 +80,11 @@ class DailyHoursTest {
       @Override
       public Optional<List<String>> limits() {
         return Optional.of(List.of(entries));
+      }
+
+      @Override
+      public int teacherLimit() {
+        return teacherLimit;
       }
     };
   }
@@ -142,6 +153,34 @@ class DailyHoursTest {
     DailyHours hours = new DailyHours(config("Изкуствен интелект;1;7"), IMPORT);
     assertThat(hours.limits().hoursFor(group("Изкуствен интелект", 1, "BULGARIAN"))).isEqualTo(7);
     assertThat(hours.limits().defaultHours()).isEqualTo(6);
+  }
+
+  @Test
+  void the_limit_of_the_teachers_is_the_configured_one() {
+    assertThat(new DailyHours(config(6), IMPORT).teacherLimit())
+        .isEqualTo(new TeacherHoursLimit(6));
+  }
+
+  @Test
+  void the_limit_of_the_teachers_is_eight_by_default() throws Exception {
+    assertThat(TeacherHoursLimit.DEFAULT.hours()).isEqualTo(8);
+    assertThat(DailyHours.of(DailyHoursLimits.DEFAULT).teacherLimit().hours()).isEqualTo(8);
+    assertThat(
+            DailyHours.Config.class
+                .getMethod("teacherLimit")
+                .getAnnotation(WithDefault.class)
+                .value())
+        .isEqualTo("8");
+    assertThat(SampleSolveRun.teacherHoursLimit()).isEqualTo(TeacherHoursLimit.DEFAULT);
+  }
+
+  @Test
+  void a_limit_of_the_teachers_below_one_names_the_key_at_startup() {
+    DailyHours.Config zero = config(0);
+    assertThatThrownBy(() -> new DailyHours(zero, IMPORT))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("timetable.daily-hours.teacher-limit must be at least 1: 0");
+    assertThat(new DailyHours(config(1), IMPORT).teacherLimit().hours()).isEqualTo(1);
   }
 
   @Test

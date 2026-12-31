@@ -20,6 +20,7 @@ bg.tuvarna.timetable.planning.control.constraints.TeacherPreference
 bg.tuvarna.timetable.planning.control.constraints.SingleClassDay
 bg.tuvarna.timetable.planning.control.constraints.ShortNight
 bg.tuvarna.timetable.planning.control.constraints.BuildingChange
+bg.tuvarna.timetable.planning.control.constraints.TeacherDailyHours
 bg.tuvarna.timetable.planning.control.constraints.KeepPlacement
 bg.tuvarna.timetable.planning.control.constraints.PartTimeInPeriod
 bg.tuvarna.timetable.planning.control.constraints.PartTimeHoliday

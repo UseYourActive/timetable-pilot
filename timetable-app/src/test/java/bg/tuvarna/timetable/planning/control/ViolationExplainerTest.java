@@ -22,11 +22,13 @@ import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RuleChange;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
+import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.ViolationSummary;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -291,6 +293,60 @@ class ViolationExplainerTest {
                 Rule.LECTURES_ONLY_DAY.id(),
                 new ConstraintWeights.Setting(Rule.Level.OFF, 1)));
     return SOLUTIONS.analyze(timetable(weights, inE().build(), inTv().build())).score();
+  }
+
+  /** Classes of two hours one after the other from 7:15 on. */
+  private static List<Lesson> longDay(Teacher teacher, DayOfWeek day, int classes) {
+    List<Lesson> lessons = new ArrayList<>();
+    for (int i = 0; i < classes; i++) {
+      lessons.add(lesson().teacher(teacher).in(HALL).at(day, 1 + 2 * i).build());
+    }
+    return lessons;
+  }
+
+  @Test
+  void a_long_day_names_teacher_day_hours_and_limit_in_order() {
+    List<Lesson> lessons = new ArrayList<>();
+    lessons.addAll(longDay(T1, DayOfWeek.WEDNESDAY, 5));
+    lessons.addAll(longDay(T1, DayOfWeek.MONDAY, 6));
+    lessons.addAll(longDay(T1, DayOfWeek.TUESDAY, 4));
+    lessons.addAll(longDay(T2, DayOfWeek.FRIDAY, 5));
+
+    ViolationSummary summary =
+        ViolationExplainer.explain(
+                SOLUTIONS.analyze(
+                    timetable(ConstraintWeights.defaults(), lessons.toArray(Lesson[]::new))))
+            .stream()
+            .filter(v -> v.rule() == Rule.TEACHER_DAILY_HOURS)
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(summary.hard()).isFalse();
+    assertThat(summary.matches()).isEqualTo(3);
+    assertThat(summary.score()).isEqualTo("-8soft");
+    assertThat(summary.examples())
+        .containsExactly(
+            // the most expensive day first, then by name and day
+            T1.name() + " – понеделник: 12 ч., граница 8 ч.",
+            T2.name() + " – петък: 10 ч., граница 8 ч.",
+            T1.name() + " – сряда: 10 ч., граница 8 ч.");
+  }
+
+  @Test
+  void long_days_cost_the_weight_and_nothing_when_the_rule_is_off() {
+    assertThat(longDayScore(Rule.Level.SOFT)).isEqualTo(HardSoftScore.ofSoft(-14));
+    assertThat(longDayScore(Rule.Level.OFF)).isEqualTo(HardSoftScore.ZERO);
+  }
+
+  /** The score of a day of 10 hours with only R20, at that level and weight 7. */
+  private static HardSoftScore longDayScore(Rule.Level level) {
+    Map<String, ConstraintWeights.Setting> settings = new HashMap<>();
+    for (Rule rule : Rule.values()) {
+      settings.put(rule.id(), new ConstraintWeights.Setting(Rule.Level.OFF, 1));
+    }
+    settings.put(Rule.TEACHER_DAILY_HOURS.id(), new ConstraintWeights.Setting(level, 7));
+    Lesson[] day = longDay(T1, DayOfWeek.WEDNESDAY, 5).toArray(Lesson[]::new);
+    return SOLUTIONS.analyze(timetable(new ConstraintWeights(settings), day)).score();
   }
 
   private static ConstraintWeights singleClassDay(Rule.Level level) {

@@ -30,6 +30,10 @@ public class Timetable {
   @ProblemFactCollectionProperty
   private List<DailyHoursLimits> dailyHoursLimits = List.of(DailyHoursLimits.DEFAULT);
 
+  /** The daily limit of a teacher (R20): always exactly one entry, 8 hours when nothing is set. */
+  @ProblemFactCollectionProperty
+  private List<TeacherHoursLimit> teacherHoursLimits = List.of(TeacherHoursLimit.DEFAULT);
+
   @PlanningEntityCollectionProperty private List<Lesson> lessons;
 
   private ConstraintWeightOverrides<HardSoftScore> constraintWeightOverrides;
@@ -102,6 +106,19 @@ public class Timetable {
 
   public void setDailyHoursLimits(DailyHoursLimits limits) {
     this.dailyHoursLimits = List.of(limits);
+  }
+
+  public List<TeacherHoursLimit> getTeacherHoursLimits() {
+    return teacherHoursLimits;
+  }
+
+  /** The limit R20 applies (#996). */
+  public TeacherHoursLimit teacherHours() {
+    return teacherHoursLimits.getFirst();
+  }
+
+  public void setTeacherHoursLimit(TeacherHoursLimit limit) {
+    this.teacherHoursLimits = List.of(limit);
   }
 
   public List<Lesson> getLessons() {
