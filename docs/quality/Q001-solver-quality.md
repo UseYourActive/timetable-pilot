@@ -492,6 +492,23 @@ So the weights 10 and 2 were not measured.
 
 **The numbers of teachers are weak.** Of the 470 teachers in the file, 303 are placeholders for subjects nobody is named for („Преподавател …“). Labs and exercises without a name were given to a named teacher of the same subject by the build script (`tools/umo/build_export.py`), up to 36 hours a week. A long day of such a teacher says little about the day of a real person, and zero such days is not the goal.
 
+**Days of the students and changes of building, from a repeat.** The single-class days, short nights and changes of building of the two runs with weight 5 above were not kept, so both seeds were repeated with the same time limit and the same planning code (commit `51b267f8`, no change of `timetable-app/src` since `1d2e330b`), again at the same time on their own physical cores and with the server stopped. The machine was another, slower one: AMD EPYC 9V74, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13.1; there the CPUs 0 and 1 share a core, and 2 and 3 (`taskset -c 0,1` and `-c 2,3`). The numbers below therefore belong together and are not a third and fourth seed of the table above.
+
+| | Seed | Hard | Soft | Single-class days without sport | With sport | Short nights without / with sport | Subgroup pairs with a change | Teacher pairs with a change |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Official | | -2023 | -9365 | 311 of 3127 (9.9 %) | | 4 | 540 of 1304 (41.4 %) | 125 of 592 (21.1 %) |
+| Weight 5, repeat | 0 | -17 | -2121 | 268 of 3012 (8.9 %) | 27 of 3014 (0.9 %) | 3 / 3 | 261 of 1491 (17.5 %) | 111 of 613 (18.1 %) |
+| Weight 5, repeat | 1 | -17 | -2360 | 255 of 2998 (8.5 %) | 29 of 2999 (1.0 %) | 0 / 0 | 246 of 1438 (17.1 %) | 102 of 597 (17.1 %) |
+
+The other values of the same two runs:
+
+| | Seed | Teacher days above 8 hours | Hours too many | Longest day | Gap hours of teachers | Gap hours of subgroups | R7 | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Weight 5, repeat | 0 | 25 of 1359 | 55 | 12 | 139 | 130 | -920 (46) | 0 | 5511 |
+| Weight 5, repeat | 1 | 26 of 1355 | 57 | 12 | 150 | 246 | -960 (48) | 0 | 5869 |
+
+With R20 the single-class days, the short nights and both shares of changes of building stay below the official ones. "Without" was not repeated on this machine, so the choice of the weight rests on the first table.
+
 **The sample** (251 weekly classes, real teachers of one department) still reaches 0 hard after 60 s with every seed, nothing unplaced. `SampleSolveRun 60` with `-Dseed=<n>`, one seed after the other, both versions at the same time on their own physical cores:
 
 | Seed | Without: hard / soft | Without: teacher days above 8 hours | Hours too many | Weight 5: hard / soft | Weight 5: teacher days above 8 hours | Hours too many |
