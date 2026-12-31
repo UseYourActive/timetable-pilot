@@ -1,0 +1,35 @@
+{
+  "role": "innovator",
+  "issue": null,
+  "pr": null,
+  "reason": "scheduled",
+  "mode": "ideas",
+  "runId": 52956236628,
+  "attempt": 1,
+  "key": "plan",
+  "startedAt": "2026-12-31T11:27:12.000Z",
+  "finishedAt": "2026-12-31T11:35:05.995Z",
+  "durationMs": 473995,
+  "turns": 32,
+  "modelMs": 460524,
+  "tokens": {
+    "input": 24,
+    "output": 11985,
+    "cacheRead": 922225,
+    "cacheWrite": 127306,
+    "total": 1061540
+  },
+  "costUsd": 1.4743426999999998,
+  "model": "claude-opus-5-6",
+  "phasesMs": {
+    "preparation": 3000,
+    "reading": 825316,
+    "changing": 48547,
+    "checking": 187118,
+    "handingIn": 13430
+  },
+  "failedCommands": 3,
+  "repeatedCommands": 0,
+  "timelineEstimated": false,
+  "result": "done"
+}
