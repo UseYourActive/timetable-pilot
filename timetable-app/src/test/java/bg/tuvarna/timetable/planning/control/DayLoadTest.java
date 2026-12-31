@@ -105,6 +105,43 @@ class DayLoadTest {
   }
 
   @Test
+  void a_day_without_classes_has_no_occupied_hours() {
+    assertThat(DayLoad.occupiedHours(List.of())).isZero();
+  }
+
+  @Test
+  void occupied_hours_of_eight_nine_and_ten_hours() {
+    var first = lesson().at(MONDAY, 1).build();
+    var second = lesson().at(MONDAY, 3).build();
+    var third = lesson().at(MONDAY, 5).build();
+    var fourth = lesson().at(MONDAY, 7).build();
+    var ninth = lesson().hours(1).at(MONDAY, 9).build();
+    var tenth = lesson().at(MONDAY, 9).build();
+    assertThat(DayLoad.occupiedHours(List.of(first, second, third, fourth))).isEqualTo(8);
+    assertThat(DayLoad.occupiedHours(List.of(first, second, third, fourth, ninth))).isEqualTo(9);
+    assertThat(DayLoad.occupiedHours(List.of(tenth, fourth, third, second, first))).isEqualTo(10);
+  }
+
+  @Test
+  void hours_occupied_twice_count_once() {
+    var longOne = lesson().hours(3).at(MONDAY, 1).build(); // hours 1-3
+    var parallel = lesson().at(MONDAY, 1).build(); // hours 1-2
+    var partly = lesson().at(MONDAY, 3).build(); // hours 3-4
+    assertThat(DayLoad.occupiedHours(List.of(longOne, parallel, partly))).isEqualTo(4);
+    assertThat(DayLoad.peakWeeklyHours(List.of(longOne, parallel, partly))).isEqualTo(7);
+  }
+
+  @Test
+  void occupied_hours_take_the_busiest_week() {
+    var every = lesson().at(MONDAY, 1).build();
+    var odd = lesson().weeks(WeekSet.fullTerm().oddWeeks()).hours(3).at(MONDAY, 8).build();
+    var even = lesson().weeks(WeekSet.fullTerm().evenWeeks()).at(MONDAY, 3).build();
+    var lastWeek = lesson().weeks(WeekSet.range(15, 15)).at(MONDAY, 11).build();
+    assertThat(DayLoad.occupiedHours(List.of(every, odd, even))).isEqualTo(5);
+    assertThat(DayLoad.occupiedHours(List.of(even, every, lastWeek, odd))).isEqualTo(7);
+  }
+
+  @Test
   void lectures_only_week() {
     var lecture = lesson().build();
     var lab = lesson().type(LessonType.LAB).build();

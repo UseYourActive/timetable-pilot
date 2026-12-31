@@ -59,7 +59,8 @@ import org.jspecify.annotations.Nullable;
  * server: on the dates of the period in {@code application.properties} without the public holidays,
  * with the absences of the teachers. The run then also names the teachers with too few free blocks.
  *
- * <p>The line {@code SPEED} (#597) has the score calculations per second of the run.
+ * <p>The line {@code SPEED} (#597) has the score calculations per second of the run, the line
+ * {@code TEACHER DAYS} (#996) the teacher days above 8 academic hours.
  */
 final class SampleSolveRun {
 
@@ -145,6 +146,8 @@ final class SampleSolveRun {
     if (solver instanceof DefaultSolver<Timetable> speed) {
       System.out.println("SPEED " + speed.getScoreCalculationSpeed() + " score calculations/s");
     }
+    System.out.println(
+        "TEACHER DAYS above " + TeacherDays.LIMIT + " hours: " + TeacherDays.of(solved));
     ViolationExplainer.explain(
             SolutionManager.<Timetable, HardSoftScore>create(factory).analyze(solved))
         .forEach(v ->
