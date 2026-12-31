@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T13:36:31.776Z",
+  "at": "2026-12-31T13:37:21.313Z",
   "limit": null,
   "tickets": [
     {
@@ -147,19 +147,10 @@
       "since": "2026-12-29T21:46:17.145Z"
     },
     {
-      "issue": 996,
-      "title": "R20: a soft rule against teacher days of more than 8 academic hours, and the count of such days in OfficialScoreRun",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-31T13:36:31.776Z"
-    },
-    {
       "issue": 999,
       "title": "Benchmark: give the job 15 minutes and each seed 120 s, so that a slow runner does not cancel the comparison",
       "kind": "next",
-      "reason": "next: debugger starts to start",
+      "reason": "next: debugger starts to continue",
       "also": [],
       "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
       "since": "2026-12-31T13:36:31.776Z"
