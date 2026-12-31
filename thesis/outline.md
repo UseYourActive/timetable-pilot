@@ -46,7 +46,7 @@
 
 **Figures** is the least number of diagrams, charts and pictures per part, together 77. The check names a written part that has fewer.
 
-Appendices do not count: А source code (at most 30 pages); Б manual and В additional material, if the supervisor wants them (T3). Appendices Г and Д of the template are instructions and are left out.
+Appendices do not count: А source code (at most 30 pages); Б manual and В additional material, both included (T3). Appendices Г and Д of the template are instructions and are left out.
 
 ## UML diagrams
 

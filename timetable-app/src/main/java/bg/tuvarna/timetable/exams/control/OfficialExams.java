@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class OfficialExams {
 
-  /** Students per group when nothing says otherwise (open question E3). */
+  /** Students per group when nothing says otherwise (question E3). */
   static final int GROUP_SIZE = 30;
 
   /** Full-time regular session of winter 2026/2027. */
@@ -117,7 +117,7 @@ public final class OfficialExams {
 
   /**
    * The full-time resit session, planned per teacher as the university publishes it: one entry per
-   * teacher, without groups; the room only needs one seat (open question E3).
+   * teacher, without groups; the room only needs one seat (question E3).
    */
   public static ExamSessionInput fullTimeResit(JsonNode root) {
     Map<String, String> departments = new LinkedHashMap<>();

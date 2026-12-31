@@ -9,8 +9,8 @@ before the appendices and the list of sources); they move a little when text cha
 | ---: | --- | --- |
 | 1 | Title page | Compare title, names, titles, faculty number and department with the signed assignment; the data is in `cover.json` |
 | 2 | Оригинално задание за дипломна работа | Replace the page with the signed sheet. It stands alone, so nothing else moves |
-| 8 | 1.2 | Mark: confirm or rewrite the personal motivation; say how УМО makes the timetable today (question T6) |
-| 11 | 2.1.1 | Mark: do the departments send the perfokarta to УМО, and does УМО plan from it (the dashed arrow of figure 2.1)? With which tool, how many people, how long, how do changes arrive (T6)? |
+| 8 | 1.2 | Mark: confirm or rewrite the personal motivation. That УМО works by hand is already in the text; the rest of T6 is asked at 2.1.1 |
+| 11 | 2.1.1 | Mark: do the departments send the perfokarta to УМО, and does УМО plan from it (the dashed arrow of figure 2.1)? How many people, how long, how do changes arrive (T6)? That everything is done by hand is answered and in the text |
 | 78 | 3.3.4 | Mark: which decision was the hardest and why, and what you would do differently today (T9) |
 | 231 | 5.5.3 | Mark: will the calendars be imported by hand in Google Calendar and Outlook, and the client tried in Firefox and Edge, before the defence? With which result? If yes, ФИ-24, НФИ-12 and part of НФИ-13 change in `test-cases.json` |
 | 232 | 6.4 | Mark: confirm your own contribution; decide on the declaration about help from tools (T1) |

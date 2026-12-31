@@ -69,7 +69,7 @@ full-time regular session from an imported dataset, so staff do not write them b
   which `academicYear` names (2026 for 2026/2027). Without lectures `exams` is empty and `academicYear` is left out.
 * One exam per specialty, course, language, group and discipline name. It is always for the whole group, also when the
   lecture names one subgroup. A lecture for several groups gives one exam for each.
-* `examiners` are the different teachers of these lectures, by name; `students` is 30 (open question E3). All other
+* `examiners` are the different teachers of these lectures, by name; `students` is 30 (confirmed by the author, question E3). All other
   fields are left out, so the defaults of the import apply: 2 hours, any room.
 * The order is specialty, course, language, group (2 before 10), discipline. The ids (`exam-1`, `exam-2`, ...) follow
   it, so the same dataset always gives the same answer.
