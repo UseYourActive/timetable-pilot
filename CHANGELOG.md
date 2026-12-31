@@ -4,6 +4,41 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+When a day or a room is closed late, staff can now repair an exam schedule without moving nearly every exam. Everybody can
+open an exam schedule in the official layout, to print or publish it.
+
+### Added
+
+**For students, teachers and visitors, without a login**
+- Open a published exam schedule in the official layout („Изпити“, „HTML експорт“): whole, or only for the chosen group
+  and teacher. It opens in a new tab and is laid out for printing.
+
+**For the planning office**
+- Start an exam run from the published schedule or a solved draft of the same session („Изпити“, „Започни от“). Exams
+  stay at their date, hour and room, unless that place is no longer allowed or moving them makes the schedule better.
+- Read how many exams such a run moved („Преместени изпити: 22 от 438“) before publishing it.
+- Open the HTML export of a draft too, to check it before publishing. Exams without a date or room are listed at its end.
+
+### Changed
+- The explanation of an exam schedule also lists the preferred times of teachers that were met, marked
+  „спазено желание“, so its points add up to the score.
+- When a day with an agreed exam date is closed later, a new run is refused with a message in Bulgarian that names every such
+  exam and its date.
+- Looking up exams by faculty number does less work: the server prepares each published exam schedule once, not at every lookup.
+
+### Known limitations
+- „Започни от“ offers only schedules of the same session. A corrected session file makes a new session, which starts from
+  an empty schedule; withdraw the published schedule of the old session yourself.
+- The HTML export of exams leaves out the stream and the department, because the session data has neither.
+- The limitations listed under 0.2.0 still apply.
+
+### Before you update
+- No new settings are needed, and the database is updated at the start of the server.
+- The new rule that keeps exams in place is on and works only in runs that start from an earlier schedule. To change it or
+  switch it off, set the level or weight of `exam-keep-placement` under `timetable.constraints`.
+
 ## [0.2.0] - 2026-12-30
 
 Staff can now correct more by hand, say that a class is not held on a date, and make an exam session from the imported
