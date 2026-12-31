@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T23:03:30.453Z",
+  "at": "2026-12-31T23:18:56.002Z",
   "limit": null,
   "tickets": [
     {
@@ -149,20 +149,20 @@
     {
       "issue": 1003,
       "title": "Remove R19: no rule about buildings for classes that follow each other",
-      "kind": "resting",
-      "reason": "plan limit or a stop: rests until about 23:08 UTC",
+      "kind": "next",
+      "reason": "next: solver-engineer starts to repair failed checks",
       "also": [],
-      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-31T22:39:06.623Z"
+      "state": "[\"next\",null,null,1004,null,null,null,\"solver-engineer\",\"run\"]",
+      "since": "2026-12-31T23:18:56.002Z"
     },
     {
       "issue": 1005,
       "title": "Fix SonarQube rule java:S8786: Simplify this regular expression to reduce its runtime, as it has super-linear performanc",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-31T23:03:30.453Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2026-12-31T23:18:56.002Z"
     }
   ]
 }
