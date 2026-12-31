@@ -54,9 +54,16 @@ async function moveOne(request: APIRequestContext, draft: TimetableStatus, sheet
   throw new Error(`The server allows none of the ${weekly.length} weekly classes of ${draft.id} on another day`);
 }
 
-/** Opens the group as a visitor and shows the whole term, since the class need not run in the week of today. */
-async function openGroup(page: Page, filters: string) {
+/**
+ * Opens the group as a visitor and shows the whole term, since the class need not run in the week of today. The hints of
+ * the filters and the line with the changes come with answers of their own and push the switch down, so a click before
+ * them can press at one place and release at another, and is lost (#996).
+ */
+async function openGroup(page: Page, filters: string, changes: string) {
   await page.goto(`/?${filters}#search`);
+  await expect(page.getByRole('combobox', { name: 'Преподавател' })).toHaveAccessibleDescription(/^Показани са /);
+  await expect(page.getByRole('note', { name: 'Обхват на данните' })).toBeVisible();
+  await expect(page.getByText(changes, { exact: true })).toBeVisible();
   await page.getByRole('switch', { name: 'Цял семестър' }).click();
   await expect(page.getByText('Всички седмици на семестъра')).toBeVisible();
 }
@@ -97,8 +104,7 @@ test('a visitor reads which class moved with a corrected timetable, and where it
     const two = (n: number) => String(n).padStart(2, '0');
     return `Публикуван на ${two(at.getDate())}.${two(at.getMonth() + 1)}.${at.getFullYear()} г.`;
   }, publishedAt);
-  await openGroup(page, affected);
-  await expect(page.getByText(`${published} 1 преместено занятие ${COMPARED}`, { exact: true })).toBeVisible();
+  await openGroup(page, affected, `${published} 1 преместено занятие ${COMPARED}`);
   const [hour, minutes] = grid.hours.find((h) => h.index === was.startHour)!.start.split(':');
   const day = grid.days.find((d) => d.day === was.day)!.label;
   const text = `променено: беше ${day}, ${Number(hour)}:${minutes}, зала ${was.room}`;
@@ -108,8 +114,7 @@ test('a visitor reads which class moved with a corrected timetable, and where it
   await expect(page.getByText(/^променено: /)).toHaveCount(await moved.count());
   await expectNoSeriousViolations(page);
 
-  await openGroup(page, unaffected);
-  await expect(page.getByText(`${published} Няма преместени занятия ${COMPARED}`, { exact: true })).toBeVisible();
+  await openGroup(page, unaffected, `${published} Няма преместени занятия ${COMPARED}`);
   await expect(page.getByRole('listitem').first()).toBeVisible();
   await expect(page.getByText(/^променено: /)).toHaveCount(0);
   await onlyServer();
