@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T13:02:17.345Z",
+  "at": "2026-12-31T13:08:18.450Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 996,
       "title": "R20: a soft rule against teacher days of more than 8 academic hours, and the count of such days in OfficialScoreRun",
-      "kind": "pr",
-      "reason": "PR #997 waits for its checks",
+      "kind": "next",
+      "reason": "next: thesis-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,997,null,null,null,null,null]",
-      "since": "2026-12-31T13:02:17.345Z"
+      "state": "[\"next\",null,null,997,null,null,null,\"thesis-reviewer\",\"run\"]",
+      "since": "2026-12-31T13:08:18.450Z"
     },
     {
       "issue": 999,
