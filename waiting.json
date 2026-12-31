@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T23:47:02.624Z",
+  "at": "2026-12-31T23:47:45.097Z",
   "limit": null,
   "tickets": [
     {
@@ -154,15 +154,6 @@
       "also": [],
       "state": "[\"resting\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-31T23:25:48.372Z"
-    },
-    {
-      "issue": 1005,
-      "title": "Fix SonarQube rule java:S8786: Simplify this regular expression to reduce its runtime, as it has super-linear performanc",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-31T23:47:02.624Z"
     }
   ]
 }
