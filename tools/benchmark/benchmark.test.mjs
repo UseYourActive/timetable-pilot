@@ -55,12 +55,45 @@ test('a seed missing on main, a rule set on one side only and a timed-out run ar
   assert.match(md, /safety time limit/);
 });
 
-test('the workflow runs on planning changes, compares with main and stays within 5 minutes', () => {
-  const yaml = readFileSync(new URL('../../.github/workflows/benchmark.yml', import.meta.url), 'utf8');
+const workflowFile = () => readFileSync(new URL('../../.github/workflows/benchmark.yml', import.meta.url), 'utf8');
+const solverFile = () => readFileSync(
+  new URL('../../timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/SolverBenchmark.java', import.meta.url), 'utf8');
+
+/**
+ * Fails when GitHub could cancel the job before the program names the seed that is too slow: both sides may use the
+ * safety limit for every default seed, and the builds and the rest need 3 minutes (#999).
+ */
+function assertJobOutlastsTheSeeds(yaml, java) {
+  const job = Number(yaml.match(/^ {4}timeout-minutes: (\d+)$/m)?.[1]);
+  const safety = Number(java.match(/ SAFETY_LIMIT = Duration\.ofSeconds\((\d+)\);/)?.[1]);
+  const seeds = java.match(/ DEFAULT_SEEDS = List\.of\(([^)]+)\);/)?.[1].split(',').length;
+  const needed = (2 * seeds * safety) / 60 + 3;
+  assert.ok(job >= needed, `the job ends at ${job} min, before the ${needed} min of 2 x ${seeds} seeds of ${safety} s plus 3 min`);
+}
+
+/** The text with one part replaced; fails when the part is not there, so that an invented value is really used. */
+function invented(text, from, to) {
+  assert.ok(text.includes(from), `"${from}" was found`);
+  return text.replace(from, to);
+}
+
+test('the job outlasts the safety limit of every seed on both sides', () => {
+  assertJobOutlastsTheSeeds(workflowFile(), solverFile());
+});
+
+test('a job limit of 14 minutes or a safety limit of 121 s is refused', () => {
+  const shortJob = invented(workflowFile(), 'timeout-minutes: 15', 'timeout-minutes: 14');
+  assert.throws(() => assertJobOutlastsTheSeeds(shortJob, solverFile()), /ends at 14 min, before the 15 min/);
+  const longSeed = invented(solverFile(), 'SAFETY_LIMIT = Duration.ofSeconds(120)', 'SAFETY_LIMIT = Duration.ofSeconds(121)');
+  assert.throws(() => assertJobOutlastsTheSeeds(workflowFile(), longSeed), /ends at 15 min, before the 15\.1 min/);
+});
+
+test('the workflow runs on planning changes, compares with main and stays within its limit', () => {
+  const yaml = workflowFile();
   assert.match(yaml, /pull_request:/);
   assert.match(yaml, /timetable-app\/src\/main\/java\/bg\/tuvarna\/timetable\/planning\/\*\*/);
   assert.match(yaml, /solverConfig\.xml/);
-  assert.match(yaml, /timeout-minutes: 5\b/);
+  assert.match(yaml, /timeout-minutes: 15\b/);
   assert.match(yaml, /benchmark\.mjs run --no-build --repo/);
   assert.match(yaml, /benchmark\.mjs compare/);
   assert.match(yaml, /solver-benchmark/, 'finds its own comment by the marker');
