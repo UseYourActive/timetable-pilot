@@ -25,6 +25,8 @@ The verdict follows the rule of the R6 measurement below: worse is a lower media
 
 ## Status
 
+Soft scores measured before #996 (2026-12-31) are not comparable with later ones: R20 (`teacher-daily-hours`, weight 5) is a new soft rule ([the entry of #996](#long-days-of-teachers-r20)). Gap hours and hard scores are counted as before.
+
 Soft scores measured before #885 (2026-12-30) are not comparable with later ones: R19 (`building-change`, weight 1) is a new soft rule ([the entry of #885](#rooms-in-the-same-building-r19)). Gap hours and hard scores are counted as before.
 
 Soft scores measured before #882 (2026-12-29) are not comparable with later ones: R18 (`short-night`, weight 5) is a new soft rule ([the entry of #882](#short-nights-r18)). Gap hours and hard scores are counted as before.
@@ -447,6 +449,58 @@ The prototype of the ticket saw a much smaller effect with weight 1 (43.7 % afte
 
 The soft score is 146, 158 and 68 points lower. R19 itself costs 64, 56 and 50 of them; the rest is the price of the rule in the others: R13 of subgroups (-112, -100 and -108 against -80, -60 and -112) and teachers (-38, -42 and -32 against -18, -20 and -30), R17 (-250, -260 and -235 against -220, -240 and -235), and one day with lectures only (R7, -20) with seeds 1 and 2. In a department's file there are few classes to choose from, so more changes of building cannot be avoided without a gap. The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-464soft, 0hard/-479soft and 0hard/-449soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -326, -324 and -377.
 
+### Long days of teachers (R20)
+
+#996, 2026-12-31. **Level SOFT, weight 5** for each hour above the limit, the starting value. The new soft rule R20 (`teacher-daily-hours`) counts the academic hours above 8 (`timetable.daily-hours.teacher-limit`) of a teacher and day in the busiest week; classes at the same time count once. **Soft scores before this rule cannot be compared with later ones**: the official timetable goes from -9360 to -9365 soft (one match of R20) without a change of any class.
+
+**8 hours is the largest value seen in the official timetable of one semester, not a rule of the university.** Nobody found a written limit; question TD1 in `docs/open-questions.md` asks for one.
+
+`OfficialScoreRun 300` on `data/umo/zimen-export.json` (2437 weekly classes, no part-time ones). "Without" is commit `72e2839b` (`main` at `009c0db7` and only the new count), weight 5 is commit `1d2e330b`. Seeds 0 and 1 ran at the same time, each pinned to its own physical core. Machine: Intel Xeon 6975P-C, 2 physical cores with 2 threads each, 15 GB, Linux 7.0.0-1021-aws, Java 21.0.13.1. The server was stopped and nothing was built or tested meanwhile. Here the CPUs 0 and 2 share a core, and 1 and 3 (`lscpu -e`). Repeat with (seed 1: `taskset -c 1,3` and `-Dseed=1`)
+
+```bash
+cd timetable-app
+taskset -c 0,2 java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.OfficialScoreRun 300
+```
+
+A *teacher day* is one teacher and one day with at least one weekly class that has a time (`TeacherDays`, which does not use the rule). R7: score (matches).
+
+| | Seed | Hard | Soft | Teacher days above 8 hours | Hours too many | Longest day | Gap hours of teachers | Gap hours of subgroups | R7 | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Official | | -2023 | -9365 (-9360 without R20) | 1 of 987 | 1 | 9 | 346 | 422 | -6320 (316) | 98 | |
+| Without | 0 | -17 | -1968 | 59 of 1347 | 148 | 12 | 79 | 158 | -1100 (55) | 0 | 6049 |
+| Without | 1 | -17 | -1784 | 63 of 1354 | 155 | 13 | 84 | 114 | -1020 (51) | 0 | 5987 |
+| Weight 5 (chosen) | 0 | -17 | -2068 | 24 of 1363 | 55 | 12 | 130 | 127 | -920 (46) | 0 | 6121 |
+| Weight 5 (chosen) | 1 | -17 | -2354 | 26 of 1357 | 57 | 12 | 135 | 250 | -960 (48) | 0 | 5978 |
+
+**Why 5.** The choice of the ticket: keep 5 when it fulfils all three conditions on both seeds, against the run without the rule and with the same seed.
+
+| Condition | Seed 0 | Seed 1 | Fulfilled |
+| --- | --- | --- | --- |
+| (a) Hard score not lower, every class placed | -17 and -17, 0 unplaced | -17 and -17, 0 unplaced | yes |
+| (b) Gap hours of teachers below the official 346 | 130 | 135 | yes |
+| (b) Gap hours of subgroups below the official 422 | 127 | 250 | yes |
+| (c) Teacher days above 8 hours at most half | 24 of 59 (41 %) | 26 of 63 (41 %) | yes |
+
+So the weights 10 and 2 were not measured.
+
+**What the rule costs.** Gap hours of teachers rise from 79 to 130 and from 84 to 135, about 50 hours with both seeds; before, R13 packed the classes of a teacher into one long day. Those of subgroups go from 158 to 127 with seed 0 and from 114 to 250 with seed 1: no direction with two seeds, but the 250 are more than twice the value without the rule. R20 itself costs -275 (24 matches) and -285 (26 matches). The other rules together are 175 soft points better with seed 0 and 285 worse with seed 1, there mostly gaps of subgroups (R13, -500 against -228). Two seeds show the direction, not the spread, and a time limit does not repeat exactly.
+
+**Speed.** On the whole university no cost can be seen: 101 and 100 % of the score calculations per second without the rule. On the sample it is 95 % (below).
+
+**The one official day of 9 hours** is the Tuesday of „Ив. Грозев“ (perfokarta `umo-139cd2360fca`). The file plans 3 + 3 + 2 = 8 hours. Our import makes the last class, the exercises ТНО of Корабоводене course 3, 3 hours long because of R3, so the day has 9. Counted directly from the file, no teacher day is above 8 hours. It is a difference in the length of a class, not a long day at the university.
+
+**The numbers of teachers are weak.** Of the 470 teachers in the file, 303 are placeholders for subjects nobody is named for („Преподавател …“). Labs and exercises without a name were given to a named teacher of the same subject by the build script (`tools/umo/build_export.py`), up to 36 hours a week. A long day of such a teacher says little about the day of a real person, and zero such days is not the goal.
+
+**The sample** (251 weekly classes, real teachers of one department) still reaches 0 hard after 60 s with every seed, nothing unplaced. `SampleSolveRun 60` with `-Dseed=<n>`, one seed after the other, both versions at the same time on their own physical cores:
+
+| Seed | Without: hard / soft | Without: teacher days above 8 hours | Hours too many | Weight 5: hard / soft | Weight 5: teacher days above 8 hours | Hours too many |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0 / -464 | 13 of 97 | 32 | 0 / -515 | 3 of 100 | 8 |
+| 1 | 0 / -478 | 12 of 101 | 30 | 0 / -478 | 2 of 103 | 6 |
+| 2 | 0 / -446 | 10 of 103 | 30 | 0 / -497 | 2 of 98 | 6 |
+
+The longest day has 12 hours in all six runs. The soft score is 51, 0 and 51 points lower; R20 itself costs 40, 30 and 30 of them. Here the rule leaves 95 % of the score calculations per second (21,453, 21,561 and 21,292 against 22,457, 22,783 and 22,443). The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-516soft, 0hard/-481soft and 0hard/-498soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -464, -479 and -449.
 ### Whole university over time with the new search
 
 #853, 2026-12-29, commit `05ef2539` of `main`. **Recommended time: 600 s**; it replaces the 1800 s of [#596](#whole-university-over-time). The search is the one #852 left in `solverConfig.xml`: that of #597 (change and swap moves, `NextToMoveFactory`, late acceptance 10) and `FreeBlockMoveFactory`, which offers no moves here because the data has no part-time classes. No rule, weight, limit or solver setting changed. The curve was measured before R17 ([#881](#days-with-a-single-class-r17)) and R18 ([#882](#short-nights-r18)) and has no points of these rules.
