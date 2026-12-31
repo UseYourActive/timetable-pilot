@@ -42,9 +42,9 @@ final class SolverBenchmark {
   static final List<Long> DEFAULT_SEEDS = List.of(0L, 1L, 2L);
 
   /**
-   * Local-search steps per run: 22 to 53 s on the runners of GitHub (#999). Every seed of the sample
-   * reaches 0 hard (3,000 steps leave -24 hard, 40,000 steps -5). Both sides with three seeds take
-   * about two to six minutes, inside the 15 minutes of the job.
+   * Local-search steps per run: 22 to 53 s on the runners of GitHub (#999). Every seed of the
+   * sample reaches 0 hard (3,000 steps leave -24 hard, 40,000 steps -5). Both sides with three
+   * seeds take about two to six minutes, inside the 15 minutes of the job.
    */
   static final long DEFAULT_STEPS = 60_000;
 
