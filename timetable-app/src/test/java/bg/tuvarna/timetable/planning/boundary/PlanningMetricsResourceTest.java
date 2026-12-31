@@ -74,7 +74,7 @@ class PlanningMetricsResourceTest {
     assertThat(value(after, DURATION_SUM) - value(before, DURATION_SUM)).isGreaterThan(1.0);
     // The score of the run, e.g. "0hard/-1234soft", is the score of the gauges.
     Matcher parts = Pattern.compile("(-?\\d+)hard/(-?\\d+)soft").matcher(score);
-    assertThat(parts.find()).as(score).isTrue();
+    assertThat(parts.matches()).as(score).isTrue();
     assertThat(value(after, HARD)).isEqualTo(Double.parseDouble(parts.group(1)));
     assertThat(value(after, SOFT)).isEqualTo(Double.parseDouble(parts.group(2)));
     // The import before it is counted with its duration.
