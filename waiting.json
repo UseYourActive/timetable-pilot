@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T12:45:51.947Z",
+  "at": "2026-12-31T12:50:20.311Z",
   "limit": null,
   "tickets": [
     {
@@ -158,13 +158,13 @@
       "since": "2026-12-31T12:45:51.947Z"
     },
     {
-      "issue": 998,
-      "title": "ci: the solver benchmark is cancelled at its 5 minutes on slow runners",
-      "kind": "running",
-      "reason": "running: ticket-writer",
+      "issue": 999,
+      "title": "Benchmark: give the job 15 minutes and each seed 120 s, so that a slow runner does not cancel the comparison",
+      "kind": "same-file",
+      "reason": "same file as PR #997: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/SolverBenchmark.java`",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2026-12-31T12:45:51.947Z"
+      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/SolverBenchmark.java\",997,null,null,null,null,null]",
+      "since": "2026-12-31T12:50:20.311Z"
     }
   ]
 }
