@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T13:28:09.444Z",
+  "at": "2026-12-31T13:36:31.776Z",
   "limit": null,
   "tickets": [
     {
@@ -149,22 +149,20 @@
     {
       "issue": 996,
       "title": "R20: a soft rule against teacher days of more than 8 academic hours, and the count of such days in OfficialScoreRun",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #997",
-      "also": [
-        "PR #997 is being changed"
-      ],
-      "state": "[\"running\",null,null,997,null,null,null,\"code-reviewer\",null]",
-      "since": "2026-12-31T13:28:09.444Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-31T13:36:31.776Z"
     },
     {
       "issue": 999,
       "title": "Benchmark: give the job 15 minutes and each seed 120 s, so that a slow runner does not cancel the comparison",
-      "kind": "same-file",
-      "reason": "same file as PR #997: `timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/SolverBenchmark.java`",
+      "kind": "next",
+      "reason": "next: debugger starts to start",
       "also": [],
-      "state": "[\"same-file\",null,\"timetable-app/src/test/java/bg/tuvarna/timetable/planning/control/SolverBenchmark.java\",997,null,null,null,null,null]",
-      "since": "2026-12-31T12:50:20.311Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"debugger\",\"run\"]",
+      "since": "2026-12-31T13:36:31.776Z"
     }
   ]
 }
