@@ -4,7 +4,7 @@ You write an idea; the rest happens on GitHub. Decision record: [ADR 0011](../de
 
 ```mermaid
 flowchart TD
-  Innovator[Idea agent, every day] --> Judge{Judge}
+  Innovator[Idea agent, only by hand] --> Judge{Judge}
   Judge -- rejected --> Reasons[Closed with reasons]
   Reasons -.-> Innovator
   Judge -- accepted --> Writer
@@ -101,7 +101,7 @@ A reviewer that reviewed the PR before is told the commit it saw: `prepare.mjs` 
 An earlier approval is no proof, and any confirmed problem still rejects, also in a file that did not change. The code reviewer still confirms or rejects every criterion. When the commit is no longer in the history, because the branch was rewritten, the whole PR is reviewed as if for the first time. The designer has its own rule for new findings (see [Design](#design)).
 
 ## New ideas
-Every day an idea agent looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
+The idea agent is stopped since 2026-12-31: the pulse no longer starts it, and it runs only when somebody starts the workflow "Scheduled agents" with the role `innovator`. In such a run it looks at the application from a different side and proposes at most three improvements. A second agent, which did not write them, checks the claims and accepts or rejects each one. Accepted ideas become tickets with low priority, so the annotation comes first. Rejected ideas are closed with the reasons, which the idea agent reads before its next proposal. To overrule the judge, reopen the idea with the label `idea`; to stop an idea, close it.
 
 ## The thesis text
 A thesis writer drafts one section per ticket in `thesis/`, and an examiner checks every statement against the code, the measurements and the sources. A script builds the Word file from the official template. The author reads and corrects every chapter and writes the personal parts, which are marked `[АВТОР: …]`.

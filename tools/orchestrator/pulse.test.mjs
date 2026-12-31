@@ -23,7 +23,11 @@ test('the caches are cleaned again within an hour, also when the run at the clos
 
 test('starts one role per pulse, also when all have never run', () => {
   assert.deepEqual(names([]), ['unstick.yml', 'caches.yml', 'improver', 'ticket-upkeep.yml', 'nightly.yml', 'pages.yml', 'sonar-tickets.yml', 'ci-times.yml', 'held-updates.yml', 'agent-eval.yml', 'scorecard.yml']);
-  assert.deepEqual(names([...fresh, ['scheduled-agents.yml improver', 0], ['scheduled-agents.yml innovator', 0]]), ['improver']);
+  assert.deepEqual(names([...fresh, ['scheduled-agents.yml improver', 0], ['scheduled-agents.yml release-manager', 0]]), ['improver']);
+});
+
+test('the idea agent is not started by the clock, also when it has never run', () => {
+  assert.ok(!REGULAR.some((x) => x.role === 'innovator'));
 });
 
 test('a crashed role is tried again after an hour, then more and more rarely, at most once a day', () => {
