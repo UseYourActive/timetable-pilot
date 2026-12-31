@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T12:44:57.748Z",
+  "at": "2026-12-31T12:45:51.947Z",
   "limit": null,
   "tickets": [
     {
@@ -149,20 +149,22 @@
     {
       "issue": 996,
       "title": "R20: a soft rule against teacher days of more than 8 academic hours, and the count of such days in OfficialScoreRun",
-      "kind": "next",
-      "reason": "next: thesis-reviewer starts for a review",
-      "also": [],
-      "state": "[\"next\",null,null,997,null,null,null,\"thesis-reviewer\",\"run\"]",
-      "since": "2026-12-31T12:44:57.748Z"
+      "kind": "running",
+      "reason": "running: thesis-reviewer on PR #997",
+      "also": [
+        "PR #997 is being changed"
+      ],
+      "state": "[\"running\",null,null,997,null,null,null,\"thesis-reviewer\",null]",
+      "since": "2026-12-31T12:45:51.947Z"
     },
     {
       "issue": 998,
       "title": "ci: the solver benchmark is cancelled at its 5 minutes on slow runners",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2026-12-31T12:44:57.748Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2026-12-31T12:45:51.947Z"
     }
   ]
 }
