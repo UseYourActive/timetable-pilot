@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T11:36:52.656Z",
+  "at": "2026-12-31T11:46:35.339Z",
   "limit": null,
   "tickets": [
     {
@@ -149,11 +149,11 @@
     {
       "issue": 995,
       "title": "Limit a teacher's day: a soft rule against more than 8 academic hours, which the official timetable never exceeds",
-      "kind": "running",
-      "reason": "running: idea-judge",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"idea-judge\",null]",
-      "since": "2026-12-31T11:36:52.656Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2026-12-31T11:46:35.339Z"
     }
   ]
 }
