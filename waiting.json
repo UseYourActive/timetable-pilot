@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T13:58:41.915Z",
+  "at": "2026-12-31T13:59:32.063Z",
   "limit": null,
   "tickets": [
     {
@@ -145,15 +145,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-29T21:46:17.145Z"
-    },
-    {
-      "issue": 999,
-      "title": "Benchmark: give the job 15 minutes and each seed 120 s, so that a slow runner does not cancel the comparison",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-31T13:58:41.915Z"
     }
   ]
 }
