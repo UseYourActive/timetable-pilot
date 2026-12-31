@@ -44,15 +44,6 @@ public record Room(
     return type == RoomType.SPORTS_HALL;
   }
 
-  /**
-   * The building: the part of the id after the first space, such as "Е" for "608 Е". Null for a
-   * shared facility and for an id without a space.
-   */
-  public @Nullable String building() {
-    int space = id.indexOf(' ');
-    return space < 0 || isShared() ? null : id.substring(space + 1);
-  }
-
   @Override
   public String toString() {
     return id;

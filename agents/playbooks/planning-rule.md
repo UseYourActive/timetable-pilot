@@ -84,8 +84,8 @@ that a new rule changes no existing class.
   does not see a time-based conflict when it picks the time. Start from `SharedStreams.timedLessons(factory)`;
   only room rules wait for the room.
 - A join by day and hour alone and the subgroups or teacher in the filter: every move then compares the class with
-  all others of that hour. Flatten the classes to their people and join on the person (`BuildingChange`,
-  `ShortNight`); in #885 that brought the solver from 79 to 94 % of its speed without the rule (Q001).
+  all others of that hour. Flatten the classes to their people and join on the person (as in
+  `ShortNight`); for a rule that was removed later (#885) that brought the solver from 79 to 94 % of its speed (Q001).
 - Comparing lessons of different weeks: two biweekly lessons at the same time do not clash. Join
   with `getWeeks().overlaps(...)`, as `SportLast` does.
 - Penalizing pairs twice: use `forEachUniquePair` or `Joiners.lessThan` on the id for symmetric rules.

@@ -53,11 +53,6 @@ public enum Rule {
       "R18",
       "Начало в 7:15 след ден, завършил в 19:00 или по-късно, за група",
       Level.SOFT),
-  BUILDING_CHANGE(
-      "building-change",
-      "R19",
-      "Смяна на сграда между две поредни занятия на група или преподавател",
-      Level.SOFT),
   TEACHER_DAILY_HOURS(
       "teacher-daily-hours", "R20", "Над 8 учебни часа на ден за преподавател", Level.SOFT),
   KEEP_PLACEMENT(
