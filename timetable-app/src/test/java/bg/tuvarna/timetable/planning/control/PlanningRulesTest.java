@@ -40,12 +40,15 @@ import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.TeacherDailyHoursMatch;
+import bg.tuvarna.timetable.planning.entity.TeacherHoursLimit;
 import bg.tuvarna.timetable.planning.entity.TimeGrid;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -1387,6 +1390,124 @@ class PlanningRulesTest {
       Lesson pinned = next().build();
       pinned.setPinned(true);
       penalizes(1, first, pinned);
+    }
+  }
+
+  @Nested
+  class R20_TeacherDailyHours {
+    /** The limit of 8 hours; the rule reads it as a problem fact. */
+    private final TeacherHoursLimit limit = TeacherHoursLimit.DEFAULT;
+
+    private void penalizes(int hours, TeacherHoursLimit fact, List<Lesson> lessons) {
+      List<Object> facts = new ArrayList<>(lessons);
+      facts.add(fact);
+      verifier.verifyThat(rule(Rule.TEACHER_DAILY_HOURS)).given(facts.toArray()).penalizesBy(hours);
+    }
+
+    private void penalizes(int hours, List<Lesson> lessons, Lesson... more) {
+      List<Lesson> all = new ArrayList<>(lessons);
+      all.addAll(List.of(more));
+      penalizes(hours, limit, all);
+    }
+
+    /** Wednesday, that many classes of two hours from 7:15 on. */
+    private List<Lesson> classes(int count) {
+      List<Lesson> lessons = new ArrayList<>();
+      for (int i = 0; i < count; i++) {
+        lessons.add(lesson().at(WEDNESDAY, 1 + 2 * i).build());
+      }
+      return lessons;
+    }
+
+    @Test
+    void eight_hours_are_fine() {
+      penalizes(0, classes(4));
+    }
+
+    @Test
+    void each_hour_above_eight_costs_one() {
+      penalizes(1, classes(4), lesson().hours(1).at(WEDNESDAY, 9).build());
+      penalizes(2, classes(5));
+    }
+
+    @Test
+    void the_match_names_teacher_day_hours_and_limit() {
+      List<Object> facts = new ArrayList<>(classes(5));
+      facts.add(limit);
+      verifier
+          .verifyThat(rule(Rule.TEACHER_DAILY_HOURS))
+          .given(facts.toArray())
+          .justifiesWithExactly(
+              new TeacherDailyHoursMatch(T1, new CalendarDay(WEDNESDAY, null), 10, 8));
+    }
+
+    @Test
+    void classes_at_the_same_time_count_once() {
+      penalizes(0, classes(4), lesson().groups(B).in(HALL_2).at(WEDNESDAY, 7).build());
+    }
+
+    @Test
+    void odd_and_even_weeks_are_counted_apart() {
+      WeekSet odd = WeekSet.fullTerm().oddWeeks();
+      WeekSet even = WeekSet.fullTerm().evenWeeks();
+      // 6 hours in every week and 4 more in odd ones
+      penalizes(
+          2,
+          classes(3),
+          lesson().weeks(odd).at(WEDNESDAY, 7).build(),
+          lesson().weeks(odd).at(WEDNESDAY, 9).build());
+      // 10 different hours, but 8 in each week
+      penalizes(
+          0,
+          classes(3),
+          lesson().weeks(odd).at(WEDNESDAY, 7).build(),
+          lesson().weeks(even).at(WEDNESDAY, 9).build());
+    }
+
+    @Test
+    void the_shorter_term_of_a_joined_subgroup_changes_nothing() {
+      Lesson joined = lesson().groups(A, B).shorterTerms(Map.of(A, 10)).at(WEDNESDAY, 9).build();
+      penalizes(2, classes(4), joined);
+    }
+
+    @Test
+    void teachers_and_days_are_counted_apart() {
+      List<Lesson> others = new ArrayList<>();
+      for (int hour : new int[] {1, 7, 9}) {
+        others.add(lesson().teacher(T2).in(HALL_2).at(WEDNESDAY, hour).build());
+        others.add(lesson().at(THURSDAY, hour).build());
+      }
+      penalizes(0, classes(3), others.toArray(Lesson[]::new));
+    }
+
+    @Test
+    void part_time_dates_are_fine() {
+      LocalDate wednesday = LocalDate.of(2026, 9, 2);
+      List<Lesson> dated = new ArrayList<>();
+      for (int hour = 1; hour <= 9; hour += 2) {
+        dated.add(lesson().on(wednesday, hour).build());
+      }
+      penalizes(0, dated);
+      penalizes(0, classes(4), dated.toArray(Lesson[]::new));
+    }
+
+    @Test
+    void a_class_without_a_room_counts() {
+      Lesson noRoom = lesson().at(WEDNESDAY, 9).build();
+      noRoom.setRoom(null);
+      penalizes(2, classes(4), noRoom);
+    }
+
+    @Test
+    void pinned_classes_count_like_others() {
+      Lesson pinned = lesson().at(WEDNESDAY, 9).build();
+      pinned.setPinned(true);
+      penalizes(2, classes(4), pinned);
+    }
+
+    @Test
+    void another_limit_counts_from_there() {
+      penalizes(2, new TeacherHoursLimit(6), classes(4));
     }
   }
 }

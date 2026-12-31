@@ -23,6 +23,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -469,5 +470,56 @@ class OfficialTimetableTest {
     assertThat(out.lines().filter(l -> l.startsWith("building changes")))
         .hasSize(2)
         .allMatch(l -> l.endsWith("generated 0 of 0 (0.0 %)"));
+  }
+
+  // ---------------------------------------------------------------- the days of the teachers
+
+  @Test
+  void teacher_days_above_eight_hours_are_counted_per_teacher_and_day() throws Exception {
+    JsonNode raw =
+        export(
+            List.of(
+                teacher(
+                    "t1",
+                    "pk1",
+                    List.of(
+                        row("1а", 0, official("MONDAY", 1, 2, "НУК320")),
+                        row("1а", 0, official("MONDAY", 3, 2, "НУК320")),
+                        row("1а", 0, official("MONDAY", 5, 2, "НУК320")),
+                        row("1а", 0, official("MONDAY", 7, 2, "НУК320")),
+                        row("1б", 0, official("MONDAY", 7, 2, "ТВ201")), // at the same time
+                        row("1а", 0, official("MONDAY", 9, 2, "НУК320")),
+                        row("1а", 0, official("TUESDAY", 1, 2, "НУК320")))),
+                teacher("t2", "pk2", List.of(row("1б", 0, official("MONDAY", 1, 2, "ТВ201"))))),
+            false);
+
+    assertThat(TeacherDays.of(build(raw).timetable())).isEqualTo(new TeacherDays(1, 3, 2, 10));
+    assertThat(run(raw, 0, NO_SOLVER))
+        .contains(
+            "teacher days above 8 hours: official 1 of 3, hours too many 2, longest day 10"
+                + System.lineSeparator());
+  }
+
+  @Test
+  void teacher_days_look_at_odd_and_even_weeks_and_leave_out_part_time_dates() {
+    WeekSet odd = WeekSet.fullTerm().oddWeeks();
+    WeekSet even = WeekSet.fullTerm().evenWeeks();
+    Lesson morning = lesson().hours(3).at(DayOfWeek.MONDAY, 1).build();
+    Lesson noon = lesson().hours(3).at(DayOfWeek.MONDAY, 4).build();
+    Lesson oddLate = lesson().hours(3).weeks(odd).at(DayOfWeek.MONDAY, 7).build();
+    Lesson evenLate = lesson().hours(3).weeks(even).at(DayOfWeek.MONDAY, 10).build();
+    evenLate.setRoom(null);
+    LocalDate date = LocalDate.of(2026, 9, 1);
+    Lesson dated = lesson().hours(9).on(date, 1).build();
+
+    assertThat(TeacherDays.of(week(morning, noon, oddLate, evenLate, dated)))
+        .isEqualTo(new TeacherDays(1, 1, 1, 9));
+  }
+
+  @Test
+  void a_timetable_without_classes_has_no_teacher_days() throws Exception {
+    String out = run(cases(), 5, (problem, seconds) -> problem);
+
+    assertThat(out).contains(", generated 0 of 0, hours too many 0, longest day 0");
   }
 }

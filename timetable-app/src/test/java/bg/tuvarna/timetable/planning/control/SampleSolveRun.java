@@ -18,6 +18,7 @@ import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
 import bg.tuvarna.timetable.planning.entity.Rule;
+import bg.tuvarna.timetable.planning.entity.TeacherHoursLimit;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.settings.entity.PublicHolidays;
@@ -59,7 +60,8 @@ import org.jspecify.annotations.Nullable;
  * server: on the dates of the period in {@code application.properties} without the public holidays,
  * with the absences of the teachers. The run then also names the teachers with too few free blocks.
  *
- * <p>The line {@code SPEED} (#597) has the score calculations per second of the run.
+ * <p>The line {@code SPEED} (#597) has the score calculations per second of the run, the line
+ * {@code TEACHER DAYS} (#996) the teacher days above 8 academic hours.
  */
 final class SampleSolveRun {
 
@@ -145,6 +147,8 @@ final class SampleSolveRun {
     if (solver instanceof DefaultSolver<Timetable> speed) {
       System.out.println("SPEED " + speed.getScoreCalculationSpeed() + " score calculations/s");
     }
+    System.out.println(
+        "TEACHER DAYS above " + TeacherDays.LIMIT + " hours: " + TeacherDays.of(solved));
     ViolationExplainer.explain(
             SolutionManager.<Timetable, HardSoftScore>create(factory).analyze(solved))
         .forEach(v ->
@@ -265,7 +269,9 @@ final class SampleSolveRun {
                     "short-night",
                     new ConstraintWeights.Setting(Rule.Level.SOFT, 5),
                     "building-change",
-                    new ConstraintWeights.Setting(Rule.Level.SOFT, 1)))
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 1),
+                    "teacher-daily-hours",
+                    new ConstraintWeights.Setting(Rule.Level.SOFT, 5)))
             .overrides();
     Timetable problem =
         partTime
@@ -279,6 +285,7 @@ final class SampleSolveRun {
                 weights)
             : ProblemBuilder.build(result.lessons(), result.teachers(), Fixtures.rooms(), weights);
     problem.setDailyHoursLimits(limits);
+    problem.setTeacherHoursLimit(teacherHoursLimit());
     return problem;
   }
 
@@ -343,6 +350,15 @@ final class SampleSolveRun {
         Fixtures.settings().specialties().stream().map(SpecialtyInfo::name).toList();
     return DailyHoursLimits.parse(
         defaultHours, Arrays.stream(entries.split(",")).map(String::trim).toList(), known);
+  }
+
+  /** The daily limit of a teacher (R20) in {@code application.properties}. */
+  static TeacherHoursLimit teacherHoursLimit() {
+    return new TeacherHoursLimit(
+        Integer.parseInt(
+            applicationProperties()
+                .getProperty("timetable.daily-hours.teacher-limit", "8")
+                .trim()));
   }
 
   static String describe(DailyHoursLimits limits) {

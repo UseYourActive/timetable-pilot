@@ -572,6 +572,7 @@ public class TimetableService {
                   rooms.rooms(),
                   weights.overrides());
           timetable.setDailyHoursLimits(dailyHours.limits());
+          timetable.setTeacherHoursLimit(dailyHours.teacherLimit());
           return timetable;
         });
   }

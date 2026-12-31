@@ -58,6 +58,8 @@ public enum Rule {
       "R19",
       "Смяна на сграда между две поредни занятия на група или преподавател",
       Level.SOFT),
+  TEACHER_DAILY_HOURS(
+      "teacher-daily-hours", "R20", "Над 8 учебни часа на ден за преподавател", Level.SOFT),
   KEEP_PLACEMENT(
       "keep-placement",
       "R15",

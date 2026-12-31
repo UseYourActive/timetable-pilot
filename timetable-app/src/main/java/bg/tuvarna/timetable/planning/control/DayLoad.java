@@ -5,6 +5,7 @@ import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /** Measures one day of one subgroup or teacher: gaps, hours, and the lecture mix. */
@@ -35,7 +36,23 @@ public final class DayLoad {
     return worstGapHours(lessons, group);
   }
 
+  /**
+   * The different academic hours with at least one class in the week that has the most of them
+   * (R20). Unlike {@link #peakWeeklyHours}, classes at the same time count once. Part-time classes
+   * of one date all meet. Written like {@link #gapHours(List)}, because the solver calls it as
+   * often.
+   */
+  public static int occupiedHours(List<Lesson> lessons) {
+    return worstWeek(lessons, null, Integer::bitCount);
+  }
+
   private static int worstGapHours(List<Lesson> lessons, @Nullable StudentGroup group) {
+    return worstWeek(lessons, group, DayLoad::idleBits);
+  }
+
+  /** The highest measure of any week; the measure gets the busy hours of a week as bits. */
+  private static int worstWeek(
+      List<Lesson> lessons, @Nullable StudentGroup group, IntUnaryOperator measure) {
     int weeksLeft = 0;
     for (Lesson lesson : lessons) {
       weeksLeft |= weekBits(lesson, group);
@@ -54,7 +71,7 @@ public final class DayLoad {
           sameClasses &= ~weeks;
         }
       }
-      worst = Math.max(worst, idleBits(busy));
+      worst = Math.max(worst, measure.applyAsInt(busy));
       weeksLeft &= ~sameClasses;
     }
     return worst;

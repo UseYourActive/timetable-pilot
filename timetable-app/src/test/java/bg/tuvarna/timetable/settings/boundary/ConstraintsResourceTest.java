@@ -126,4 +126,19 @@ class ConstraintsResourceTest {
             "find { it.id == 'building-change' }.description",
             equalTo("Смяна на сграда между две поредни занятия на група или преподавател"));
   }
+
+  @Test
+  void the_rule_against_long_teacher_days_has_its_number_level_weight_and_description() {
+    // application.properties: timetable.constraints.teacher-daily-hours.weight=5
+    given()
+        .get("/api/constraints")
+        .then()
+        .statusCode(200)
+        .body("find { it.id == 'teacher-daily-hours' }.specRule", equalTo("R20"))
+        .body("find { it.id == 'teacher-daily-hours' }.level", equalTo("SOFT"))
+        .body("find { it.id == 'teacher-daily-hours' }.weight", equalTo(5))
+        .body(
+            "find { it.id == 'teacher-daily-hours' }.description",
+            equalTo("Над 8 учебни часа на ден за преподавател"));
+  }
 }

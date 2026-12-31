@@ -38,7 +38,7 @@ Listing: Планиращата единица, `Lesson.java` {#lst:app-lesson}
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Lesson.java from="@PlanningEntity" to="private @Nullable LocalDate termStart;"
 ```
 
-Разписът от @lst:app-timetable е едновременно задачата и решението. Списъците с анотация `@ProblemFactCollectionProperty` са фактите, които не се променят по време на търсенето: интервали, зали, групи, преподаватели, задочният период и границите на дневните часове. Занятията са единствената колекция, която решателят променя. Полето `constraintWeightOverrides` носи нивата и теглата от конфигурацията, а `score` е оценката на решението.
+Разписът от @lst:app-timetable е едновременно задачата и решението. Списъците с анотация `@ProblemFactCollectionProperty` са фактите, които не се променят по време на търсенето: интервали, зали, групи, преподаватели, задочният период, границите на дневните часове на групите и дневната граница на преподавателите. Занятията са единствената колекция, която решателят променя. Полето `constraintWeightOverrides` носи нивата и теглата от конфигурацията, а `score` е оценката на решението.
 
 Listing: Задачата и решението, `Timetable.java` {#lst:app-timetable}
 ```java include=timetable-app/src/main/java/bg/tuvarna/timetable/planning/entity/Timetable.java from="@PlanningSolution" to="@PlanningScore"

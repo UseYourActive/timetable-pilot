@@ -22,6 +22,7 @@ import bg.tuvarna.timetable.planning.entity.PublicationState;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RunStatus;
 import bg.tuvarna.timetable.planning.entity.Teacher;
+import bg.tuvarna.timetable.planning.entity.TeacherHoursLimit;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
 import bg.tuvarna.timetable.planning.entity.TimetableRun;
@@ -469,6 +470,15 @@ class TimetableServiceTest {
   }
 
   @Test
+  void the_daily_limit_of_the_teachers_reaches_the_problem() {
+    Office office = new Office();
+    assertThat(office.problem().getTeacherHoursLimits()).containsExactly(TeacherHoursLimit.DEFAULT);
+
+    office.teacherLimit = new TeacherHoursLimit(6);
+    assertThat(office.problem().getTeacherHoursLimits()).containsExactly(new TeacherHoursLimit(6));
+  }
+
+  @Test
   void the_entered_availability_reaches_the_teachers_of_part_time_classes() {
     BlockedTime council =
         new BlockedTime(DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(16, 0), "Съвет");
@@ -633,6 +643,7 @@ class TimetableServiceTest {
     ConstraintWeights weights = ConstraintWeights.defaults();
     LocalDate termStart = LocalDate.of(2026, 9, 14);
     DailyHoursLimits dailyHours = DailyHoursLimits.DEFAULT;
+    TeacherHoursLimit teacherLimit = TeacherHoursLimit.DEFAULT;
     AvailabilityStore availability = FixedAvailability.none();
     LiftedCommitmentStore commitments = FixedCommitments.none();
 
@@ -645,7 +656,7 @@ class TimetableServiceTest {
           store,
           Fixtures.mapper(),
           FixedSettings.startingOn(termStart),
-          DailyHours.of(dailyHours),
+          DailyHours.of(dailyHours, teacherLimit),
           availability,
           commitments,
           PlanningMetrics.unregistered(),

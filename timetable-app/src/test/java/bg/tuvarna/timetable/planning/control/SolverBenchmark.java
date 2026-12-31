@@ -223,6 +223,7 @@ final class SolverBenchmark {
             Fixtures.rooms(),
             new ConstraintWeights(settings).overrides());
     problem.setDailyHoursLimits(limits);
+    problem.setTeacherHoursLimit(SampleSolveRun.teacherHoursLimit());
     return problem;
   }
 
