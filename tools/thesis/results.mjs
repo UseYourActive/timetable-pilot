@@ -185,14 +185,14 @@ export function charts(m, samples) {
   files['5-university-hard'] = barsSvg({
     title: `Целият университет (${u.classes} занятия, ${u.limitSeconds} s): задължителна оценка (по модул)`,
     rows: uSeeds.map((s) => `зърно ${s}`),
-    series: ['предишна версия', 'текуща версия'],
+    series: ['предишна версия', 'версия след #526'],
     values: uSeeds.map((s) => [pick(s, 'previous', 'hard'), pick(s, 'current', 'hard')]),
     note: `${OWN}; Q001, измервания #220 и #591 от 26 и 28.12.2026 г.; по-къса лента е по-добре`,
   });
   files['5-university-soft'] = barsSvg({
     title: `Целият университет (${u.limitSeconds} s): препоръчителна оценка по зърно (по модул)`,
     rows: uSeeds.map((s) => `зърно ${s}`),
-    series: ['предишна версия', 'текуща версия'],
+    series: ['предишна версия', 'версия след #526'],
     values: uSeeds.map((s) => [pick(s, 'previous', 'soft'), pick(s, 'current', 'soft')]),
     note: `${OWN}; Q001, измервания #220 и #591 от 26 и 28.12.2026 г.; по-къса лента е по-добре`,
   });
