@@ -13,7 +13,7 @@ Plans weekly university timetables, and later exam schedules, from the teaching 
 The five steps of the [documentation](https://useyouractive.github.io/timetable-pilot/), for weekly timetables and for exam sessions:
 
 1. **Import:** reads the teaching load exported from the university's system
-2. **Plan:** places every class at a time and in a room, following 25 rules whose level and weight are set in a configuration file; exam sessions follow rules of their own
+2. **Plan:** places every class at a time and in a room, following 26 rules whose level and weight are set in a configuration file; exam sessions follow rules of their own
 3. **Explain:** lists each broken rule with its reason and examples
 4. **Correct:** staff move or pin classes in the grid and let the rest be planned again
 5. **Publish:** staff log in to publish; everybody sees published timetables in the official layout, finds their own by faculty number, and exports them as HTML or exam calendars as iCalendar files

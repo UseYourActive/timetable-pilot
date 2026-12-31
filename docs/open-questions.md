@@ -90,6 +90,11 @@ The planning office publishes its contacts at [umo.tu-varna.bg](http://umo.tu-va
 | --- | --- | --- | --- | --- |
 | B1 | Which buildings (НУК, Е, М, ТВ, УПБ) are too far apart for the 15-minute break between two classes, and which are so close that a change does not matter? | every change of building counts the same (R19, `building-change`, #885) | УМО | |
 
+## Daily hours of teachers (R20)
+| # | Question | Used until answered | Who may know | Answer |
+| --- | --- | --- | --- | --- |
+| TD1 | Does the planning office have a limit for the academic hours a teacher may teach on one day, and does it differ by position or department? No written rule was found; the official timetable of one semester never plans more than 8 | 8 academic hours for every teacher, as a preference (R20, `teacher-daily-hours`, `timetable.daily-hours.teacher-limit`, #996) | УМО | |
+
 ## Joined classes (R2, R3)
 | # | Question | Used until answered | Who may know | Answer |
 | --- | --- | --- | --- | --- |
