@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T22:39:06.623Z",
+  "at": "2026-12-31T23:03:30.453Z",
   "limit": null,
   "tickets": [
     {
@@ -154,6 +154,15 @@
       "also": [],
       "state": "[\"resting\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-31T22:39:06.623Z"
+    },
+    {
+      "issue": 1005,
+      "title": "Fix SonarQube rule java:S8786: Simplify this regular expression to reduce its runtime, as it has super-linear performanc",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2026-12-31T23:03:30.453Z"
     }
   ]
 }
