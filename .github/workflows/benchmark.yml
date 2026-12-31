@@ -26,8 +26,10 @@ concurrency:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    # Two builds at once (about a minute with the Maven cache of CI), then 2 x 3 seeds of about 17 s each.
-    timeout-minutes: 5
+    # Two builds at once (71 to 102 s measured with the Maven cache of CI), then 2 x 3 seeds of 22 to 53 s each (#999).
+    # The limit is 2 x 3 x SAFETY_LIMIT of SolverBenchmark (120 s) plus 3 minutes for the builds and the rest, so the
+    # program names a seed that is too slow before GitHub cancels the job; tools/benchmark/benchmark.test.mjs checks it.
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: write # the one benchmark comment
