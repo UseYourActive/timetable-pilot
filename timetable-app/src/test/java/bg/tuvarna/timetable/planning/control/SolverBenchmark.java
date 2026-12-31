@@ -42,15 +42,19 @@ final class SolverBenchmark {
   static final List<Long> DEFAULT_SEEDS = List.of(0L, 1L, 2L);
 
   /**
-   * Local-search steps per run: about 17 s on a 4-core machine, where every seed of the sample
-   * reaches 0 hard (3,000 steps leave -24 hard, 40,000 steps -5). Both sides with three seeds take
-   * about two minutes, inside the 5 minutes of the job.
+   * Local-search steps per run: 22 to 53 s on the runners of GitHub (#999). Every seed of the
+   * sample reaches 0 hard (3,000 steps leave -24 hard, 40,000 steps -5). Both sides with three
+   * seeds take about two to six minutes, inside the 15 minutes of the job.
    */
   static final long DEFAULT_STEPS = 60_000;
 
   static final long WARM_UP_STEPS = 1000;
 
-  static final Duration SAFETY_LIMIT = Duration.ofSeconds(60);
+  /**
+   * Ends a seed that is far too slow. The job limit in {@code benchmark.yml} must leave room for it
+   * on every seed of both sides, which {@code tools/benchmark/benchmark.test.mjs} checks.
+   */
+  static final Duration SAFETY_LIMIT = Duration.ofSeconds(120);
 
   private static final String PREFIX = "timetable.constraints.";
 
