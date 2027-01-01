@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T00:25:07.040Z",
+  "at": "2027-01-01T00:26:08.439Z",
   "limit": null,
   "tickets": [
     {
@@ -64,15 +64,6 @@
       "also": [],
       "state": "[\"needs-owner\",null,null,null,null,null,null,null,null]",
       "since": "2026-12-28T11:03:52.475Z"
-    },
-    {
-      "issue": 396,
-      "title": "Remove the copies that open pull requests keep of a cache of main",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2027-01-01T00:25:07.040Z"
     },
     {
       "issue": 430,
@@ -158,13 +149,11 @@
     {
       "issue": 1007,
       "title": "Read three full days of cache totals after the fix of #396 and record the result",
-      "kind": "waits-for",
-      "reason": "waits for ticket #396",
-      "also": [
-        "waits until 2027-01-06 00:00 UTC (line `Not before:`)"
-      ],
-      "state": "[\"waits-for\",null,null,null,null,[396],null,null,null]",
-      "since": "2027-01-01T00:17:22.028Z"
+      "kind": "not-before",
+      "reason": "waits until 2027-01-06 00:00 UTC (line `Not before:`)",
+      "also": [],
+      "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T00:26:08.439Z"
     }
   ]
 }
