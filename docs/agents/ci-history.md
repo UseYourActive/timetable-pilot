@@ -378,3 +378,15 @@ finished in a day (#99).
   - The medians of Q005 there stayed the same: 164 and 162 ms before, 159 and 162 ms after.
   - Not enough alone: all tests side by side in one job (81 s there, so about 100 s for the whole job in CI). Traces without
     pictures save a fifth of the tests' time; they stay, because they show why a test failed.
+- #1014, the shard `datasets`: in the 16 newest green runs with shards (52775240072 to 53107529277) it took 324 to 533 s (median
+  476), of which the coverage 149 s, the planted faults 226 s and everything else 101 s. All other shards had become slower
+  too (medians 365 to 700 s), so moving classes between them could not help.
+  - In about half of 28 stack samples of the test JVMs the JUnit listener of Quarkus was loading classes again, for every single
+    test, although PIT leaves out all Quarkus tests. The property `prod.mode.tests=true` switches it off.
+  - The command of the shard on one machine with 4 cores: 318 s before (coverage 123, faults 168), 204 s with the property
+    (51 and 135), 188 s also with only the first compiler (`TieredStopAtLevel=1`) and the serial garbage collector, and with
+    one pattern and one JSON mapper made once (54 and 99). Each time the same 369 faults had the same results: 329 detected.
+  - Scaled to the medians of CI, phase by phase, this is about 300 s, below the budget of 330 s. The first run of the pull
+    request (53114190511) took 293 s.
+  - Tried without success: `mutationUnitSize` 20, so that the 88 faults of one class do not stay on one core. It was slower,
+    and two faults that no test notices ran into the time limit and counted as detected.

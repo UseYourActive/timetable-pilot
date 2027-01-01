@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { languagesFor } from '../ci/codeql-languages.mjs';
 import { CODEQL_LANGUAGES } from '../orchestrator/decide.mjs';
+import { stripComments } from '../thesis/check.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const WORKFLOWS = ['ci.yml', 'nightly.yml', 'release.yml'];
@@ -153,6 +154,19 @@ test('every control class is mutated by exactly one shard, other classes by none
   }
   const summed = ci.match(/mutation-score\.mjs pit-reports (\S+)/)[1].split(',');
   assert.deepEqual(summed.sort(), shards.map((s) => s.name).sort());
+});
+
+// #1014: without the property the JUnit listener of Quarkus loads the classes again for every single test.
+test('the test JVMs of PIT keep the class loader of Quarkus out, and run no Quarkus test that would need it', () => {
+  const pom = stripComments(read('timetable-app/pom.xml'));
+  const pit = pom.match(/<artifactId>pitest-maven<\/artifactId>[\s\S]*?<\/plugin>/)[0];
+  assert.match(pit, /<jvmArg>-Dprod\.mode\.tests=true<\/jvmArg>/);
+  assert.match(pit, /<excludedGroups>\s*<param>component<\/param>/);
+  const dir = new URL('../../timetable-app/src/test/java/', import.meta.url);
+  const quarkus = classes(dir, '').map((name) => [name, readFileSync(new URL(`${name.replaceAll('.', '/')}.java`, dir), 'utf8')])
+    .filter(([, text]) => /^\s*@Quarkus\w*Test\b/m.test(text));
+  assert.ok(quarkus.length > 10, 'the Quarkus tests were found');
+  assert.deepEqual(quarkus.filter(([, text]) => !/^@Tag\("component"\)/m.test(text)).map(([name]) => name), [], 'Quarkus tests without the tag component');
 });
 
 test('the backend and backend-services jobs together verify every backend module of the reactor', () => {

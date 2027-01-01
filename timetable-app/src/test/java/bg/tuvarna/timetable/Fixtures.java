@@ -40,12 +40,16 @@ public final class Fixtures {
   private static final Pattern CAPACITY_UPDATE =
       Pattern.compile("GREATEST\\(capacity, (\\d+)\\) WHERE id = '([^']+)'");
 
+  private static final ObjectMapper MAPPER =
+      new ObjectMapper()
+          .findAndRegisterModules()
+          .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
   private Fixtures() {}
 
+  /** One mapper for all tests, which must not change it: looking for its modules takes time. */
   public static ObjectMapper mapper() {
-    return new ObjectMapper()
-        .findAndRegisterModules()
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    return MAPPER;
   }
 
   public static PerfokartaExport sampleExport() {
