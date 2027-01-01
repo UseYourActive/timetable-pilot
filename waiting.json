@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T00:20:32.661Z",
+  "at": "2027-01-01T00:22:05.489Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,11 @@
     {
       "issue": 396,
       "title": "Remove the copies that open pull requests keep of a cache of main",
-      "kind": "pr",
-      "reason": "PR #1008 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,1008,null,null,null,null,null]",
-      "since": "2027-01-01T00:20:32.661Z"
+      "state": "[\"next\",null,null,1008,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2027-01-01T00:22:05.489Z"
     },
     {
       "issue": 430,
