@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T23:16:55.008Z",
+  "at": "2027-01-01T23:17:37.368Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 1018,
       "title": "Fix SonarQube rule typescript:S8786 in the client: Simplify this regular expression to reduce its runtime, as it has sup",
-      "kind": "no-epic",
-      "reason": "no epic yet: ticket upkeep gives it one",
+      "kind": "next",
+      "reason": "next: frontend-developer starts to start",
       "also": [],
-      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
-      "since": "2027-01-01T23:16:55.008Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"frontend-developer\",\"run\"]",
+      "since": "2027-01-01T23:17:37.368Z"
     }
   ]
 }
