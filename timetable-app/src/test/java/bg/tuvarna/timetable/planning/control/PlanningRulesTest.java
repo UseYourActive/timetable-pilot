@@ -35,8 +35,6 @@ import bg.tuvarna.timetable.planning.entity.ExerciseGroup;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.LessonType;
 import bg.tuvarna.timetable.planning.entity.PartTimePeriod;
-import bg.tuvarna.timetable.planning.entity.Room;
-import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
@@ -758,11 +756,11 @@ class PlanningRulesTest {
     Lesson lecture = lesson().groups(A, B).at(MONDAY, 1).in(HALL).build();
     Lesson labA = lesson().type(LessonType.LAB).teacher(T2).groups(A).at(MONDAY, 3).in(LAB).build();
     Lesson labB = lesson().type(LessonType.LAB).teacher(T2).groups(B).at(MONDAY, 5).in(LAB).build();
-    // 1б waits in hours 3 and 4 (R13): -2; 1а goes from 608 Е straight to 408 ТВ (R19): -1
+    // 1б waits in hours 3 and 4 (R13): -2; the change of building of 1а costs nothing
     verifier
         .verifyThat()
         .given(lecture, labA, labB)
-        .scores(ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore.ofSoft(-3));
+        .scores(ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore.ofSoft(-2));
   }
 
   @Nested
@@ -1272,124 +1270,34 @@ class PlanningRulesTest {
     }
   }
 
+  /**
+   * No rule looks at buildings (#1003): the whole score of a day with a change of building is 0.
+   */
   @Nested
-  class R19_BuildingChange {
-    private final Room tv = LAB; // 408 ТВ
-    private final Lesson first = lesson().at(TUESDAY, 1).in(HALL).build(); // 608 Е, 7:15–9:00
-
-    private void penalizes(int times, Lesson... lessons) {
-      verifier.verifyThat(rule(Rule.BUILDING_CHANGE)).given((Object[]) lessons).penalizesBy(times);
+  class ChangeOfBuilding {
+    private void costsNothing(Lesson... lessons) {
+      verifier
+          .verifyThat()
+          .given((Object[]) lessons)
+          .scores(ai.timefold.solver.core.api.score.buildin.hardsoft.HardSoftScore.ZERO);
     }
 
-    /** A class of 1а at 9:15 in the other building with another teacher. */
-    private LessonMother next() {
-      return lesson().teacher(T2).at(TUESDAY, 3).in(tv);
-    }
-
-    @Test
-    void two_classes_of_a_subgroup_in_two_buildings_cost_one() {
-      Room room305 = new Room("305 ТВ", RoomType.SEMINAR_ROOM, 60, true, true, null);
-      penalizes(1, first, next().in(room305).build());
-      penalizes(1, next().build(), first);
+    /** A lab with the teacher of the lectures. */
+    private LessonMother lab() {
+      return lesson().type(LessonType.LAB).in(LAB); // 408 ТВ
     }
 
     @Test
-    void two_rooms_of_one_building_are_fine() {
-      penalizes(0, first, next().in(HALL_2).build());
-      penalizes(0, first, next().in(HALL).build());
+    void classes_of_a_subgroup_and_a_teacher_directly_after_each_other_cost_nothing() {
+      costsNothing(lesson().at(TUESDAY, 1).in(HALL).build(), lab().at(TUESDAY, 3).build());
+      costsNothing(lab().at(TUESDAY, 1).build(), lesson().at(TUESDAY, 3).in(HALL).build());
     }
 
     @Test
-    void a_free_period_between_the_classes_is_fine() {
-      penalizes(0, first, next().at(TUESDAY, 5).build());
-    }
-
-    @Test
-    void lunch_between_the_classes_is_fine_and_other_starts_are_not() {
-      Lesson beforeLunch = lesson().at(TUESDAY, 5).build();
-      penalizes(0, beforeLunch, next().at(TUESDAY, 7).build());
-      penalizes(1, lesson().at(TUESDAY, 7).build(), next().at(TUESDAY, 9).build());
-      // 8:15–11:00 and then 11:15
-      penalizes(1, lesson().hours(3).at(TUESDAY, 2).build(), next().at(TUESDAY, 5).build());
-    }
-
-    @Test
-    void another_day_is_fine() {
-      penalizes(0, first, next().at(WEDNESDAY, 3).build());
-    }
-
-    @Test
-    void each_shared_subgroup_costs_one_and_the_same_teacher_one_more() {
-      Lesson joined = lesson().groups(A, B).at(TUESDAY, 1).build();
-      penalizes(2, joined, next().groups(A, B).build());
-      penalizes(3, joined, next().teacher(T1).groups(A, B).build());
-      // only 1б has both
-      penalizes(1, joined, next().groups(B, OTHER).build());
-    }
-
-    @Test
-    void a_teacher_with_classes_of_different_subgroups_costs_one() {
-      penalizes(1, first, next().teacher(T1).groups(OTHER).build());
-      penalizes(0, first, next().groups(OTHER).build());
-    }
-
-    @Test
-    void classes_that_never_meet_in_the_same_week_are_fine() {
-      WeekSet term = WeekSet.fullTerm();
-      Lesson odd = lesson().weeks(term.oddWeeks()).at(TUESDAY, 1).build();
-      penalizes(0, odd, next().teacher(T1).weeks(term.evenWeeks()).build());
-      penalizes(1, odd, next().build());
-    }
-
-    @Test
-    void a_pair_with_one_common_week_counts_once() {
-      penalizes(
-          1,
-          lesson().weeks(WeekSet.range(1, 7)).at(TUESDAY, 1).build(),
-          next().weeks(WeekSet.range(7, 15)).build());
-    }
-
-    @Test
-    void a_joined_class_after_the_own_term_costs_nothing_for_the_subgroup() {
-      Lesson joined =
-          lesson()
-              .groups(A, B)
-              .weeks(WeekSet.range(11, 15))
-              .shorterTerms(Map.of(A, 10))
-              .at(TUESDAY, 1)
-              .build();
-      penalizes(0, joined, next().groups(A).build());
-      penalizes(1, joined, next().groups(A, B).build());
-    }
-
-    @Test
-    void the_sports_hall_has_no_building() {
-      penalizes(0, first, next().type(LessonType.SPORT).in(GYM).build());
-      penalizes(0, lesson().type(LessonType.SPORT).at(TUESDAY, 1).in(GYM).build(), next().build());
-    }
-
-    @Test
-    void a_class_without_a_room_is_fine() {
-      Lesson noRoom = next().build();
-      noRoom.setRoom(null);
-      penalizes(0, first, noRoom);
-    }
-
-    @Test
-    void part_time_dates_are_fine() {
-      LocalDate tuesday = LocalDate.of(2026, 9, 1);
-      Lesson dated = lesson().on(tuesday, 1).build();
-      Lesson datedNext = next().on(tuesday, 3).build();
-      penalizes(0, dated, datedNext);
-      penalizes(0, dated, next().build());
-      penalizes(0, first, datedNext);
-    }
-
-    @Test
-    void pinned_classes_count_like_others() {
-      Lesson pinned = next().build();
-      pinned.setPinned(true);
-      penalizes(1, first, pinned);
+    void a_joined_class_costs_nothing_for_all_its_subgroups() {
+      costsNothing(
+          lesson().groups(A, B).at(TUESDAY, 1).in(HALL).build(),
+          lab().groups(A, B).at(TUESDAY, 3).build());
     }
   }
 

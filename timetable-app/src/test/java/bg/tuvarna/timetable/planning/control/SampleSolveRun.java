@@ -268,8 +268,6 @@ final class SampleSolveRun {
                     new ConstraintWeights.Setting(Rule.Level.SOFT, 5),
                     "short-night",
                     new ConstraintWeights.Setting(Rule.Level.SOFT, 5),
-                    "building-change",
-                    new ConstraintWeights.Setting(Rule.Level.SOFT, 1),
                     "teacher-daily-hours",
                     new ConstraintWeights.Setting(Rule.Level.SOFT, 5)))
             .overrides();

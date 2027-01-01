@@ -19,15 +19,17 @@ characteristic: Functional suitability, performance efficiency
 
 The workflow `Benchmark` (`.github/workflows/benchmark.yml`, #52) runs on pull requests that change planning code, the solver configuration, the weights in `application.properties` or the sample. It builds `main` and the branch, then solves the sample (`data/ai-sit.json`, 251 weekly classes) with `node tools/benchmark/benchmark.mjs run` for `main` and then for the branch on the same runner: seeds 0, 1 and 2, 60,000 local-search steps each, the weights of `application.properties` of each side. One comment on the pull request, updated on every push, lists hard and soft per seed, the median, the time and the score calculations per second; the job summary has the same table.
 
-Why steps and not time: a time limit gives a different number of steps on a busy shared runner, so the scores of two runs differ even with the same code. With a step limit and a fixed seed the score is the same on every machine (`SolverBenchmarkTest`); only the time varies, and times are compared only inside one job. 60,000 steps reach 0 hard with every seed (#597). They took 22 to 53 s per seed on the runners of GitHub (six runs of 2026-12-31, #999), about twice as long as before R19 (#885). A safety limit of 120 s per seed marks a run that ends by time as not repeatable and fails the job with exit code 3. The job limit is 15 minutes: the safety limit for all six seeds plus 3 minutes for the builds and the rest, so a seed that is too slow is named in the log before GitHub cancels the job (`tools/benchmark/benchmark.test.mjs` checks the relation).
+Why steps and not time: a time limit gives a different number of steps on a busy shared runner, so the scores of two runs differ even with the same code. With a step limit and a fixed seed the score is the same on every machine (`SolverBenchmarkTest`); only the time varies, and times are compared only inside one job. 60,000 steps reach 0 hard with every seed (#597). They took 22 to 53 s per seed on the runners of GitHub (six runs of 2026-12-31, #999), about twice as long as before R19 (#885); R19 is withdrawn since #1003. A safety limit of 120 s per seed marks a run that ends by time as not repeatable and fails the job with exit code 3. The job limit is 15 minutes: the safety limit for all six seeds plus 3 minutes for the builds and the rest, so a seed that is too slow is named in the log before GitHub cancels the job (`tools/benchmark/benchmark.test.mjs` checks the relation).
 
 The verdict follows the rule of the R6 measurement below: worse is a lower median hard, or a median soft below the median soft of `main` minus its spread between seeds; better is the same the other way round. Changed weights are listed, because they change what a soft point means. The job reports and does not fail: a worse result is visible before the merge and needs its reason in the pull request.
 
 ## Status
 
+Soft scores measured with R19 (`building-change`), from #885 (2026-12-30) until #1003 (2026-12-31), cannot be compared with later ones: the rule is withdrawn and its points are gone ([the entry of #1003](#without-the-rule-about-buildings-r19-withdrawn)). Gap hours and hard scores are counted as before.
+
 Soft scores measured before #996 (2026-12-31) are not comparable with later ones: R20 (`teacher-daily-hours`, weight 5) is a new soft rule ([the entry of #996](#long-days-of-teachers-r20)). Gap hours and hard scores are counted as before.
 
-Soft scores measured before #885 (2026-12-30) are not comparable with later ones: R19 (`building-change`, weight 1) is a new soft rule ([the entry of #885](#rooms-in-the-same-building-r19)). Gap hours and hard scores are counted as before.
+Soft scores measured before #885 (2026-12-30) are not comparable with later ones: R19 (`building-change`, weight 1), withdrawn since #1003, was a new soft rule ([the entry of #885](#rooms-in-the-same-building-r19)). Gap hours and hard scores are counted as before.
 
 Soft scores measured before #882 (2026-12-29) are not comparable with later ones: R18 (`short-night`, weight 5) is a new soft rule ([the entry of #882](#short-nights-r18)). Gap hours and hard scores are counted as before.
 
@@ -390,6 +392,8 @@ The median goes from -368 to -320 soft although a rule was added: the search tak
 
 ### Rooms in the same building (R19)
 
+> **A record of a rule that was removed.** R19 was withdrawn on 2026-12-31 (#1003). The class, its count `BuildingChanges` and the commands below exist only in the commits named here. The current numbers are in [the entry of #1003](#without-the-rule-about-buildings-r19-withdrawn).
+
 #885, 2026-12-30. **Level SOFT, weight 1**, the starting value and the smallest possible. The new soft rule R19 (`building-change`) counts two classes that follow each other directly in different buildings: once for each subgroup that has both and once more when the teacher is the same. **Soft scores before this rule cannot be compared with later ones**: the official timetable goes from -8695 to -9360 soft (519 matches of R19) without a change of any class.
 
 `OfficialScoreRun 300` on `data/umo/zimen-export.json` (2437 weekly classes, no part-time ones). "Without" is commit `c1b018b2` (`main` at `b733fcce` and only the new count), weight 1 is commit `b80b06e0`. Seeds 0 and 1 ran at the same time, each pinned to its own physical core. Machine: AMD EPYC 9V45, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13.1. The server was stopped and nothing was built or tested meanwhile. Repeat with (seed 1: `taskset -c 2,3` and `-Dseed=1`)
@@ -450,6 +454,8 @@ The prototype of the ticket saw a much smaller effect with weight 1 (43.7 % afte
 The soft score is 146, 158 and 68 points lower. R19 itself costs 64, 56 and 50 of them; the rest is the price of the rule in the others: R13 of subgroups (-112, -100 and -108 against -80, -60 and -112) and teachers (-38, -42 and -32 against -18, -20 and -30), R17 (-250, -260 and -235 against -220, -240 and -235), and one day with lectures only (R7, -20) with seeds 1 and 2. In a department's file there are few classes to choose from, so more changes of building cannot be avoided without a gap. The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-464soft, 0hard/-479soft and 0hard/-449soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -326, -324 and -377.
 
 ### Long days of teachers (R20)
+
+> Both sides of this entry were measured with R19, which was removed later (#1003). R20 and its weight did not change; the comparison without R19 is in [the entry of #1003](#without-the-rule-about-buildings-r19-withdrawn).
 
 #996, 2026-12-31. **Level SOFT, weight 5** for each hour above the limit, the starting value. The new soft rule R20 (`teacher-daily-hours`) counts the academic hours above 8 (`timetable.daily-hours.teacher-limit`) of a teacher and day in the busiest week; classes at the same time count once. **Soft scores before this rule cannot be compared with later ones**: the official timetable goes from -9360 to -9365 soft (one match of R20) without a change of any class.
 
@@ -518,6 +524,45 @@ With R20 the single-class days, the short nights and both shares of changes of b
 | 2 | 0 / -446 | 10 of 103 | 30 | 0 / -497 | 2 of 98 | 6 |
 
 The longest day has 12 hours in all six runs. The soft score is 51, 0 and 51 points lower; R20 itself costs 40, 30 and 30 of them. Here the rule leaves 95 % of the score calculations per second (21,453, 21,561 and 21,292 against 22,457, 22,783 and 22,443). The benchmark (`node tools/benchmark/benchmark.mjs run`, 60,000 steps) gives 0hard/-516soft, 0hard/-481soft and 0hard/-498soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); before the rule it was -464, -479 and -449.
+
+### Without the rule about buildings (R19 withdrawn)
+
+#1003, 2026-12-31. **R19 (`building-change`) is removed; these are the current numbers of the whole university at 300 s and of the sample.** The author decided that the rule makes no sense for the university. No other rule, weight, limit or solver setting changed. **Soft scores with R19 (from #885 to #1003) cannot be compared with later ones**: the official timetable goes from -9365 to -8700 soft without a change of any class.
+
+`OfficialScoreRun 300` on `data/umo/zimen-export.json` (2437 weekly classes, no part-time ones). "With R19" is commit `9889a4b1` (`main`), "without R19" is commit `19c940d7`. "R20 off" is `19c940d7` with `Rule.Level.OFF` for `teacher-daily-hours` in `SampleSolveRun`, so that the effect of R20 is known for the rules in use now. Seeds 0 and 1 of a version ran at the same time, each pinned to its own physical core, and the versions ran one after the other. Machine: AMD EPYC 7763, 2 physical cores with 2 threads each, 16 GB, Linux 7.0.0-1024-azure, Java 21.0.13.1. The server was stopped and nothing was built or tested during the runs; documents were edited. Repeat with (seed 1: `taskset -c 2,3` and `-Dseed=1`)
+
+```bash
+cd timetable-app
+taskset -c 0,1 java -Dseed=0 -cp "target/test-classes:target/classes:target/quarkus-app/lib/main/*" \
+  bg.tuvarna.timetable.planning.control.OfficialScoreRun 300
+```
+
+R7: score (matches).
+
+| | Seed | Hard | Soft | Gap hours of teachers | Gap hours of subgroups | R7 | Single-class days without sport | With sport | Short nights without / with sport | Teacher days above 8 hours | Hours too many | Longest day | Unplaced | Score calculations per second |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Official | | -2023 | -8700 | 346 | 422 | -6320 (316) | 311 of 3127 (9.9 %) | | 4 | 1 of 987 | 1 | 9 | 98 | |
+| With R19 | 0 | -17 | -2267 | 154 | 146 | -920 (46) | 265 of 3011 (8.8 %) | 30 of 3013 (1.0 %) | 5 / 5 | 24 of 1340 | 55 | 12 | 0 | 4372 |
+| With R19 | 1 | -17 | -2638 | 147 | 274 | -1000 (50) | 240 of 2999 (8.0 %) | 36 of 3000 (1.2 %) | 0 / 0 | 27 of 1361 | 57 | 12 | 0 | 4033 |
+| **Without R19 (current)** | 0 | -17 | -1809 | 109 | 160 | -960 (48) | 232 of 2999 (7.7 %) | 27 of 3002 (0.9 %) | 0 / 0 | 24 of 1335 | 56 | 12 | 0 | 4419 |
+| **Without R19 (current)** | 1 | -17 | -1796 | 101 | 155 | -940 (47) | 251 of 2994 (8.4 %) | 29 of 2997 (1.0 %) | 2 / 7 | 25 of 1332 | 57 | 12 | 0 | 4910 |
+| Without R19, R20 off | 0 | -17 | -1488 | 65 | 144 | -1020 (51) | 250 of 3005 (8.3 %) | 21 of 3006 (0.7 %) | 3 / 4 | 67 of 1332 | 168 | 12 | 0 | 4681 |
+| Without R19, R20 off | 1 | -17 | -1546 | 64 | 171 | -1040 (52) | 237 of 3013 (7.9 %) | 14 of 3015 (0.5 %) | 12 / 16 | 75 of 1330 | 188 | 12 | 0 | 5002 |
+
+**What the removal brings.** Gap hours of teachers fall from 154 to 109 and from 147 to 101, by about 45 with both seeds. Those of subgroups go from 146 to 160 with seed 0 and from 274 to 155 with seed 1: no direction with two seeds. The soft score is 458 and 842 points higher; R19 itself cost 466 (441 matches) and 513 (484 matches) of them, so the other rules together are 8 points worse with seed 0 and 329 better with seed 1. The hard score, the days with a single class and the long days of teachers stay about the same. The score calculations per second are 101 and 122 % of those with the rule. How often people change building is no longer counted. Two seeds show the direction, not the spread, and a time limit does not repeat exactly.
+
+**R20 without R19.** The conditions of #996 also hold without R19: 24 of 67 (36 %) and 25 of 75 (33 %) of the teacher days above 8 hours are left, the hard score is the same, every class is placed, and the gap hours stay below the official ones. The price is 44 and 37 more gap hours of teachers; those of subgroups go from 144 to 160 and from 171 to 155. The rule leaves 94 and 98 % of the score calculations per second. So weight 5 stays.
+
+**The sample** (251 weekly classes) still reaches 0 hard after 60 s with every seed, nothing unplaced. `SampleSolveRun 60` with `-Dseed=<n>`, one seed after the other, both versions at the same time on their own physical cores:
+
+| Seed | With R19: hard / soft | R19 in it: score (matches) | Without: hard / soft | Without: unplaced | Teacher days above 8 hours, with / without |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0 / -516 | -61 (55) | 0 / -444 | 0 | 4 of 100 / 2 of 96 |
+| 1 | 0 / -481 | -60 (54) | 0 / -380 | 0 | 2 of 102 / 3 of 99 |
+| 2 | 0 / -498 | -62 (57) | 0 / -405 | 0 | 2 of 98 / 3 of 101 |
+
+The soft score is 72, 101 and 93 points higher, of which R19 itself cost 61, 60 and 62. The solver makes 28, 30 and 35 % more score calculations per second. The benchmark (`node tools/benchmark/benchmark.mjs run --no-build`, 60,000 steps, the two runs at the same time on their own physical cores) gives 0hard/-446soft, 0hard/-380soft and 0hard/-405soft for seeds 0, 1 and 2, twice the same (`thesis/data/5-benchmark-sample-*.json`); with the rule it was -516, -481 and -498.
+
 ### Whole university over time with the new search
 
 #853, 2026-12-29, commit `05ef2539` of `main`. **Recommended time: 600 s**; it replaces the 1800 s of [#596](#whole-university-over-time). The search is the one #852 left in `solverConfig.xml`: that of #597 (change and swap moves, `NextToMoveFactory`, late acceptance 10) and `FreeBlockMoveFactory`, which offers no moves here because the data has no part-time classes. No rule, weight, limit or solver setting changed. The curve was measured before R17 ([#881](#days-with-a-single-class-r17)) and R18 ([#882](#short-nights-r18)) and has no points of these rules.

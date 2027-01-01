@@ -4,6 +4,18 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and C
 
 ## [Unreleased]
 
+### Removed
+- Planning no longer looks at buildings: the rule „Смяна на сграда между две поредни занятия“ (`building-change`) is gone from
+  the list of rules, from new timetables and from the explanation of existing ones. Scores of timetables made with 0.2.0
+  or 0.3.0 are not comparable with those of new ones.
+
+### Before you update
+- Remove every `timetable.constraints.building-change.*` line (level or weight) from your own configuration files and `-D`
+  options. The server still starts with such a line, but the list of rules fails with „Unknown constraint
+  building-change“, and so does planning. The environment variables `TIMETABLE_CONSTRAINTS_BUILDING_CHANGE_LEVEL` and
+  `_WEIGHT` have no effect any more and can be removed too.
+- The stored score of an existing timetable still contains the points of the removed rule.
+
 ## [0.3.0] - 2026-12-31
 
 When a day or a room is closed late, staff can now repair an exam schedule without moving nearly every exam. Everybody can

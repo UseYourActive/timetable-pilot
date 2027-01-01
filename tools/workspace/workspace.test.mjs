@@ -413,7 +413,7 @@ test('the contract, a class of the two models or a chapter runs the test of the 
   const countsTest = 'tools/thesis/counts.test.mjs';
   const runs = (file) => plan([file], only(countsTest, file), () => [], () => []).some((c) => c.args.includes(countsTest));
   assert.ok(runs('timetable-api/src/main/openapi/openapi.yaml'));
-  assert.ok(runs(`${MAIN}planning/control/constraints/BuildingChange.java`));
+  assert.ok(runs(`${MAIN}planning/control/constraints/ShortNight.java`));
   assert.ok(runs(`${MAIN}exams/entity/Exam.java`));
   assert.ok(runs('thesis/chapters/3.4.5-package-diagram.md'));
   assert.ok(!runs(`${MAIN}rooms/control/RoomCatalog.java`));

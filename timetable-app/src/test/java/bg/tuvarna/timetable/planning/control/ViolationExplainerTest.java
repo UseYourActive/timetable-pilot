@@ -1,9 +1,7 @@
 package bg.tuvarna.timetable.planning.control;
 
 import static bg.tuvarna.timetable.planning.control.LessonMother.A;
-import static bg.tuvarna.timetable.planning.control.LessonMother.B;
 import static bg.tuvarna.timetable.planning.control.LessonMother.HALL;
-import static bg.tuvarna.timetable.planning.control.LessonMother.OTHER;
 import static bg.tuvarna.timetable.planning.control.LessonMother.T1;
 import static bg.tuvarna.timetable.planning.control.LessonMother.T2;
 import static bg.tuvarna.timetable.planning.control.LessonMother.lesson;
@@ -17,11 +15,8 @@ import ai.timefold.solver.core.config.solver.SolverConfig;
 import bg.tuvarna.timetable.planning.entity.DailyHoursLimits;
 import bg.tuvarna.timetable.planning.entity.Lesson;
 import bg.tuvarna.timetable.planning.entity.Move;
-import bg.tuvarna.timetable.planning.entity.Room;
-import bg.tuvarna.timetable.planning.entity.RoomType;
 import bg.tuvarna.timetable.planning.entity.Rule;
 import bg.tuvarna.timetable.planning.entity.RuleChange;
-import bg.tuvarna.timetable.planning.entity.StudentGroup;
 import bg.tuvarna.timetable.planning.entity.Teacher;
 import bg.tuvarna.timetable.planning.entity.Timeslot;
 import bg.tuvarna.timetable.planning.entity.Timetable;
@@ -225,74 +220,6 @@ class ViolationExplainerTest {
       lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.MONDAY, 11).build(),
       lesson().teacher(T1).groups(A).in(HALL).at(DayOfWeek.TUESDAY, 1).build()
     };
-  }
-
-  private static List<String> buildingChange(Lesson first, Lesson second) {
-    ViolationSummary summary =
-        ViolationExplainer.explain(
-                SOLUTIONS.analyze(timetable(ConstraintWeights.defaults(), first, second)))
-            .stream()
-            .filter(v -> v.rule() == Rule.BUILDING_CHANGE)
-            .findFirst()
-            .orElseThrow();
-    assertThat(summary.hard()).isFalse();
-    assertThat(summary.matches()).isEqualTo(1);
-    return summary.examples();
-  }
-
-  /** Tuesday 7:15 in 608 Е. */
-  private static LessonMother inE() {
-    return lesson().teacher(T1).in(HALL).at(DayOfWeek.TUESDAY, 1);
-  }
-
-  /** Tuesday 9:15 in 305 ТВ with another teacher. */
-  private static LessonMother inTv() {
-    Room room = new Room("305 ТВ", RoomType.SEMINAR_ROOM, 60, true, true, null);
-    return lesson().teacher(T2).in(room).at(DayOfWeek.TUESDAY, 3);
-  }
-
-  @Test
-  void a_change_of_building_names_the_subgroup_the_day_and_both_rooms() {
-    assertThat(buildingChange(inE().build(), inTv().build()))
-        .containsExactly(A + " – вторник: 305 ТВ, след 608 Е");
-  }
-
-  @Test
-  void a_change_of_building_names_three_subgroups_and_counts_the_others() {
-    StudentGroup third = LessonMother.group("2", "б");
-    StudentGroup[] three = {A, B, OTHER};
-    StudentGroup[] five = {A, B, OTHER, third, LessonMother.group("3", "а")};
-
-    assertThat(buildingChange(inE().groups(three).build(), inTv().groups(three).build()))
-        .containsExactly(A + ", " + B + ", " + OTHER + " – вторник: 305 ТВ, след 608 Е");
-    assertThat(buildingChange(inE().groups(five).build(), inTv().groups(five).build()))
-        .containsExactly(A + ", " + B + ", " + OTHER + " и още 2 – вторник: 305 ТВ, след 608 Е");
-  }
-
-  @Test
-  void a_change_of_building_names_the_teacher_of_both_classes() {
-    assertThat(buildingChange(inE().build(), inTv().teacher(T1).build()))
-        .containsExactly(A + ", " + T1.name() + " – вторник: 305 ТВ, след 608 Е");
-    assertThat(buildingChange(inE().build(), inTv().teacher(T1).groups(B).build()))
-        .containsExactly(T1.name() + " – вторник: 305 ТВ, след 608 Е");
-  }
-
-  @Test
-  void changes_of_building_cost_the_weight_and_nothing_when_the_rule_is_off() {
-    // R7 is off here, because the day has lectures only
-    assertThat(changeOfBuilding(Rule.Level.SOFT)).isEqualTo(HardSoftScore.ofSoft(-7));
-    assertThat(changeOfBuilding(Rule.Level.OFF)).isEqualTo(HardSoftScore.ZERO);
-  }
-
-  private static HardSoftScore changeOfBuilding(Rule.Level level) {
-    ConstraintWeights weights =
-        new ConstraintWeights(
-            Map.of(
-                Rule.BUILDING_CHANGE.id(),
-                new ConstraintWeights.Setting(level, 7),
-                Rule.LECTURES_ONLY_DAY.id(),
-                new ConstraintWeights.Setting(Rule.Level.OFF, 1)));
-    return SOLUTIONS.analyze(timetable(weights, inE().build(), inTv().build())).score();
   }
 
   /** Classes of two hours one after the other from 7:15 on. */
