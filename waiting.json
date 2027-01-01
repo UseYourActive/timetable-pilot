@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-31T23:56:39.053Z",
+  "at": "2027-01-01T00:03:04.946Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,11 @@
     {
       "issue": 396,
       "title": "Read three days of cache totals on main and post them on #328",
-      "kind": "not-before",
-      "reason": "waits until 2027-01-01 00:00 UTC (line `Not before:`)",
+      "kind": "next",
+      "reason": "next: backend-developer starts to continue",
       "also": [],
-      "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
-      "since": "2026-12-28T22:19:32.233Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2027-01-01T00:03:04.946Z"
     },
     {
       "issue": 430,
@@ -149,13 +149,11 @@
     {
       "issue": 1003,
       "title": "Remove R19: no rule about buildings for classes that follow each other",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #1004",
-      "also": [
-        "PR #1004 is being changed"
-      ],
-      "state": "[\"running\",null,null,1004,null,null,null,\"solver-engineer\",null]",
-      "since": "2026-12-31T23:56:39.053Z"
+      "kind": "resting",
+      "reason": "plan limit or a stop: rests until about 00:32 UTC",
+      "also": [],
+      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T00:03:04.946Z"
     }
   ]
 }
