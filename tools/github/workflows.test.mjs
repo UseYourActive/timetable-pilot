@@ -808,7 +808,7 @@ export function waitingSteps(yaml, load = loadScript) {
 /** Steps that may ask GitHub in a loop, as `<file>: <step>`, each with its reason. A job that only waits is none. */
 const MAY_WAIT = {
   'workflows/pulse.yml: Next pulse': 'waits only after a refused start, until the requests of the hour are renewed; giving up would stop the automation',
-  'workflows/ci.yml: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)': 'the job does its own checks first; its Sonar step needs the files of two jobs that are usually finished by then',
+  'workflows/ci.yml: Client coverage of the client-tests jobs and build of the backend-services job are uploaded (#196)': 'the job does its own checks first; its Sonar step needs the files of four jobs that are usually finished by then',
   'workflows/agent.yml: Tell the agent about checks that fail while it works': 'runs in the background next to the model, which works meanwhile (out of scope of #624)',
   "workflows/agent.yml: Rehearse the plan's limit": 'runs in the background next to the model, only in a rehearsal started by hand',
   'workflows/orchestrator.yml: run: node tools/orchestrator/run.mjs': 'seconds after its own request, at most 30, until GitHub lists the started run or can merge; without it work would start twice',

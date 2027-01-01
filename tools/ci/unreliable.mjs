@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 export const LABEL = 'unreliable-test';
 /** The test jobs of ci.yml that upload test-results-<job>. */
-export const JOBS = ['backend', 'backend-services', 'container', 'frontend', 'tools'];
+export const JOBS = ['backend', 'backend-services', 'container', 'client-tests-1', 'client-tests-2', 'client-tests-3', 'tools'];
 /** A short, fixed-form name of a test id: sha256 of the id, first 12 hex digits. */
 export const fingerprint = (id) => createHash('sha256').update(String(id)).digest('hex').slice(0, 12);
 const MARKER = (id) => `<!-- unreliable:${fingerprint(id)} -->`;

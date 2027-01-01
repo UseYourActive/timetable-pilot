@@ -26,7 +26,7 @@ const HARD_PR_PAUSE_HOURS = 3;
 const REWORK = new Set(['merge-conflict', 'checks-failed', 'changes-requested']);
 
 /** The jobs that ci-ok waits for (.github/workflows/ci.yml). */
-export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'monitoring', 'frontend', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed', 'e2e', 'design', 'sonar-github'];
+export const CI_JOBS = ['changes', 'alerts', 'backend', 'backend-services', 'container', 'monitoring', 'frontend', 'client-tests-1', 'client-tests-2', 'client-tests-3', 'tools', 'thesis', 'docs', 'security', 'mutation', 'ui-speed', 'e2e', 'design', 'sonar-github'];
 /** The job of codeql.yml that chooses the languages of a PR (#622). When it fails, nothing is analysed. */
 export const CODEQL_LANGUAGES = 'codeql (languages)';
 /** The ticket that unstick.mjs opens when CI fails on main. While main is red nothing lands, so everything waits for it. */

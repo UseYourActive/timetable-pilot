@@ -25,8 +25,8 @@ export default defineConfig({
     // backend job of ci.yml ran the client tests next to the Maven build). Only the wait is longer, every expectation
     // stays the same (#196).
     testTimeout: 30000,
-    // `npm run coverage` (frontend job of ci.yml) writes coverage/lcov.info, which the SonarQube analysis of the
-    // backend job reads
+    // `npm run coverage` (client-tests jobs of ci.yml, one third of the files each) writes coverage/lcov.info, which
+    // the SonarQube analysis of the backend job reads
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'lcov'],

@@ -1,5 +1,5 @@
 {
-  "$comment": "Budget per job of ci.yml in minutes (#326), a little above the medians of 2026-12-26 (alerts and ui-speed: of 2026-12-27 and 28; the nine shards of #580: from three runs of 2026-12-29; design: from 15 runs of design.yml of 2026-12-29, median 5.0, #446; sonar-github: an estimate until real runs exist, #638); ci-times.test.mjs compares the keys with ci.yml; ci-ok is the time from the first job of a run to the end of ci-ok. A job whose median of a week is above its budget gets one ticket (tools/orchestrator/ci-times.mjs). Raise a budget only with a reason in the PR.",
+  "$comment": "Budget per job of ci.yml in minutes (#326), a little above the medians of 2026-12-26 (alerts and ui-speed: of 2026-12-27 and 28; the nine shards of #580: from three runs of 2026-12-29; design: from 15 runs of design.yml of 2026-12-29, median 5.0, #446; sonar-github: an estimate until real runs exist, #638; client-tests-1 to -3: the budget of frontend, which ran these tests before, #1012); ci-times.test.mjs compares the keys with ci.yml; ci-ok is the time from the first job of a run to the end of ci-ok. A job whose median of a week is above its budget gets one ticket (tools/orchestrator/ci-times.mjs). Raise a budget only with a reason in the PR.",
   "ci-ok": 14,
   "changes": 1,
   "alerts": 1,
@@ -11,6 +11,9 @@
   "e2e": 6,
   "design": 6,
   "frontend": 1,
+  "client-tests-1": 1,
+  "client-tests-2": 1,
+  "client-tests-3": 1,
   "ui-speed": 1.5,
   "docs": 1,
   "security": 1,

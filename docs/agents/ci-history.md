@@ -360,3 +360,14 @@ finished in a day (#99).
   At first the limit was the time of `backend` in the same run, but that measured the luck of `backend`: in 33 green PR
   runs with 14 shards (28 Dec 23:23 to 29 Dec 02:11 UTC) it took 248 to 633 s (median 328), the slowest shard 306 to 371
   (median 339). In the third run `backend` was faster than even the average shard, which no split into nine can beat.
+- #1012, the job `frontend`: in the 23 newest green runs (52815011169 to 53071220645) it took 90 to 164 s (median 123), of
+  which the client tests 58 to 108 s (median 78). Everything but the tests, their summary and the uploads took 29 to 54 s
+  (median 43), so no change of the tests alone could keep the job below a minute for long.
+  - The tests now run in `client-tests-1` to `client-tests-3`. `frontend` keeps the types, the linter and the build.
+  - The tests of `LessonEditor` waited 250 ms of real time for nearly every preview, and one of `SearchPage` the 5 s of its
+    time limit. They now use a delay of 20 ms and the clock of the test; a new test checks the delay itself.
+  - On one machine with 4 cores all tests took 105 s before. As three parts they take 45, 24 and 36 s when Vitest divides
+    the files by a hash, and 33, 33 and 38 s when they are divided by size (`frontend/vitest.config.ts`). The sum of the three
+    coverage reports has the same covered lines and branches as one report of all tests.
+  - Tried without success: two parts (58 and 43 s), four workers instead of three (no faster), and bundling Material UI
+    for the tests (1 s).
