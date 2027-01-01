@@ -49,15 +49,48 @@ test('the newest cache of every purpose on main stays, whatever the time and the
   }
 });
 
-test('caches of closed pull requests go, those of open ones stay', () => {
+test('caches of closed pull requests go, those of open ones stay unless main keeps the same one', () => {
   const gone = removedIds(recorded);
+  const keptOnMain = new Set(recorded.filter((c) => c.ref === MAIN && !gone.has(c.id)).map((c) => c.key));
   for (const c of recorded.filter((x) => x.ref.startsWith('refs/pull/'))) {
     const pr = Number(c.ref.split('/')[2]);
-    assert.equal(gone.has(c.id), !OPEN.includes(pr), c.ref);
+    assert.equal(gone.has(c.id), !OPEN.includes(pr) || keptOnMain.has(c.key), `${c.ref} ${c.key}`);
   }
   // Right after #279 closes, its Maven cache is chosen at the next cleaning.
   const closed = recorded.find((c) => c.ref === 'refs/pull/279/merge');
   assert.ok(removedIds(recorded, [337, 308, 307]).has(closed.id));
+});
+
+// The Maven caches saved on 2026-12-29 before the cleaning of 01:12:48 UTC and still there then, and the Trivy database
+// of main. That day reached 8 625 672 574 bytes in 49 caches (#396). GitHub keeps no old lists, so this one is rebuilt
+// from the "Cache saved" lines of the job logs: key, ref, time and size are theirs; the ids are made up, and the last
+// read is set to the time of saving.
+const peak = JSON.parse(readFileSync('tools/orchestrator/fixtures/caches-2026-12-29.json', 'utf8'));
+const PEAK_OPEN = [658, 689, 707, 714, 718, 719, 720];
+const PEAK_NOW = Date.parse('2026-12-29T01:12:48Z');
+
+test('at the peak of 2026-12-29 the copies that open pull requests keep of a cache of main go (#396)', () => {
+  const copies = choose(peak, PEAK_OPEN, PEAK_NOW).filter((c) => c.reason === 'main has the same cache');
+  assert.deepEqual(copies.map((c) => Number(c.ref.split('/')[2])).sort(), [658, 689, 707, 714, 719]);
+  const [onMain] = peak.filter((c) => c.ref === MAIN && c.key.includes('maven'));
+  for (const c of copies) assert.equal(c.key, onMain.key);
+  assert.equal(copies.reduce((bytes, c) => bytes + c.size_in_bytes, 0), 1_532_721_747);
+  // A key that main does not have is the only copy the pull request can read, so it stays; so do the caches of main.
+  const gone = removedIds(peak, PEAK_OPEN, PEAK_NOW);
+  const left = peak.filter((c) => !gone.has(c.id));
+  assert.equal(left.filter((c) => c.ref === MAIN).length, 2);
+  assert.deepEqual(left.filter((c) => c.ref !== MAIN).map((c) => Number(c.ref.split('/')[2])).sort(), [707, 714, 718, 719, 720]);
+});
+
+test('a copy of an open pull request stays when main has another version of it or loses its own', () => {
+  const c = (id, ref, key, version, at) => ({ id, ref, key, version, size_in_bytes: 1, created_at: at, last_accessed_at: at });
+  const key = (x) => 'setup-java-Linux-x64-maven-' + x.repeat(64);
+  const PULL = 'refs/pull/337/merge';
+  const now = '2026-12-27T21:00:00Z';
+  // A job finds a cache only by key and version (#977).
+  assert.deepEqual([...removedIds([c(1, MAIN, key('a'), 'v1', now), c(2, PULL, key('a'), 'v2', now), c(3, PULL, key('a'), 'v1', now)])], [3]);
+  // The old generation of main goes in the same cleaning, so the pull request keeps its copy.
+  assert.deepEqual([...removedIds([c(1, MAIN, key('a'), 'v1', '2026-12-25T10:00:00Z'), c(2, MAIN, key('b'), 'v1', now), c(3, PULL, key('a'), 'v1', now)])], [1]);
 });
 
 test('an older generation that is still read for another lock file stays, a superseded one goes', () => {
