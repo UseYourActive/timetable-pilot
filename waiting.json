@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T00:17:22.028Z",
+  "at": "2027-01-01T00:18:08.137Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,11 @@
     {
       "issue": 396,
       "title": "Remove the copies that open pull requests keep of a cache of main",
-      "kind": "next",
-      "reason": "next: backend-developer starts to continue",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2027-01-01T00:17:22.028Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2027-01-01T00:18:08.137Z"
     },
     {
       "issue": 430,
