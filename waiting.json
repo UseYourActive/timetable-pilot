@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T01:22:45.253Z",
+  "at": "2027-01-01T01:23:34.904Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,13 @@
     {
       "issue": 1003,
       "title": "Remove R19: no rule about buildings for classes that follow each other",
-      "kind": "next",
-      "reason": "next: solver-engineer starts to repair failed checks",
-      "also": [],
-      "state": "[\"next\",null,null,1004,null,null,null,\"solver-engineer\",\"run\"]",
-      "since": "2027-01-01T01:22:45.253Z"
+      "kind": "running",
+      "reason": "running: solver-engineer on PR #1004",
+      "also": [
+        "PR #1004 is being changed"
+      ],
+      "state": "[\"running\",null,null,1004,null,null,null,\"solver-engineer\",null]",
+      "since": "2027-01-01T01:23:34.904Z"
     },
     {
       "issue": 1007,
