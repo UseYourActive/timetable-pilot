@@ -1,9 +1,9 @@
 {
-  "at": "2027-01-01T11:56:28.308Z",
+  "at": "2027-01-01T12:11:51.783Z",
   "limit": {
     "since": "2027-01-01T11:27:47.266Z",
     "nextTry": "2027-01-01T11:57:47.266Z",
-    "text": "The plan has no capacity since 2027-01-01 11:27 UTC. Next try: about 2027-01-01 11:57 UTC, with one run. The plan names 2027-01-03 21:00 UTC as its reset."
+    "text": "The plan has no capacity since 2027-01-01 11:27 UTC. Next try: now, with one run. The plan names 2027-01-03 21:00 UTC as its reset."
   },
   "tickets": [
     {
