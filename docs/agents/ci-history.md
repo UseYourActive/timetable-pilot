@@ -386,7 +386,7 @@ finished in a day (#99).
   - The command of the shard on one machine with 4 cores: 318 s before (coverage 123, faults 168), 204 s with the property
     (51 and 135), 188 s also with only the first compiler (`TieredStopAtLevel=1`) and the serial garbage collector, and with
     one pattern and one JSON mapper made once (54 and 99). Each time the same 369 faults had the same results: 329 detected.
-  - Scaled to the medians of CI, phase by phase, this is about 300 s, below the budget of 330 s. That is an estimate; the
-    timings of the pull request are the measurement.
+  - Scaled to the medians of CI, phase by phase, this is about 300 s, below the budget of 330 s. The first run of the pull
+    request (53114190511) took 293 s.
   - Tried without success: `mutationUnitSize` 20, so that the 88 faults of one class do not stay on one core. It was slower,
     and two faults that no test notices ran into the time limit and counted as detected.

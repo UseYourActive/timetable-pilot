@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { languagesFor } from '../ci/codeql-languages.mjs';
 import { CODEQL_LANGUAGES } from '../orchestrator/decide.mjs';
+import { stripComments } from '../thesis/check.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const WORKFLOWS = ['ci.yml', 'nightly.yml', 'release.yml'];
@@ -157,7 +158,7 @@ test('every control class is mutated by exactly one shard, other classes by none
 
 // #1014: without the property the JUnit listener of Quarkus loads the classes again for every single test.
 test('the test JVMs of PIT keep the class loader of Quarkus out, and run no Quarkus test that would need it', () => {
-  const pom = read('timetable-app/pom.xml').replace(/<!--[\s\S]*?-->/g, '');
+  const pom = stripComments(read('timetable-app/pom.xml'));
   const pit = pom.match(/<artifactId>pitest-maven<\/artifactId>[\s\S]*?<\/plugin>/)[0];
   assert.match(pit, /<jvmArg>-Dprod\.mode\.tests=true<\/jvmArg>/);
   assert.match(pit, /<excludedGroups>\s*<param>component<\/param>/);
