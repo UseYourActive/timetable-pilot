@@ -18,13 +18,11 @@ import { ApiError, api, unwrap, type ExamMoveRequest, type ExamPlaces, type Move
 import { describeError, withRequestNumber } from '../lib/errors';
 import { dateLabel, KIND_LABEL, type ScheduledExam } from '../lib/exams';
 import { withReadableDates } from '../lib/format';
+import { PREVIEW_DELAY } from '../lib/previewDelay';
 import { ActionError } from './ActionError';
 import { CardProgress } from './CardProgress';
 import { ChangeLine } from './ChangeLine';
 import { brokenHard } from './LessonEditor';
-
-/** Wait after the last chosen place before asking the server about it. */
-const PREVIEW_DELAY = 250;
 
 const CONFLICT = 'Междувременно друг потребител е променил или публикувал графика.';
 

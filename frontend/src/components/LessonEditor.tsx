@@ -21,6 +21,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ApiError, api, unwrap, type LessonRoom, type MoveResult, type RuleChange, type Sheet, type SheetEntry, type TimeGrid, type TimetableStatus } from '../api/client';
 import { describeError, withRequestNumber } from '../lib/errors';
 import { withReadableDates } from '../lib/format';
+import { PREVIEW_DELAY } from '../lib/previewDelay';
 import type { MoveTarget, SheetEditing } from './SheetView';
 import { ChangeLine } from './ChangeLine';
 import { ViolationsList } from './ViolationsList';
@@ -43,9 +44,6 @@ interface Place {
   startHour: number;
   room: string;
 }
-
-/** Wait after the last place a class was held over before asking the server about it. */
-const PREVIEW_DELAY = 250;
 
 /** An editing action that talks to the server; its button shows that it runs. */
 export type EditAction = 'save' | 'undo' | 'pin' | 'unpin' | 'solve' | 'reload';

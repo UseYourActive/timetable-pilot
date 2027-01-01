@@ -852,8 +852,8 @@ describe('SearchPage', () => {
         { day: 'TUESDAY', label: 'вторник', rows: [{ subgroup: 'а', cells: [{ startHour: 1, colSpan: 2, rowSpan: 1, entries: [1], shaded: false }] }] },
       ],
     };
-    const open = (today: string, search = 'course=2', answer: Handler = () => json(term)) => {
-      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${today}T00:30:00`) });
+    const open = (today: string, search = 'course=2', answer: Handler = () => json(term), clock: Parameters<typeof vi.useFakeTimers>[0] = { toFake: ['Date'] }) => {
+      vi.useFakeTimers({ ...clock, now: new Date(`${today}T00:30:00`) });
       globalThis.history.replaceState(null, '', `/?${search}#search`);
       serve([weekly]);
       server.routes.set('GET /api/term', answer);
@@ -940,15 +940,21 @@ describe('SearchPage', () => {
 
     it('shows the whole term after the time limit, and a later answer changes nothing', async () => {
       let answer: (r: Response) => void = () => undefined;
-      open('2026-11-11', 'course=2', () => new Promise<Response>((resolve) => { answer = resolve; }));
+      open('2026-11-11', 'course=2', () => new Promise<Response>((resolve) => { answer = resolve; }), { shouldAdvanceTime: true });
+      // The clock of the test passes the limit, so nobody waits for it (#1012); it starts when the page is drawn.
+      await waitFor(() => expect(calls(`/api/timetables/${RUN}/sheets`)).toHaveLength(1));
       expect(await screen.findByRole('switch')).toBeDisabled();
-      expect(await screen.findByRole('region', { name: /^Разпис / }, { timeout: TERM_LIMIT_MS + 2000 })).toHaveTextContent('ЛОГ');
+      act(() => void vi.advanceTimersByTime(TERM_LIMIT_MS - 1000));
+      expect(screen.getByRole('switch')).toBeDisabled();
+      expect(screen.queryByRole('region', { name: /^Разпис / })).not.toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(await screen.findByRole('region', { name: /^Разпис / })).toHaveTextContent('ЛОГ');
       expect(screen.queryByRole('switch')).not.toBeInTheDocument();
       answer(json(term));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(screen.queryByRole('switch')).not.toBeInTheDocument();
       expect(await group()).toHaveTextContent('ЛОГ');
-    }, TERM_LIMIT_MS + 5000);
+    });
 
     it('brings a timetable found by number into view once the term is there', async () => {
       let answer: (r: Response) => void = () => undefined;

@@ -6,6 +6,11 @@ import { DEFAULT_GRID } from '../lib/format';
 import { EDIT_CONFLICT, MovePanel, useLessonEditor, type MoveResult } from './LessonEditor';
 import { SheetView } from './SheetView';
 
+// Nearly every test here waits for a preview, so a real quarter of a second each was most of the time of this file
+// (#1012). The shorter delay still gathers the keys of one turn into one question; the tests of the delay itself are below.
+const SHORT_DELAY = 20;
+vi.mock('../lib/previewDelay', () => ({ PREVIEW_DELAY: 20 }));
+
 const run = {
   id: '11111111-1111-1111-1111-111111111111',
   datasetId: '22222222-2222-2222-2222-222222222222',
@@ -154,6 +159,26 @@ beforeEach(() => void mockRooms());
 afterEach(() => vi.restoreAllMocks());
 
 describe('LessonEditor', () => {
+  it('asks the server only once the class has rested over a place, a quarter of a second in the real client', async () => {
+    const real = await vi.importActual<typeof import('../lib/previewDelay')>('../lib/previewDelay');
+    expect(real.PREVIEW_DELAY).toBe(250);
+    vi.useFakeTimers();
+    try {
+      const calls = mockPost();
+      render(<Harness />);
+      fireEvent.click(lesson());
+      fireEvent.keyDown(lesson(), { key: 'ArrowRight' });
+      await act(() => vi.advanceTimersByTimeAsync(SHORT_DELAY - 1));
+      fireEvent.keyDown(lesson(), { key: 'ArrowDown' });
+      await act(() => vi.advanceTimersByTimeAsync(SHORT_DELAY - 1));
+      expect(calls).toEqual([]);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(moves(calls, true)).toEqual([{ lessonId: 'lab', day: 'TUESDAY', startHour: 5, version: 3, preview: true }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('moves a class by keyboard and sends the right change', async () => {
     const calls = mockPost();
     const onSaved = vi.fn();
