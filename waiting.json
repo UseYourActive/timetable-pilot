@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T07:13:17.747Z",
+  "at": "2027-01-01T07:14:37.081Z",
   "limit": null,
   "tickets": [
     {
@@ -159,12 +159,12 @@
       "issue": 1012,
       "title": "CI: job frontend is above its budget of 1 min",
       "kind": "running",
-      "reason": "running: designer on PR #1015",
+      "reason": "running: ui-tester on PR #1015",
       "also": [
         "PR #1015 is being changed"
       ],
-      "state": "[\"running\",null,null,1015,null,null,null,\"designer\",null]",
-      "since": "2027-01-01T07:13:17.747Z"
+      "state": "[\"running\",null,null,1015,null,null,null,\"ui-tester\",null]",
+      "since": "2027-01-01T07:14:37.081Z"
     },
     {
       "issue": 1013,
