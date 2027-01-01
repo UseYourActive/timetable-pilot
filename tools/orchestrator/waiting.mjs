@@ -36,6 +36,8 @@ export function describe(r) {
     case 'waits-for': return `waits for ticket ${r.issues.map(ref).join(', ')}`;
     case 'not-before': return `waits until ${new Date(r.until).toISOString().slice(0, 16).replace('T', ' ')} UTC (line \`Not before:\`)`;
     case 'needs-owner': return 'needs the owner';
+    case 'guard': return r.state === 'checks' ? `PR ${ref(r.pr)} waits for its other checks; \`gate-guard\` rejects it, and a builder found nothing to change`
+      : `needs the owner: only \`gate-guard\` rejects PR ${ref(r.pr)}, and a builder found nothing to change`;
     case 'same-file': return `same file as ${r.pr ? `PR ${ref(r.pr)}` : `ticket ${ref(r.issue)}`}: \`${r.file}\``;
     case 'same-kind': return `no files named, and a ${r.role} is already at work`;
     case 'no-free-place': return r.limit ? `no free place: ${LIMITS[r.limit](r)}` : `no free place for its next run ${WORK[r.work] ?? r.work}`;

@@ -9,7 +9,7 @@ const FIELDS = `number headRefOid headRefName mergeable createdAt updatedAt
   files(first: 100) { pageInfo { hasNextPage } nodes { path } }
   commits(last: 1) { nodes { commit { oid parents(first: 2) { totalCount } statusCheckRollup { contexts(first: 100) {
     pageInfo { hasNextPage }
-    nodes { __typename ... on CheckRun { databaseId name status conclusion } ... on StatusContext { context state } }
+    nodes { __typename ... on CheckRun { databaseId name status conclusion } ... on StatusContext { context state createdAt description targetUrl } }
   } } } } }`;
 
 /** The question for some PRs ({ number, branch }): each PR, and how far its branch is behind main. */
@@ -20,6 +20,11 @@ export function question(pulls) {
   ${pulls.map((p) => `p${p.number}: pullRequest(number: ${p.number}) { ${FIELDS} }`).join('\n')}
 } }`;
 }
+
+/** A commit status as REST gives it, with only the fields that both ways of reading have. */
+export const statusOf = ({ context, state, created_at, description, target_url }) => ({
+  context, state, created_at, description: description ?? null, target_url: target_url ?? null,
+});
 
 /** One PR of the answer in the words of REST, or null when the answer does not hold all of it. */
 export function fromAnswer(repository, number) {
@@ -40,7 +45,9 @@ export function fromAnswer(repository, number) {
     runs: nodes.filter((n) => n.__typename === 'CheckRun').map((n) => ({
       id: n.databaseId, name: n.name, status: n.status.toLowerCase(), conclusion: n.conclusion?.toLowerCase() ?? null,
     })),
-    statuses: nodes.filter((n) => n.__typename === 'StatusContext').map((n) => ({ context: n.context, state: n.state.toLowerCase() })),
+    statuses: nodes.filter((n) => n.__typename === 'StatusContext').map((n) => statusOf({
+      context: n.context, state: n.state.toLowerCase(), created_at: n.createdAt, description: n.description, target_url: n.targetUrl,
+    })),
     mergeCommit: commit.parents.totalCount > 1,
   };
 }

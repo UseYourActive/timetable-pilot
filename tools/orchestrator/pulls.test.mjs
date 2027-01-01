@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gateState } from './decide.mjs';
-import { fromAnswer, question, readPulls } from './pulls.mjs';
+import { fromAnswer, question, readPulls, statusOf } from './pulls.mjs';
 
 const answer = (extra = {}, contexts = {}) => ({
   ref: { b7: { behindBy: 2 } },
@@ -13,8 +13,8 @@ const answer = (extra = {}, contexts = {}) => ({
       pageInfo: { hasNextPage: false },
       nodes: [
         { __typename: 'CheckRun', databaseId: 5, name: 'ci-ok', status: 'COMPLETED', conclusion: 'SUCCESS' },
-        { __typename: 'StatusContext', context: 'gate-guard', state: 'SUCCESS' },
-        { __typename: 'StatusContext', context: 'agent-review/code-reviewer', state: 'FAILURE' },
+        { __typename: 'StatusContext', context: 'gate-guard', state: 'SUCCESS', createdAt: '2026-12-28T10:05:00Z', description: 'The gates are intact', targetUrl: 'https://example.org/1' },
+        { __typename: 'StatusContext', context: 'agent-review/code-reviewer', state: 'FAILURE', createdAt: '2026-12-28T10:30:00Z', description: null, targetUrl: null },
       ], ...contexts,
     } } } }] },
     ...extra,
@@ -28,7 +28,10 @@ test('a PR has the same words as over REST, so the rules for its checks understa
   assert.deepEqual(pr.files, ['a.md']);
   assert.equal(pr.createdAt, Date.parse('2026-12-28T10:00:00Z'));
   assert.deepEqual(pr.runs, [{ id: 5, name: 'ci-ok', status: 'completed', conclusion: 'success' }]);
-  assert.deepEqual(pr.statuses[1], { context: 'agent-review/code-reviewer', state: 'failure' });
+  assert.deepEqual(pr.statuses[1], { context: 'agent-review/code-reviewer', state: 'failure', created_at: '2026-12-28T10:30:00Z', description: null, target_url: null });
+  const rest = { id: 1, url: 'x', creator: {}, context: 'gate-guard', state: 'success', created_at: '2026-12-28T10:05:00Z', updated_at: 'x', description: 'The gates are intact', target_url: 'https://example.org/1' };
+  assert.deepEqual(pr.statuses[0], statusOf(rest), 'the same shape from both ways of reading');
+  assert.match(question([{ number: 7, branch: 'x' }]), /StatusContext \{ context state createdAt description targetUrl \}/);
   assert.equal(gateState(pr.runs, pr.statuses), 'success');
   assert.equal(fromAnswer(answer({ mergeable: 'UNKNOWN' }), 7).conflicting, false);
 });

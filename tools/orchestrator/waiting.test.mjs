@@ -190,3 +190,13 @@ test('waits until a date: a "Not before:" line in the future', () => {
   assert.equal(describe(r), 'waits until 2027-01-01 00:00 UTC (line `Not before:`)');
   assert.equal(first(state({ issues: [issue(1, ['agent:ready'], { body: 'Not before: 2026-12-28' })] }), 1).kind, 'next');
 });
+
+test('a PR that only the gate guard rejects: the table names the PR and the guard, also while the ticket rests', () => {
+  const held = (rest) => pr({ checks: 'failure', guard: { alone: true, held: true, rest } });
+  for (const labels of [['needs-owner'], ['agent:waiting']]) {
+    const s = state({ issues: [issue(7, labels, { updatedAt: NOW })], prs: [held('success')] });
+    assert.deepEqual(of(s, 7).map(describe), ['needs the owner: only `gate-guard` rejects PR #50, and a builder found nothing to change']);
+    assert.match(waitingTable(waitingRecord(decideWithReasons(s).reasons, { now: NOW })), /only `gate-guard` rejects PR #50/);
+  }
+  assert.match(describe(first(state({ issues: [issue(7, [])], prs: [held('pending')] }), 7)), /^PR #50 waits for its other checks; `gate-guard` rejects it/);
+});

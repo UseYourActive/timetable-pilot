@@ -3,9 +3,10 @@
 import { appendFileSync } from 'node:fs';
 import { all, api, setLabels } from './gh.mjs';
 import { reviewsOf } from './merge-reviews.mjs';
-import { readPulls } from './pulls.mjs';
+import { readPulls, statusOf } from './pulls.mjs';
 import { keepPulse } from './pulse.mjs';
 import { beingChanged, CI_JOBS, CODEQL_LANGUAGES, crashesOf, decideWithReasons, dependencies, gateState, issueOfBranch, sameFailures, LABEL, parseRun } from './decide.mjs';
+import { carryOutOwner, isAgentPr, planOwner, readGuard, withOwner } from './guard-owner.mjs';
 import { LIMIT_PATH, startTry } from './limit.mjs';
 import { readFile, replaceFile, updateFile } from './run-store.mjs';
 import { WAITING_PATH, waitingRecord, waitingTable, worthWriting } from './waiting.mjs';
@@ -48,21 +49,26 @@ async function readAlone(number) {
     api(`/{repo}/compare/main...${sha}`),
   ]);
   return {
-    number, sha, runs, statuses, branch: pr.head.ref, files: changed.map((f) => f.filename),
+    number, sha, runs, statuses: statuses.map(statusOf), branch: pr.head.ref, files: changed.map((f) => f.filename),
     conflicting: pr.mergeable_state === 'dirty', behind: compare.behind_by > 0, mergeCommit: true,
     createdAt: Date.parse(pr.created_at), updatedAt: Date.parse(pr.updated_at),
   };
 }
 
-async function readPr(number, running, known) {
+/** `context`: the open issues as decide.mjs reads them, the labels of the PR and the finished agent runs, for the gate guard. */
+async function readPr(number, running, known, { issues, labels, finished }) {
   const { runs, statuses, behind, mergeCommit, ...common } = known ?? await readAlone(number);
   if (beingChanged(common, running)) return { ...common, checks: 'working', reviews: {}, behind: false, sameFailureCount: 0 };
   const checks = gateState(runs, statuses);
+  const issue = issues.find((i) => i.number === issueOfBranch(common.branch));
+  const guard = isAgentPr(common.branch) ? await readGuard({ pr: common, issue, labels, runs, statuses, finished, bot }, {
+    comments: (n) => all(`/{repo}/issues/${n}/comments`), readFile, log: console.log,
+  }) : null;
   return {
-    ...common, checks, behind,
+    ...common, checks, behind, guard,
     // Only a merge commit can carry the reviews of the commit before it
     reviews: mergeCommit ? await reviewsOf(common.sha, { api, all }) : reviewsIn(statuses),
-    sameFailureCount: checks === 'failure' ? await sameFailureCount(number, common.sha) : 0,
+    sameFailureCount: checks === 'failure' && !guard?.held ? await sameFailureCount(number, common.sha) : 0,
   };
 }
 
@@ -104,24 +110,27 @@ async function readState() {
   const known = await readPulls(own.map((p) => ({ number: p.number, branch: p.head.ref })));
   // What is not open is closed. Reading all closed tickets for this took more requests with every finished one.
   const open = new Set(openIssues.map((i) => i.number));
+  const issues = openIssues.filter((i) => !i.pull_request).map((i) => ({
+    number: i.number,
+    title: i.title,
+    labels: i.labels.map((l) => l.name),
+    body: i.body,
+    epic: Boolean(i.parent_issue_url),
+    milestone: i.milestone?.number ?? null,
+    updatedAt: Date.parse(i.updated_at),
+    trusted: TRUSTED.has(i.author_association) || i.user.login === bot,
+  }));
   return {
     enabled: process.env.AGENTS_ENABLED === 'true',
     running,
     slots: Number(process.env.AGENTS_PARALLEL) || 3,
     now: Date.now(),
     crashes: crashesOf(finished.workflow_runs),
-    issues: openIssues.filter((i) => !i.pull_request).map((i) => ({
-      number: i.number,
-      title: i.title,
-      labels: i.labels.map((l) => l.name),
-      body: i.body,
-      epic: Boolean(i.parent_issue_url),
-      milestone: i.milestone?.number ?? null,
-      updatedAt: Date.parse(i.updated_at),
-      trusted: TRUSTED.has(i.author_association) || i.user.login === bot,
-    })),
+    issues,
     closedIssues: new Set(openIssues.flatMap((i) => dependencies(i.body)).filter((d) => !open.has(d))),
-    prs: await Promise.all(own.map((p) => readPr(p.number, running, known.get(p.number)))),
+    prs: await Promise.all(own.map((p) => readPr(p.number, running, known.get(p.number), {
+      issues, labels: p.labels.map((l) => l.name), finished: finished.workflow_runs,
+    }))),
     train: await readTrain(pulls),
     mainRed: await readMainRed(),
     limit: await readLimit(),
@@ -261,6 +270,15 @@ async function handOverStuck(state, reasons) {
   return handed;
 }
 
+/** PRs that only the gate guard rejects go to the owner once, and come back when they change (guard-owner.mjs). */
+async function handToOwner(state) {
+  const plan = planOwner(state);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    for (const h of plan.handOvers) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## To the owner: #${h.target}\n\n${h.comment}\n`);
+  }
+  return carryOutOwner(plan, { api, setLabels, dryRun, owner: process.env.GITHUB_REPOSITORY.split('/')[0], log: console.log });
+}
+
 // Agents use the same limit of requests; the rest is left to them. The next pulse looks again.
 const { remaining, reset } = (await api('/rate_limit')).resources.core;
 const enough = remaining > 700;
@@ -270,7 +288,7 @@ if (!enough) console.log(`::warning::Only ${remaining} requests to GitHub are le
 // After a merge main has changed, and after a train was given up the next one can start, so look again right away.
 let latest = null;
 for (let step = 0; enough && step < 5; step++) {
-  const state = await readState();
+  let state = await readState();
   let { actions, reasons, warnings = [] } = decideWithReasons(state);
   if (step === 0 && warnings.length) {
     for (const w of warnings) console.log(`::warning::${w}`);
@@ -281,7 +299,10 @@ for (let step = 0; enough && step < 5; step++) {
     console.log(`::warning::Waiting tickets not checked: ${error.message}`);
     return [];
   }) : [];
-  if (handed.length) ({ actions, reasons } = decideWithReasons(withBlocked(state, handed)));
+  if (state.enabled) {
+    state = withOwner(withBlocked(state, handed), await handToOwner(withBlocked(state, handed)));
+    ({ actions, reasons } = decideWithReasons(state));
+  }
   // ticket-upkeep gives every ticket its epic; until then it does not start
   const alone = state.issues.filter((i) => !i.epic && i.labels.includes(LABEL.ready));
   if (alone.length) {
