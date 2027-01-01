@@ -37,11 +37,14 @@ test('the thesis job builds for a Cyrillic name and for a file moved out of thes
   assert.equal(thesis(edit('docs/spec.md')), '');
 });
 
-/** What is wrong with the connection of the two client jobs in the text of ci.yml. */
+/** The jobs of the client and the choice of the changes job that each follows; its tests run in three parts (#1012). */
+const CLIENT_JOBS = { frontend: 'backend', 'client-tests-1': 'backend', 'client-tests-2': 'backend', 'client-tests-3': 'backend', 'ui-speed': 'ui-speed' };
+
+/** What is wrong with the connection of the client jobs in the text of ci.yml. */
 function clientJobGaps(yaml) {
   const jobs = yaml.split(/^jobs:\n/m)[1].split(/^ {2}(?=[\w-]+:\n)/m);
   const block = (name) => (jobs.find((job) => job.startsWith(`${name}:\n`)) ?? '').split('\n');
-  return Object.entries({ frontend: 'backend', 'ui-speed': 'ui-speed' }).flatMap(([name, choice]) => [
+  return Object.entries(CLIENT_JOBS).flatMap(([name, choice]) => [
     ...(block('changes').includes(`      ${name}: \${{ steps.choose.outputs.${choice} }}`) ? [] : [`${name}: output`]),
     ...(block(name).includes('    needs: changes') ? [] : [`${name}: needs`]),
     ...(block(name).includes(`    if: needs.changes.outputs.${name} == 'true'`) ? [] : [`${name}: if`]),
@@ -49,7 +52,7 @@ function clientJobGaps(yaml) {
   ]);
 }
 
-test('ci.yml connects frontend to the choice of backend and ui-speed to its own, and ci-ok waits for both (#961)', () => {
+test('ci.yml connects frontend and the client tests to the choice of backend and ui-speed to its own, and ci-ok waits for all (#961)', () => {
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.deepEqual(clientJobGaps(ci), []);
   const broken = (from, to) => {
@@ -57,7 +60,7 @@ test('ci.yml connects frontend to the choice of backend and ui-speed to its own,
     return clientJobGaps(ci.replace(from, to));
   };
   assert.deepEqual(broken('frontend: ${{ steps.choose.outputs.backend }}', 'frontend: ${{ steps.choose.outputs.ui-speed }}'), ['frontend: output']);
-  for (const name of ['frontend', 'ui-speed']) {
+  for (const name of Object.keys(CLIENT_JOBS)) {
     const condition = `    if: needs.changes.outputs.${name} == 'true'\n`;
     assert.deepEqual(broken(condition, ''), [`${name}: if`]);
     assert.deepEqual(broken(condition, "    if: needs.changes.outputs.e2e == 'true'\n"), [`${name}: if`]);

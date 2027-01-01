@@ -29,8 +29,12 @@ jobs:
       monitoring: ${{ steps.choose.outputs.monitoring }}
       # The browser tests (#578): left out when only documents or tools of the agents changed.
       e2e: ${{ steps.choose.outputs.e2e }}
-      # The checks of the client (#961): run exactly when the backend job runs, which waits for their coverage.
+      # The checks of the client (#961) and its tests in three parts (#1012): run exactly when the backend job runs,
+      # which waits for the coverage of the tests.
       frontend: ${{ steps.choose.outputs.backend }}
+      client-tests-1: ${{ steps.choose.outputs.backend }}
+      client-tests-2: ${{ steps.choose.outputs.backend }}
+      client-tests-3: ${{ steps.choose.outputs.backend }}
       # The browser tests without a server (#961): left out when nothing that the client is built from changed.
       ui-speed: ${{ steps.choose.outputs.ui-speed }}
       mutation: ${{ steps.choose.outputs.mutation }}
@@ -157,19 +161,20 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: test-results-backend, path: test-results.json, if-no-files-found: ignore }
-      - name: Client coverage of the frontend job and build of the backend-services job are uploaded (#196)
-        # Both jobs take less time than this verify, so this waits only when they got a runner late: the mutation
+      - name: Client coverage of the client-tests jobs and build of the backend-services job are uploaded (#196)
+        # These jobs take less time than this verify, so this waits only when they got a runner late: the mutation
         # shards can hold them all (backend-services 18 min in queue in 52197712206). It fails at once when one ended
-        # without its upload. Both waits share the BUDGET of the script (1200 s), which ends them with a reason; the
+        # without its upload. All waits share the BUDGET of the script (1200 s), which ends them with a reason; the
         # limit of the step has to stay above it (#388), or the wait is cancelled without one.
         timeout-minutes: 22
         if: env.SONAR_TOKEN != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tools/ci/wait-artifact.sh client-coverage frontend backend-services-build backend-services
+        run: tools/ci/wait-artifact.sh client-coverage-1 client-tests-1 client-coverage-2 client-tests-2 client-coverage-3 client-tests-3 backend-services-build backend-services
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: env.SONAR_TOKEN != ''
-        with: { name: client-coverage, path: frontend/coverage }
+        # One folder per part, client-coverage-<n>/lcov.info, as frontend/pom.xml lists them
+        with: { pattern: client-coverage-*, path: frontend/coverage }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: env.SONAR_TOKEN != ''
         with: { name: backend-services-build, path: . }
@@ -445,8 +450,8 @@ jobs:
   frontend:
     # The short jobs wait for `changes` (#196): otherwise they take the first free runners and `changes`, which
     # starts the long jobs, waits behind them (3 min in 52058432357).
-    # Runs exactly when backend runs (#961): that job waits for the coverage of this one, and every file that this
-    # job reads starts backend.
+    # Types, linter and build of the client; its tests run beside it in the client-tests jobs (#1012). Runs exactly
+    # when backend runs (#961): every file that this job reads starts backend.
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -463,19 +468,91 @@ jobs:
       - run: npm run typecheck
       # Typed TypeScript, React hooks and accessibility rules (#331); a warning fails it as well.
       - run: npm run lint
+      - run: npm run build
+  client-tests-1:
+    # The client tests in three parts (#1012): in one job with the checks above they took 2 to 2.5 min. Each job takes
+    # one third of the test files (`--shard`), so a new test file needs no new line. Jobs with names of their own, not
+    # a matrix, because the orchestrator and the wait of backend know jobs by name. They run exactly when backend runs,
+    # which waits for their coverage. tools/ci/client-tests.test.mjs compares the three.
+    needs: changes
+    if: needs.changes.outputs.client-tests-1 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm run gen
       # The JUnit report feeds the test summary; the exit code stays the one of the tests
       - name: Client tests, with the coverage that the SonarQube analysis of the backend job reads (#196)
-        run: npm run coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+        run: npm run coverage -- --shard=1/3 --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
       - name: Test summary (never changes the result of the job, #327)
         if: always()
         working-directory: .
-        run: node tools/ci/test-report.mjs --job frontend frontend/reports
+        run: node tools/ci/test-report.mjs --job client-tests-1 frontend/reports
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: test-results-frontend, path: test-results.json, if-no-files-found: ignore }
+        with: { name: test-results-client-tests-1, path: test-results.json, if-no-files-found: ignore }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: client-coverage, path: frontend/coverage/lcov.info, if-no-files-found: error }
-      - run: npm run build
+        with: { name: client-coverage-1, path: frontend/coverage/lcov.info, if-no-files-found: error }
+  client-tests-2:
+    # Part 2 of the client tests, see client-tests-1.
+    needs: changes
+    if: needs.changes.outputs.client-tests-2 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm run gen
+      # The JUnit report feeds the test summary; the exit code stays the one of the tests
+      - name: Client tests, with the coverage that the SonarQube analysis of the backend job reads (#196)
+        run: npm run coverage -- --shard=2/3 --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        working-directory: .
+        run: node tools/ci/test-report.mjs --job client-tests-2 frontend/reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-client-tests-2, path: test-results.json, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: client-coverage-2, path: frontend/coverage/lcov.info, if-no-files-found: error }
+  client-tests-3:
+    # Part 3 of the client tests, see client-tests-1.
+    needs: changes
+    if: needs.changes.outputs.client-tests-3 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm run gen
+      # The JUnit report feeds the test summary; the exit code stays the one of the tests
+      - name: Client tests, with the coverage that the SonarQube analysis of the backend job reads (#196)
+        run: npm run coverage -- --shard=3/3 --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - name: Test summary (never changes the result of the job, #327)
+        if: always()
+        working-directory: .
+        run: node tools/ci/test-report.mjs --job client-tests-3 frontend/reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: test-results-client-tests-3, path: test-results.json, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: client-coverage-3, path: frontend/coverage/lcov.info, if-no-files-found: error }
   ui-speed:
     # Q005 (#50): the first 10 of 182 sheets within 2 s after the data arrives, in a real browser
     # with a fixed answer instead of the server; the median of 10 runs goes into the job summary.
@@ -853,7 +930,7 @@ jobs:
         with: { name: 'design-passed-${{ needs.changes.outputs.design-inputs }}', path: design-passed.txt, retention-days: 7, overwrite: true }
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, ui-speed, tools, thesis, docs, security, mutation, alerts, design, sonar-github]
+    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, client-tests-1, client-tests-2, client-tests-3, ui-speed, tools, thesis, docs, security, mutation, alerts, design, sonar-github]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:

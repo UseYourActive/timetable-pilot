@@ -16,7 +16,9 @@ const TEST_JOBS = {
   backend: /\.\/mvnw .* verify$/m,
   'backend-services': /\.\/mvnw .*timetable-export,timetable-auth verify$/m,
   container: /\.\/mvnw .*-Dtest=NoUnitTests/,
-  frontend: /npm run coverage\b/,
+  'client-tests-1': /npm run coverage\b/,
+  'client-tests-2': /npm run coverage\b/,
+  'client-tests-3': /npm run coverage\b/,
   tools: /node --test /,
 };
 
@@ -54,7 +56,7 @@ test('the summary steps can never fail or hide a failure: no step is allowed to 
 });
 
 test('the reporters of client and tools write JUnit next to their usual output, so their exit code stays', () => {
-  assert.match(job(ci, 'frontend'), /npm run coverage -- --reporter=default --reporter=junit --outputFile\.junit=reports\/junit\.xml/);
+  for (const n of [1, 2, 3]) assert.match(job(ci, `client-tests-${n}`), /npm run coverage -- --shard=\d\/3 --reporter=default --reporter=junit --outputFile\.junit=reports\/junit\.xml/);
   assert.match(job(ci, 'tools'), /node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-reports\/tools\.xml tools\/\*\/\*\.test\.mjs/);
 });
 

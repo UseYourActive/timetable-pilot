@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Waits until other jobs of this CI run have uploaded an artifact each (#196): the Sonar step of the backend job
-# reads the client coverage of the frontend job and the build of the backend-services job.
+# reads the client coverage of the client-tests jobs and the build of the backend-services job.
 # Usage: wait-artifact.sh <artifact> <job> [<artifact> <job>]... Fails at once when a job ended without its upload.
 # A job may wait for a runner far longer than it runs (18 min in run 52197712206), so a queued job is waited for,
 # with a line in the log once a minute. All artifacts of one call share BUDGET seconds (default 1200, #388), counted
