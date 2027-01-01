@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T01:29:31.958Z",
+  "at": "2027-01-01T01:30:19.614Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 1009,
       "title": "Orchestrator: hand a pull request to the owner when only gate-guard rejects it and a run changed nothing",
-      "kind": "next",
-      "reason": "next: ticket-writer starts for the ticket writer",
+      "kind": "running",
+      "reason": "running: ticket-writer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
-      "since": "2027-01-01T01:29:31.958Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
+      "since": "2027-01-01T01:30:19.614Z"
     }
   ]
 }
