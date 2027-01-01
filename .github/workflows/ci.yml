@@ -470,10 +470,10 @@ jobs:
       - run: npm run lint
       - run: npm run build
   client-tests-1:
-    # The client tests in three parts (#1012): in one job with the checks above they took 2 to 2.5 min. Each job takes
-    # one third of the test files (`--shard`), so a new test file needs no new line. Jobs with names of their own, not
-    # a matrix, because the orchestrator and the wait of backend know jobs by name. They run exactly when backend runs,
-    # which waits for their coverage. tools/ci/client-tests.test.mjs compares the three.
+    # The client tests in three parts (#1012): in one job with the checks above they took 1.5 to 2.7 min. Each job takes
+    # one third of the test files by size (frontend/vitest.config.ts), so a new test file needs no new line. They have
+    # names of their own and are no matrix, because the orchestrator and the wait of backend know jobs by name. They run
+    # exactly when backend runs, which waits for their coverage. tools/ci/client-tests.test.mjs compares the three.
     needs: changes
     if: needs.changes.outputs.client-tests-1 == 'true'
     runs-on: ubuntu-latest
