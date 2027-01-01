@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T09:01:15.937Z",
+  "at": "2027-01-01T09:02:04.735Z",
   "limit": null,
   "tickets": [
     {
@@ -158,13 +158,11 @@
     {
       "issue": 1014,
       "title": "CI: job mutation-shard (datasets) is above its budget of 5.5 min",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #1017",
-      "also": [
-        "PR #1017 is being changed"
-      ],
-      "state": "[\"running\",null,null,1017,null,null,null,\"code-reviewer\",null]",
-      "since": "2027-01-01T09:01:15.937Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T09:02:04.735Z"
     }
   ]
 }
