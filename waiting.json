@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T07:34:26.865Z",
+  "at": "2027-01-01T07:47:28.219Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 1013,
       "title": "CI: job ui-speed is above its budget of 1.5 min",
-      "kind": "pr",
-      "reason": "PR #1016 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,1016,null,null,null,null,null]",
-      "since": "2027-01-01T07:34:26.865Z"
+      "state": "[\"next\",null,null,1016,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2027-01-01T07:47:28.219Z"
     },
     {
       "issue": 1014,
