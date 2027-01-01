@@ -305,6 +305,12 @@
                 <!-- full solver runs: minutes per mutant, nothing a mutation would show -->
                 <param>solve</param>
               </excludedGroups>
+              <!-- The test JVMs of PIT run no Quarkus test (excludedGroups), but the JUnit listener of Quarkus loaded
+                   the classes again through a class loader of its own for every single test: about half of the time
+                   of a shard. This property is the switch of Quarkus that keeps the listener out (#1014). -->
+              <jvmArgs>
+                <jvmArg>-Dprod.mode.tests=true</jvmArg>
+              </jvmArgs>
               <mutationThreshold>${pit.mutation.threshold}</mutationThreshold>
               <timestampedReports>false</timestampedReports>
               <outputFormats>
