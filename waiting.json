@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T07:50:09.438Z",
+  "at": "2027-01-01T07:53:39.616Z",
   "limit": null,
   "tickets": [
     {
@@ -158,22 +158,20 @@
     {
       "issue": 1013,
       "title": "CI: job ui-speed is above its budget of 1.5 min",
-      "kind": "running",
-      "reason": "running: code-reviewer on PR #1016",
-      "also": [
-        "PR #1016 is being changed"
-      ],
-      "state": "[\"running\",null,null,1016,null,null,null,\"code-reviewer\",null]",
-      "since": "2027-01-01T07:50:09.438Z"
+      "kind": "not-ready",
+      "reason": "not ready: no `agent:ready` label",
+      "also": [],
+      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T07:53:39.616Z"
     },
     {
       "issue": 1014,
       "title": "CI: job mutation-shard (datasets) is above its budget of 5.5 min",
-      "kind": "same-kind",
-      "reason": "no files named, and a backend-developer is already at work",
+      "kind": "next",
+      "reason": "next: backend-developer starts to start",
       "also": [],
-      "state": "[\"same-kind\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2027-01-01T06:32:00.155Z"
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2027-01-01T07:53:39.616Z"
     }
   ]
 }
