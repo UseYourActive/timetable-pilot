@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T00:03:51.765Z",
+  "at": "2027-01-01T00:13:39.446Z",
   "limit": null,
   "tickets": [
     {
@@ -68,11 +68,13 @@
     {
       "issue": 396,
       "title": "Read three days of cache totals on main and post them on #328",
-      "kind": "running",
-      "reason": "running: backend-developer",
-      "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
-      "since": "2027-01-01T00:03:51.765Z"
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [
+        "blocked: waits for the ticket writer to correct it"
+      ],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2027-01-01T00:13:39.446Z"
     },
     {
       "issue": 430,
