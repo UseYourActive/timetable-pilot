@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T01:40:32.024Z",
+  "at": "2027-01-01T01:43:02.764Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 1010,
       "title": "Orchestrator: hand a pull request to the owner once when only the gate guard rejects it",
-      "kind": "pr",
-      "reason": "PR #1011 waits for its checks",
+      "kind": "next",
+      "reason": "next: code-reviewer starts for a review",
       "also": [],
-      "state": "[\"pr\",\"checks\",null,1011,null,null,null,null,null]",
-      "since": "2027-01-01T01:40:32.024Z"
+      "state": "[\"next\",null,null,1011,null,null,null,\"code-reviewer\",\"run\"]",
+      "since": "2027-01-01T01:43:02.764Z"
     }
   ]
 }
