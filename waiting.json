@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T06:16:13.993Z",
+  "at": "2027-01-01T06:16:56.361Z",
   "limit": null,
   "tickets": [
     {
@@ -154,6 +154,33 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2027-01-01T00:26:08.439Z"
+    },
+    {
+      "issue": 1012,
+      "title": "CI: job frontend is above its budget of 1 min",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T06:16:56.361Z"
+    },
+    {
+      "issue": 1013,
+      "title": "CI: job ui-speed is above its budget of 1.5 min",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T06:16:56.361Z"
+    },
+    {
+      "issue": 1014,
+      "title": "CI: job mutation-shard (datasets) is above its budget of 5.5 min",
+      "kind": "no-epic",
+      "reason": "no epic yet: ticket upkeep gives it one",
+      "also": [],
+      "state": "[\"no-epic\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T06:16:56.361Z"
     }
   ]
 }
