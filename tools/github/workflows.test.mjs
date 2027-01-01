@@ -155,6 +155,19 @@ test('every control class is mutated by exactly one shard, other classes by none
   assert.deepEqual(summed.sort(), shards.map((s) => s.name).sort());
 });
 
+// #1014: without the property the JUnit listener of Quarkus loads the classes again for every single test.
+test('the test JVMs of PIT keep the class loader of Quarkus out, and run no Quarkus test that would need it', () => {
+  const pom = read('timetable-app/pom.xml').replace(/<!--[\s\S]*?-->/g, '');
+  const pit = pom.match(/<artifactId>pitest-maven<\/artifactId>[\s\S]*?<\/plugin>/)[0];
+  assert.match(pit, /<jvmArg>-Dprod\.mode\.tests=true<\/jvmArg>/);
+  assert.match(pit, /<excludedGroups>\s*<param>component<\/param>/);
+  const dir = new URL('../../timetable-app/src/test/java/', import.meta.url);
+  const quarkus = classes(dir, '').map((name) => [name, readFileSync(new URL(`${name.replaceAll('.', '/')}.java`, dir), 'utf8')])
+    .filter(([, text]) => /^\s*@Quarkus\w*Test\b/m.test(text));
+  assert.ok(quarkus.length > 10, 'the Quarkus tests were found');
+  assert.deepEqual(quarkus.filter(([, text]) => !/^@Tag\("component"\)/m.test(text)).map(([name]) => name), [], 'Quarkus tests without the tag component');
+});
+
 test('the backend and backend-services jobs together verify every backend module of the reactor', () => {
   const backend = [...reactor(read).keys()].filter((m) => m.startsWith('timetable-') && m !== 'timetable-it');
   const verify = mavenCommands(read('.github/workflows/ci.yml')).filter((c) => /\bverify$/.test(c.line) && !/-P/.test(c.line));

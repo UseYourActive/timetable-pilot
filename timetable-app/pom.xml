@@ -307,9 +307,13 @@
               </excludedGroups>
               <!-- The test JVMs of PIT run no Quarkus test (excludedGroups), but the JUnit listener of Quarkus loaded
                    the classes again through a class loader of its own for every single test: about half of the time
-                   of a shard. This property is the switch of Quarkus that keeps the listener out (#1014). -->
+                   of a shard. This property is the switch of Quarkus that keeps the listener out (#1014). Each
+                   JVM lives for a minute and its classes change with every fault, so the second compiler and parallel
+                   garbage collectors of four JVMs only take the four cores from the tests. -->
               <jvmArgs>
                 <jvmArg>-Dprod.mode.tests=true</jvmArg>
+                <jvmArg>-XX:TieredStopAtLevel=1</jvmArg>
+                <jvmArg>-XX:+UseSerialGC</jvmArg>
               </jvmArgs>
               <mutationThreshold>${pit.mutation.threshold}</mutationThreshold>
               <timestampedReports>false</timestampedReports>

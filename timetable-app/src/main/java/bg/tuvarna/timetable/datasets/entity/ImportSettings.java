@@ -5,6 +5,7 @@ import bg.tuvarna.timetable.planning.entity.WeekSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * How perfokarta rows become weekly classes.
@@ -28,6 +29,8 @@ public record ImportSettings(
     List<SpecialtyInfo> specialties,
     List<BiweeklyRule> biweekly,
     List<String> longClassSpecialties) {
+
+  private static final Pattern SPACES = Pattern.compile("\\s+");
 
   public ImportSettings {
     longClassSpecialties = List.copyOf(longClassSpecialties);
@@ -108,6 +111,6 @@ public record ImportSettings(
   }
 
   private static String normalize(String name) {
-    return name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    return SPACES.matcher(name.trim()).replaceAll(" ").toLowerCase(Locale.ROOT);
   }
 }
