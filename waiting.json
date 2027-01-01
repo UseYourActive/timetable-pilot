@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T01:23:34.904Z",
+  "at": "2027-01-01T01:29:31.958Z",
   "limit": null,
   "tickets": [
     {
@@ -140,13 +140,11 @@
     {
       "issue": 1003,
       "title": "Remove R19: no rule about buildings for classes that follow each other",
-      "kind": "running",
-      "reason": "running: solver-engineer on PR #1004",
-      "also": [
-        "PR #1004 is being changed"
-      ],
-      "state": "[\"running\",null,null,1004,null,null,null,\"solver-engineer\",null]",
-      "since": "2027-01-01T01:23:34.904Z"
+      "kind": "resting",
+      "reason": "plan limit or a stop: rests until about 01:58 UTC",
+      "also": [],
+      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-01T01:29:31.958Z"
     },
     {
       "issue": 1007,
@@ -156,6 +154,15 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2027-01-01T00:26:08.439Z"
+    },
+    {
+      "issue": 1009,
+      "title": "Orchestrator: hand a pull request to the owner when only gate-guard rejects it and a run changed nothing",
+      "kind": "next",
+      "reason": "next: ticket-writer starts for the ticket writer",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"ticket-writer\",\"run\"]",
+      "since": "2027-01-01T01:29:31.958Z"
     }
   ]
 }
