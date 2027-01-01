@@ -12,6 +12,7 @@ export const LABEL = {
   working: 'agent:working',
   waiting: 'agent:waiting',
   blocked: 'agent:blocked',
+  owner: 'needs-owner',
   sonar: 'sonarqube',
   security: 'security',
   /** A ticket for a new page: the designer draws its mockup before the builder starts (agents/roles/designer.md). */
@@ -196,6 +197,9 @@ export const heldBy = (pr, tickets) => tickets.filter((t) => overlap(filesOfTick
 /** A PR that needs no agent any more: it only waits for its turn to be merged. */
 const finished = (pr) => !pr.conflicting && pr.checks === 'success' && requiredReviews(pr.files).every((role) => pr.reviews[role] === 'success');
 
+/** Only the gate guard rejects the PR and a builder has looked at the commit (guard-owner.mjs). A conflict is still solved. */
+const withOwner = (pr) => Boolean(pr.guard?.held) && !pr.conflicting;
+
 function decidePr(pr, issue, mine) {
   const run = (role, reason) => ({ type: 'run', role, issue: issue?.number ?? null, pr: pr.number, reason });
   const builder = issue ? roleOf(issue) : 'backend-developer';
@@ -204,6 +208,7 @@ function decidePr(pr, issue, mine) {
   const rework = (role, reason) => ({ actions: mine.length ? [] : [run(role, reason)] });
   if (mine.some((r) => !needed.includes(r.role))) return { actions: [] }; // a builder is changing it
   if (pr.conflicting) return rework(builder, 'merge-conflict');
+  if (withOwner(pr)) return { actions: [], held: true };
   if (pr.checks === 'pending') return { actions: [], testing: approved };
   if (pr.checks === 'failure') {
     const stuck = pr.sameFailureCount >= SAME_FAILURE_BEFORE_DEBUGGER;
@@ -342,10 +347,12 @@ export function decideWithReasons(state) {
     const number = issueOfBranch(pr.branch);
     const issue = issues.get(number);
     if (issue && (blocked(issue) || waitsFor(issue) || early(issue))) continue; // its PR stays open, with all its work, until then
-    if (!hard && finished(pr)) toMerge++;
+    const held = withOwner(pr);
+    if (held) waiting += !hard && pr.guard.rest === 'pending' ? 1 : 0; // no agent can do anything for it
+    else if (!hard && finished(pr)) toMerge++;
     else if (!hard && pr.checks === 'pending') waiting++;
     else if (!hard) inProgress++;
-    if (issue && resting(issue)) {
+    if (issue && !held && resting(issue)) {
       note(issue.number, { kind: 'resting', cause: 'limit', until: issue.updatedAt + RETRY_WAITING_MINUTES * 60_000 });
       continue;
     }
@@ -360,6 +367,7 @@ export function decideWithReasons(state) {
     }
     for (const action of next.actions) noteMissed(action, add(action));
     if (next.approved) note(number, { kind: 'pr', pr: pr.number, state: 'approved', holds });
+    else if (next.held) note(number, { kind: 'guard', pr: pr.number, state: pr.guard.rest === 'pending' ? 'checks' : 'owner' });
     else if (!next.actions.length) note(number, { kind: 'pr', pr: pr.number, state: pr.checks === 'pending' ? 'checks' : 'working' });
   }
 
@@ -491,8 +499,9 @@ export function decideWithReasons(state) {
       const open = dependencies(i.body).filter((d) => !state.closedIssues.has(d));
       if (open.length) reasons.push({ kind: 'waits-for', issues: open });
       if (early(i)) reasons.push({ kind: 'not-before', until: notBefore(i.body) });
-      if (i.labels.includes('needs-owner')) reasons.push({ kind: 'needs-owner' });
-      reasons.push(...(notes.get(i.number) ?? []));
+      const noted = notes.get(i.number) ?? [];
+      if (i.labels.includes(LABEL.owner) && !noted.some((r) => r.kind === 'guard')) reasons.push({ kind: 'needs-owner' });
+      reasons.push(...noted);
       if (i.labels.includes(LABEL.ready) && i.epic === false) reasons.push({ kind: 'no-epic' });
       if (!reasons.length) reasons.push(isIdea(i) ? { kind: 'idea' } : { kind: 'not-ready' });
       return { issue: i.number, reasons };

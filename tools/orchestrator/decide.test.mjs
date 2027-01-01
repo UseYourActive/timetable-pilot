@@ -581,3 +581,17 @@ test('the repair of a red main goes before old PRs and before those that hold ma
   assert.equal(first({ mainRed: true }, { conflicting: true }).pr, 70, 'its repair gets the only free place');
   assert.deepEqual(first({}).members.map((m) => m.number), [50, 60, 70], 'main is green: like any other');
 });
+
+test('a PR that only the gate guard rejects starts no run after a look, and is no work in progress', () => {
+  const guard = (extra = {}) => ({ alone: true, rest: 'success', held: true, ...extra });
+  const owner = issue(7, ['needs-owner']);
+  const red = (extra = {}) => pr({ checks: 'failure', sameFailureCount: 5, createdAt: NOW, updatedAt: NOW, guard: guard(), ...extra });
+  const on = (p, extra = {}) => decideAll(state({ issues: [owner], prs: [p], ...extra })).map((a) => [a.issue, a.role, a.reason]);
+  assert.deepEqual(on(red({ sameFailureCount: 0, guard: guard({ held: false }) })), [[7, 'backend-developer', 'checks-failed']], 'the first look');
+  assert.deepEqual(on(red()), [], 'held, also from the debugger');
+  assert.deepEqual(on(red({ guard: guard({ rest: 'pending' }) })), [], 'others still run');
+  assert.deepEqual(on(red({ sameFailureCount: 0, guard: guard({ alone: false, rest: 'failure', held: false }) })), [[7, 'backend-developer', 'checks-failed']], 'another red check');
+  assert.deepEqual(on(red({ conflicting: true })), [[7, 'backend-developer', 'merge-conflict']]);
+  assert.deepEqual(on(red(), { slots: 1, issues: [owner, issue(8)] }), [[8, 'backend-developer', 'start']], 'the free place');
+  assert.deepEqual(on(red({ files: ['src/8.ts'] }), { slots: 1, issues: [owner, issue(8)] }), [], 'it still holds its files');
+});

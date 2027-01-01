@@ -50,7 +50,7 @@ and step, read its error, reproduce it locally, fix the cause. Never weaken a ch
 | `ui-speed`, `e2e` or `design`, Chromium does not start: "error while loading shared libraries" or "Host system is missing dependencies" | A new runner image lacks a library that Chromium needs (#836) | the message of Playwright names it, or `ldd ~/.cache/ms-playwright/chromium*/chrome-*/chrome* 2>/dev/null \| grep 'not found'`; install only that package in the job, never `--with-deps` |
 | `backend`, `container`, `mutation` all red at once, within a minute | The PR no longer compiles against a newer `main` (CI builds the merge commit), e.g. a changed constructor or method signature used by a test | `git fetch origin main && git merge FETCH_HEAD`, fix the compile error, `node tools/workspace/check.mjs` |
 | `security` | A vulnerable npm package with a fix, or a secret in a file | update the package; never commit secrets |
-| `gate-guard` (status) | Fewer tests, a skipped test, a lower threshold, a removed job | restore what was removed |
+| `gate-guard` (status) | Fewer tests, a skipped test, a lower threshold, a removed job. `.agent/checks.md` shows its message | restore what was removed. When the ticket asks for the removal, change nothing: no filler tests, no change of the guard. List the removed tests and why in the summary and finish; the orchestrator hands the PR to the owner |
 
 ## Commands
 ```bash
@@ -82,7 +82,7 @@ verdict. Its rules are tested in `tools/guard/guard.test.mjs`.
 - Lowering `jacoco.line.minimum`, `pit.mutation.threshold`, adding `@Disabled` or `it.skip`, or
   `continue-on-error`: the gate guard fails the PR and a reviewer rejects it.
 - Deleting a test that fails because behaviour changed on purpose: change its expectation and say
-  why in the commit; the test count must not drop.
+  why in the commit; the test count must not drop, unless the ticket removes the feature (row `gate-guard`).
 - Running the whole build locally to find one error: `-Dtest=` and `vitest related` are enough.
 - Treating a flaky solver test as fixed after one green run: run it three times.
 - `mutation` runs on every PR that changes `timetable-app/`, `timetable-api/` or `pom.xml`, and
