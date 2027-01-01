@@ -30,38 +30,49 @@ export function purposeOf(key) {
 }
 
 const pullOf = (ref) => Number(ref.match(/^refs\/pull\/(\d+)\//)?.[1] ?? NaN);
+/** What a job finds a cache by: its key and its version, a hash of the paths and the compression (#977). */
+const identity = (c) => `${c.key} ${c.version}`;
 const time = (iso) => new Date(iso).getTime();
 
 /**
  * Which caches to remove, each with its reason. `caches` as the API lists them, `open` the numbers of the
  * open pull requests, `now` in milliseconds.
  * - A cache of a pull request that is no longer open goes.
+ * - A cache of an open pull request goes when main keeps one with the same key and version: the jobs of the pull
+ *   request find that one too (#396). Each pull request saves its own copy when main has none yet.
  * - On main the newest cache of each purpose always stays. An older one goes once nothing has read it since
  *   the newest appeared and for two hours, or nothing has read it for a day.
  * Caches of other branches and tags stay.
  */
 export function choose(caches, open, now) {
   const remove = [];
+  const openPulls = [];
   const openSet = new Set(open);
   for (const c of caches) {
     const pr = pullOf(c.ref);
-    if (Number.isInteger(pr) && !openSet.has(pr)) remove.push({ ...c, reason: `pull request #${pr} is closed` });
+    if (!Number.isInteger(pr)) continue;
+    if (openSet.has(pr)) openPulls.push(c);
+    else remove.push({ ...c, reason: `pull request #${pr} is closed` });
   }
+  const onMain = caches.filter((c) => c.ref === MAIN);
   const newest = new Map();
-  for (const c of caches.filter((x) => x.ref === MAIN)) {
+  for (const c of onMain) {
     const purpose = purposeOf(c.key);
     const best = newest.get(purpose);
     if (!best || time(c.created_at) > time(best.created_at) || (time(c.created_at) === time(best.created_at) && c.id > best.id)) {
       newest.set(purpose, c);
     }
   }
-  for (const c of caches.filter((x) => x.ref === MAIN)) {
+  for (const c of onMain) {
     const best = newest.get(purposeOf(c.key));
     if (best === c) continue;
     const read = time(c.last_accessed_at);
     if (read <= time(best.created_at) && now - read > SUPERSEDED_HOURS * HOUR) remove.push({ ...c, reason: `${best.key} is newer and nothing read this one since` });
     else if (now - read > IN_USE_HOURS * HOUR) remove.push({ ...c, reason: `${best.key} is newer and nothing read this one for ${IN_USE_HOURS} hours` });
   }
+  const gone = new Set(remove.map((c) => c.id));
+  const kept = new Set(onMain.filter((c) => !gone.has(c.id)).map(identity));
+  for (const c of openPulls) if (kept.has(identity(c))) remove.push({ ...c, reason: 'main has the same cache' });
   return remove;
 }
 
