@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T00:14:47.834Z",
+  "at": "2027-01-01T00:17:22.028Z",
   "limit": null,
   "tickets": [
     {
@@ -67,14 +67,12 @@
     },
     {
       "issue": 396,
-      "title": "Read three days of cache totals on main and post them on #328",
-      "kind": "running",
-      "reason": "running: ticket-writer",
-      "also": [
-        "blocked: waits for the ticket writer to correct it"
-      ],
-      "state": "[\"running\",null,null,null,null,null,null,\"ticket-writer\",null]",
-      "since": "2027-01-01T00:14:47.834Z"
+      "title": "Remove the copies that open pull requests keep of a cache of main",
+      "kind": "next",
+      "reason": "next: backend-developer starts to continue",
+      "also": [],
+      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
+      "since": "2027-01-01T00:17:22.028Z"
     },
     {
       "issue": 430,
@@ -156,6 +154,17 @@
       "also": [],
       "state": "[\"resting\",null,null,null,null,null,null,null,null]",
       "since": "2027-01-01T00:03:04.946Z"
+    },
+    {
+      "issue": 1007,
+      "title": "Read three full days of cache totals after the fix of #396 and record the result",
+      "kind": "waits-for",
+      "reason": "waits for ticket #396",
+      "also": [
+        "waits until 2027-01-06 00:00 UTC (line `Not before:`)"
+      ],
+      "state": "[\"waits-for\",null,null,null,null,[396],null,null,null]",
+      "since": "2027-01-01T00:17:22.028Z"
     }
   ]
 }
