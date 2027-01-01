@@ -371,3 +371,10 @@ finished in a day (#99).
     coverage reports has the same covered lines and branches as one report of all tests.
   - Tried without success: two parts (58 and 43 s), four workers instead of three (no faster), and bundling Material UI
     for the tests (1 s).
+- #1013, the job `ui-speed`: in seven green runs of 31 December and 1 January it took 145 to 154 s (median 153), of which the
+  85 browser tests 118 to 122 s (median 119), one after another. Everything else took 23 to 34 s.
+  - The two speed tests of Q005 still run alone. The other 83 now run side by side, and the new job `client-pages` takes half
+    of them. On one machine with 4 cores the tests took 140 s before; now 49 s in `ui-speed` and 34 s in `client-pages`.
+  - The medians of Q005 there stayed the same: 164 and 162 ms before, 159 and 162 ms after.
+  - Not enough alone: all tests side by side in one job (81 s there, so about 100 s for the whole job in CI). Traces without
+    pictures save a fifth of the tests' time; they stay, because they show why a test failed.

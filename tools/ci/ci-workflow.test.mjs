@@ -37,8 +37,8 @@ test('the thesis job builds for a Cyrillic name and for a file moved out of thes
   assert.equal(thesis(edit('docs/spec.md')), '');
 });
 
-/** The jobs of the client and the choice of the changes job that each follows; its tests run in three parts (#1012). */
-const CLIENT_JOBS = { frontend: 'backend', 'client-tests-1': 'backend', 'client-tests-2': 'backend', 'client-tests-3': 'backend', 'ui-speed': 'ui-speed' };
+/** The jobs of the client and the choice of the changes job that each follows; its tests run in three parts (#1012), its browser tests in two (#1013). */
+const CLIENT_JOBS = { frontend: 'backend', 'client-tests-1': 'backend', 'client-tests-2': 'backend', 'client-tests-3': 'backend', 'ui-speed': 'ui-speed', 'client-pages': 'ui-speed' };
 
 /** What is wrong with the connection of the client jobs in the text of ci.yml. */
 function clientJobGaps(yaml) {
@@ -52,7 +52,7 @@ function clientJobGaps(yaml) {
   ]);
 }
 
-test('ci.yml connects frontend and the client tests to the choice of backend and ui-speed to its own, and ci-ok waits for all (#961)', () => {
+test('ci.yml connects frontend and the client tests to the choice of backend, ui-speed and client-pages to that of ui-speed, and ci-ok waits for all (#961)', () => {
   const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.deepEqual(clientJobGaps(ci), []);
   const broken = (from, to) => {
