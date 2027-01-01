@@ -37,6 +37,7 @@ jobs:
       client-tests-3: ${{ steps.choose.outputs.backend }}
       # The browser tests without a server (#961): left out when nothing that the client is built from changed.
       ui-speed: ${{ steps.choose.outputs.ui-speed }}
+      client-pages: ${{ steps.choose.outputs.ui-speed }}
       mutation: ${{ steps.choose.outputs.mutation }}
       # The fingerprints of the files that a job reads, for the marker it stores when it passed (tools/ci/reuse.mjs).
       container-inputs: ${{ steps.choose.outputs.container-inputs }}
@@ -556,6 +557,7 @@ jobs:
   ui-speed:
     # Q005 (#50): the first 10 of 182 sheets within 2 s after the data arrives, in a real browser
     # with a fixed answer instead of the server; the median of 10 runs goes into the job summary.
+    # Then half of the other browser tests without a server, side by side; the job client-pages runs the other half (#1013).
     # Left out when no changed file can affect the built client (#961, tools/ci/paths.mjs).
     needs: changes
     if: needs.changes.outputs.ui-speed == 'true'
@@ -576,13 +578,48 @@ jobs:
         # job (#836). A step that reaches its own limit fails with a message; a job that reaches its limit is cancelled.
         timeout-minutes: 5
         run: npm run e2e:browser
-      - name: First 10 of 182 sheets within the Q005 limit
+      - name: First 10 of 182 sheets within the Q005 limit, then half of the pages
         env: { CI: 'true' }
-        run: npm run e2e:client
+        # The project speed runs whole and alone before the part of the others (frontend/playwright.config.ts).
+        run: npm run e2e:client -- --shard=1/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: ui-speed-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+  client-pages:
+    # The other half of the browser tests without a server, see ui-speed (#1013): in one job they took 2.5 min. It runs
+    # exactly when ui-speed runs. tools/ci/client-pages.test.mjs checks that the two together run every test.
+    needs: changes
+    if: needs.changes.outputs.client-pages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm run gen
+      - name: Chromium of the pinned Playwright version
+        # The locally installed @playwright/test, not npx, so nothing is fetched outside the lock file.
+        # No system packages: the runner image has every library of Chromium, and a slow Ubuntu mirror cancelled the
+        # job (#836). A step that reaches its own limit fails with a message; a job that reaches its limit is cancelled.
+        timeout-minutes: 5
+        run: npm run e2e:browser
+      - name: Half of the pages with fixed answers
+        env: { CI: 'true' }
+        # Without the speed tests, which ui-speed measures.
+        run: npm run e2e:client -- --no-deps --project=chromium --shard=2/2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: client-pages-report
           path: |
             frontend/playwright-report
             frontend/test-results
@@ -930,7 +967,7 @@ jobs:
         with: { name: 'design-passed-${{ needs.changes.outputs.design-inputs }}', path: design-passed.txt, retention-days: 7, overwrite: true }
   ci-ok:
     if: always()
-    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, client-tests-1, client-tests-2, client-tests-3, ui-speed, tools, thesis, docs, security, mutation, alerts, design, sonar-github]
+    needs: [changes, backend, backend-services, container, monitoring, e2e, frontend, client-tests-1, client-tests-2, client-tests-3, ui-speed, client-pages, tools, thesis, docs, security, mutation, alerts, design, sonar-github]
     # Accepts a job that the changes job left out on purpose, never a failed or cancelled one.
     runs-on: ubuntu-latest
     steps:

@@ -46,7 +46,7 @@ The workspace has no authentication service, so the login of the exam, the editi
 
 The server accepts changes only from a page at `http://localhost:5173` (`quarkus.http.cors.origins`): a dev server on another port gets 403 for the import and for every change by hand.
 
-The other browser tests have their own commands: `npm run e2e:client` answers the calls itself and needs no server (Q005, CI job `ui-speed`), `npm run e2e:stack` walks the main path on the Compose stack.
+The other browser tests have their own commands: `npm run e2e:client` answers the calls itself and needs no server (Q005, CI jobs `ui-speed` and `client-pages`; the speed tests run first and alone, and `npm run e2e:client -- --no-deps --project=chromium this-week.spec.ts` runs one file without them), `npm run e2e:stack` walks the main path on the Compose stack.
 
 ## Which checks belong to which files
 

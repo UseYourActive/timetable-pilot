@@ -1057,7 +1057,7 @@ test('the browser jobs of CI get Chromium without apt-get, in a step that ends b
   assert.deepEqual(browserProblems(scripts['e2e:browser'], files), []);
   assert.equal(scripts['e2e:browser:deps'], 'playwright install --with-deps chromium');
   const withBrowser = [...jobs(files['ci.yml'])].filter(([, job]) => /run: npm run e2e:browser$/m.test(job)).map(([name]) => name);
-  assert.deepEqual(withBrowser.sort(), ['design', 'e2e', 'ui-speed']);
+  assert.deepEqual(withBrowser.sort(), ['client-pages', 'design', 'e2e', 'ui-speed']);
 });
 
 test('the design job starts no stack without its browser, and its crash report names the browser step (#836)', () => {
