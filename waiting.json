@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T01:45:46.127Z",
+  "at": "2027-01-01T01:46:26.418Z",
   "limit": null,
   "tickets": [
     {
@@ -140,11 +140,11 @@
     {
       "issue": 1003,
       "title": "Remove R19: no rule about buildings for classes that follow each other",
-      "kind": "resting",
-      "reason": "plan limit or a stop: rests until about 01:58 UTC",
+      "kind": "guard",
+      "reason": "needs the owner: only `gate-guard` rejects PR #1004, and a builder found nothing to change",
       "also": [],
-      "state": "[\"resting\",null,null,null,null,null,null,null,null]",
-      "since": "2027-01-01T01:29:31.958Z"
+      "state": "[\"guard\",\"owner\",null,1004,null,null,null,null,null]",
+      "since": "2027-01-01T01:46:26.418Z"
     },
     {
       "issue": 1007,
@@ -154,15 +154,6 @@
       "also": [],
       "state": "[\"not-before\",null,null,null,null,null,null,null,null]",
       "since": "2027-01-01T00:26:08.439Z"
-    },
-    {
-      "issue": 1010,
-      "title": "Orchestrator: hand a pull request to the owner once when only the gate guard rejects it",
-      "kind": "not-ready",
-      "reason": "not ready: no `agent:ready` label",
-      "also": [],
-      "state": "[\"not-ready\",null,null,null,null,null,null,null,null]",
-      "since": "2027-01-01T01:45:46.127Z"
     }
   ]
 }
