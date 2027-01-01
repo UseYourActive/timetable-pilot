@@ -381,7 +381,7 @@ finished in a day (#99).
 - #1014, the shard `datasets`: in the 16 newest green runs with shards (52775240072 to 53107529277) it took 324 to 533 s (median
   476), of which the coverage 149 s, the planted faults 226 s and everything else 101 s. All other shards had become slower
   too (medians 365 to 700 s), so moving classes between them could not help.
-  - In nearly all stack samples of the test JVMs the JUnit listener of Quarkus was loading classes again, for every single
+  - In about half of 28 stack samples of the test JVMs the JUnit listener of Quarkus was loading classes again, for every single
     test, although PIT leaves out all Quarkus tests. The property `prod.mode.tests=true` switches it off.
   - The command of the shard on one machine with 4 cores: 318 s before (coverage 123, faults 168), 204 s with the property
     (51 and 135), 188 s also with only the first compiler (`TieredStopAtLevel=1`) and the serial garbage collector, and with
