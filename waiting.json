@@ -1,5 +1,5 @@
 {
-  "at": "2027-01-01T01:33:53.590Z",
+  "at": "2027-01-01T01:34:41.600Z",
   "limit": null,
   "tickets": [
     {
@@ -158,11 +158,11 @@
     {
       "issue": 1010,
       "title": "Orchestrator: hand a pull request to the owner once when only the gate guard rejects it",
-      "kind": "next",
-      "reason": "next: backend-developer starts to start",
+      "kind": "running",
+      "reason": "running: backend-developer",
       "also": [],
-      "state": "[\"next\",null,null,null,null,null,null,\"backend-developer\",\"run\"]",
-      "since": "2027-01-01T01:33:53.590Z"
+      "state": "[\"running\",null,null,null,null,null,null,\"backend-developer\",null]",
+      "since": "2027-01-01T01:34:41.600Z"
     }
   ]
 }
