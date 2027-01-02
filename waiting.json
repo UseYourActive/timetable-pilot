@@ -1,9 +1,9 @@
 {
-  "at": "2027-01-02T00:35:07.737Z",
+  "at": "2027-01-02T00:36:05.746Z",
   "limit": {
     "since": "2027-01-01T23:18:35.648Z",
-    "nextTry": "2027-01-02T00:49:22.277Z",
-    "text": "The plan has no capacity since 2027-01-01 23:18 UTC. Next try: running since 2027-01-02 00:34 UTC with ticket #1018; unless it meets the limit, all work starts again by about 2027-01-02 00:49 UTC. The plan names 2027-01-03 21:00 UTC as its reset."
+    "nextTry": "2027-01-02T01:05:27.630Z",
+    "text": "The plan has no capacity since 2027-01-01 23:18 UTC. Next try: about 2027-01-02 01:05 UTC, with one run. The plan names 2027-01-03 21:00 UTC as its reset."
   },
   "tickets": [
     {
@@ -162,11 +162,11 @@
     {
       "issue": 1018,
       "title": "Fix SonarQube rule typescript:S8786 in the client: Simplify this regular expression to reduce its runtime, as it has sup",
-      "kind": "running",
-      "reason": "running: frontend-developer",
+      "kind": "limit",
+      "reason": "the plan has no capacity: the next try is about 01:05 UTC, with one run",
       "also": [],
-      "state": "[\"running\",null,null,null,null,null,null,\"frontend-developer\",null]",
-      "since": "2027-01-02T00:35:07.737Z"
+      "state": "[\"limit\",null,null,null,null,null,null,null,null]",
+      "since": "2027-01-02T00:36:05.746Z"
     }
   ]
 }
