@@ -1,0 +1,635 @@
+{
+  "day": "2027-01-01",
+  "workflow": "ci.yml",
+  "runs": {
+    "total": 11,
+    "read": 10,
+    "results": {
+      "success": 10,
+      "cancelled": 1
+    },
+    "attempts": 10,
+    "repeated": 0
+  },
+  "gate": [
+    468,
+    585,
+    465,
+    788,
+    496,
+    790,
+    564,
+    148,
+    469,
+    94
+  ],
+  "jobs": {
+    "changes": {
+      "run": [
+        15,
+        8,
+        8,
+        10,
+        9,
+        10,
+        13,
+        14,
+        10,
+        11
+      ],
+      "wait": [
+        18,
+        3,
+        2,
+        3,
+        2,
+        3,
+        18,
+        15,
+        2,
+        3
+      ],
+      "results": {
+        "success": 10
+      }
+    },
+    "backend-services": {
+      "run": [
+        145,
+        166,
+        141,
+        159,
+        161,
+        151,
+        169,
+        134
+      ],
+      "wait": [
+        22,
+        3,
+        17,
+        3,
+        12,
+        2,
+        3,
+        6
+      ],
+      "results": {
+        "success": 8,
+        "skipped": 2
+      }
+    },
+    "client-tests-1": {
+      "run": [
+        51,
+        44,
+        53,
+        45,
+        59,
+        45
+      ],
+      "wait": [
+        2,
+        2,
+        2,
+        3,
+        6,
+        3
+      ],
+      "results": {
+        "success": 6
+      }
+    },
+    "ui-speed": {
+      "run": [
+        72,
+        82,
+        80,
+        158,
+        153,
+        153,
+        150
+      ],
+      "wait": [
+        2,
+        3,
+        3,
+        55,
+        2,
+        3,
+        8
+      ],
+      "results": {
+        "success": 7,
+        "skipped": 3
+      }
+    },
+    "backend": {
+      "run": [
+        423,
+        437,
+        427,
+        384,
+        443,
+        459,
+        515,
+        422
+      ],
+      "wait": [
+        2,
+        6,
+        17,
+        13,
+        20,
+        2,
+        7,
+        16
+      ],
+      "results": {
+        "success": 8,
+        "skipped": 2
+      }
+    },
+    "tools": {
+      "run": [
+        90,
+        82,
+        83,
+        81,
+        82,
+        77,
+        70,
+        83,
+        80,
+        66
+      ],
+      "wait": [
+        2,
+        3,
+        2,
+        3,
+        3,
+        2,
+        3,
+        3,
+        2,
+        6
+      ],
+      "results": {
+        "success": 10
+      }
+    },
+    "client-tests-3": {
+      "run": [
+        42,
+        54,
+        65,
+        44,
+        44,
+        63
+      ],
+      "wait": [
+        2,
+        18,
+        2,
+        2,
+        46,
+        7
+      ],
+      "results": {
+        "success": 6
+      }
+    },
+    "design": {
+      "run": [
+        254,
+        236,
+        256
+      ],
+      "wait": [
+        2,
+        3,
+        33
+      ],
+      "results": {
+        "success": 3,
+        "skipped": 7
+      }
+    },
+    "security": {
+      "run": [
+        38,
+        34,
+        29,
+        31,
+        38,
+        26,
+        30,
+        24,
+        33,
+        33
+      ],
+      "wait": [
+        2,
+        2,
+        14,
+        3,
+        28,
+        20,
+        3,
+        14,
+        2,
+        15
+      ],
+      "results": {
+        "success": 10
+      }
+    },
+    "client-tests-2": {
+      "run": [
+        45,
+        49,
+        51,
+        41,
+        57,
+        46
+      ],
+      "wait": [
+        2,
+        3,
+        2,
+        3,
+        4,
+        2
+      ],
+      "results": {
+        "success": 6
+      }
+    },
+    "docs": {
+      "run": [
+        69,
+        52,
+        56,
+        61,
+        66,
+        61,
+        68,
+        62,
+        58,
+        62
+      ],
+      "wait": [
+        2,
+        21,
+        2,
+        3,
+        52,
+        3,
+        3,
+        3,
+        11,
+        3
+      ],
+      "results": {
+        "success": 10
+      }
+    },
+    "frontend": {
+      "run": [
+        42,
+        41,
+        52,
+        44,
+        42,
+        42,
+        123,
+        153
+      ],
+      "wait": [
+        17,
+        3,
+        2,
+        15,
+        24,
+        2,
+        3,
+        2
+      ],
+      "results": {
+        "success": 8,
+        "skipped": 2
+      }
+    },
+    "client-pages": {
+      "run": [
+        65,
+        49,
+        48
+      ],
+      "wait": [
+        2,
+        3,
+        17
+      ],
+      "results": {
+        "success": 3,
+        "skipped": 1
+      }
+    },
+    "thesis": {
+      "run": [
+        62,
+        6,
+        53,
+        10,
+        72,
+        7,
+        65,
+        10,
+        60,
+        8
+      ],
+      "wait": [
+        2,
+        5,
+        2,
+        18,
+        34,
+        2,
+        3,
+        3,
+        2,
+        3
+      ],
+      "results": {
+        "success": 10
+      }
+    },
+    "alerts": {
+      "run": [
+        10,
+        12,
+        16,
+        10,
+        12,
+        16,
+        15
+      ],
+      "wait": [
+        2,
+        3,
+        3,
+        67,
+        3,
+        7,
+        18
+      ],
+      "results": {
+        "success": 7,
+        "skipped": 3
+      }
+    },
+    "e2e": {
+      "run": [
+        308,
+        382
+      ],
+      "wait": [
+        17,
+        2
+      ],
+      "results": {
+        "skipped": 8,
+        "success": 2
+      }
+    },
+    "mutation-shard": {
+      "run": [],
+      "wait": [],
+      "results": {
+        "skipped": 7
+      }
+    },
+    "monitoring": {
+      "run": [
+        274,
+        262
+      ],
+      "wait": [
+        3,
+        2
+      ],
+      "results": {
+        "skipped": 8,
+        "success": 2
+      }
+    },
+    "container": {
+      "run": [
+        177,
+        234
+      ],
+      "wait": [
+        3,
+        6
+      ],
+      "results": {
+        "skipped": 8,
+        "success": 2
+      }
+    },
+    "mutation": {
+      "run": [
+        12,
+        13,
+        12
+      ],
+      "wait": [
+        6,
+        3,
+        3
+      ],
+      "results": {
+        "skipped": 7,
+        "success": 3
+      }
+    },
+    "sonar-github": {
+      "run": [],
+      "wait": [],
+      "results": {
+        "skipped": 10
+      }
+    },
+    "ci-ok": {
+      "run": [
+        6,
+        11,
+        7,
+        6,
+        11,
+        11,
+        5,
+        14,
+        8,
+        6
+      ],
+      "wait": [
+        2,
+        13,
+        2,
+        2,
+        10,
+        3,
+        6,
+        19,
+        10,
+        2
+      ],
+      "results": {
+        "success": 10
+      }
+    },
+    "mutation-shard (planning-constraints-rest)": {
+      "run": [
+        312,
+        567,
+        389
+      ],
+      "wait": [
+        3,
+        16,
+        2
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (planning-constraints-rs)": {
+      "run": [
+        350,
+        386,
+        467
+      ],
+      "wait": [
+        3,
+        9,
+        6
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (planning-rest)": {
+      "run": [
+        527,
+        700,
+        590
+      ],
+      "wait": [
+        3,
+        51,
+        27
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (planning-constraints)": {
+      "run": [
+        343,
+        484,
+        492
+      ],
+      "wait": [
+        3,
+        49,
+        3
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (planning-service)": {
+      "run": [
+        441,
+        644,
+        637
+      ],
+      "wait": [
+        3,
+        47,
+        30
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (datasets)": {
+      "run": [
+        234,
+        498,
+        533
+      ],
+      "wait": [
+        2,
+        35,
+        13
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (exams-rest)": {
+      "run": [
+        337,
+        714,
+        745
+      ],
+      "wait": [
+        3,
+        16,
+        2
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (exams-constraints)": {
+      "run": [
+        356,
+        479,
+        532
+      ],
+      "wait": [
+        3,
+        37,
+        16
+      ],
+      "results": {
+        "success": 3
+      }
+    },
+    "mutation-shard (others)": {
+      "run": [
+        286,
+        394,
+        452
+      ],
+      "wait": [
+        3,
+        20,
+        2
+      ],
+      "results": {
+        "success": 3
+      }
+    }
+  },
+  "cache": {
+    "bytes": 1895184928,
+    "count": 12
+  },
+  "requests": 12
+}
