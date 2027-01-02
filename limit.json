@@ -1,8 +1,13 @@
 {
   "since": "2027-01-01T23:18:35.648Z",
   "seenAt": "2027-01-02T09:19:45.989Z",
-  "nextTry": "2027-01-02T09:49:45.989Z",
+  "nextTry": "2027-01-02T10:20:08.995Z",
   "reset": "2027-01-03T21:00:00.000Z",
-  "trying": null,
+  "trying": {
+    "role": "frontend-developer",
+    "issue": 1018,
+    "pr": null,
+    "at": "2027-01-02T10:05:08.995Z"
+  },
   "endedAt": null
 }
